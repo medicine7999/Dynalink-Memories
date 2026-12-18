@@ -78,6 +78,71 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <h2 id="点顶点图元三层以及-neighbours-怎么查">点、顶点、图元三层，以及 neighbours() 怎么查</h2>
 <p>Houdini 的几何体是「点 → 顶点(vertex) → 图元(prim)」三层结构。一个点可以被多个顶点引用，比如网格交点被 4 个面共用。neighbours() 的查法是三步：先找到引用当前点的所有顶点（对应 VEX 的 pointvertices()）；每个顶点属于某个 prim，在这个 prim 的顶点环里看它前一个和后一个顶点；这些前后顶点各自指向的点就是邻居，去重后返回。</p>
 <p>vertexnext() / vertexprev() 走的是”共享同一个点的下一个/上一个顶点”这条链，hedge_* 半边函数族则让你沿着边走（半边的起点、终点、下一条、同一条边的另一侧等）。这些函数就是把这套邻接表直接暴露给你。补一句实现上的事：Houdini 并不另外存一张半边表，一条半边用它起点顶点的编号来表示，hedge_* 是在顶点环和点到顶点的链接上现算出来的（原文写作”内部维护的就是这套顶点环形链接和 half-edge 结构”，这里说得更准确一些）。</p>
+<figure class="hf box"><span class="tag">图 · 半边</span>
+<style>
+.hf{margin:2.2em 0;padding:34px 20px 18px}
+.hf svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.hf .fc{fill:transparent;transition:fill .2s}.hf .fc.on{fill:var(--hov)}
+.hf .bd{stroke:var(--faint);stroke-width:1.2}
+.hf .he{stroke:var(--faint);stroke-width:1.2;fill:none;transition:stroke .15s}
+.hf .ah{fill:var(--faint)}
+.hf g.on .he{stroke:var(--acc);stroke-width:2.4;filter:drop-shadow(0 0 5px var(--glow))}
+.hf g.on .ah{fill:var(--acc)}
+.hf .pt{fill:var(--paper);stroke:var(--ink);stroke-width:1.1}
+.hf .pt.src{fill:var(--acc);stroke:none;filter:drop-shadow(0 0 6px var(--glow))}
+.hf .pl{font:12px MONO;fill:var(--mute)}
+.hf .fl{font:12px MONO;fill:var(--faint)}
+.hf .fl.on{fill:var(--acc)}
+.hf .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hf button{font:12px MONO;letter-spacing:.04em;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.hf button:hover{border-color:var(--acc);color:var(--acc)}
+.hf button.main{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.hf .ro{margin:12px 0 0;font:13px/1.7 MONO;color:var(--ink)}
+.hf .ro span{display:block;color:var(--mute);font-family:inherit}
+</style>
+<svg viewBox="0 0 440 320" id="hfsvg" role="img" aria-label="一小块网格：七个点、五个面，每条内部边画成一对方向相反的半边"></svg>
+<div class="ctl">
+<button type="button" class="main" data-op="rot">绕起点转：prev 再 twin</button>
+<button type="button" data-op="next">next</button>
+<button type="button" data-op="prev">prev</button>
+<button type="button" data-op="twin">twin</button>
+<button type="button" data-op="rand">随机起点</button>
+</div>
+<p class="ro" id="hfro"></p>
+<figcaption>每个面把自己的边按同一个方向绕一圈，一条边就成了两条方向相反的半边，分属两侧的面。紫色是当前半边，实心点是它的起点。按“绕起点转”会一直绕着这个起点走，沿途经过的就是它的全部邻居。Houdini 只给属于面的半边编号，边界外侧没有半边，所以走到边界上 twin 会停在原地。</figcaption>
+<script>
+{
+const P=[[150,40],[290,40],[80,160],[220,160],[360,160],[150,280],[290,280]];
+let F=[[0,2,5,3],[0,3,1],[1,3,4],[3,5,6],[3,6,4]];
+const area=f=>{let a=0;for(let i=0;i<f.length;i++){const p=P[f[i]],q=P[f[(i+1)%f.length]];a+=p[0]*q[1]-q[0]*p[1]}return a};
+F=F.map(f=>area(f)<0?f.slice().reverse():f);
+const H=[];F.forEach((f,fi)=>{const b=H.length;f.forEach((v,i)=>H.push({a:v,b:f[(i+1)%f.length],f:fi,next:b+(i+1)%f.length,prev:b+(i+f.length-1)%f.length}))});
+const key=(a,b)=>a+','+b,M={};H.forEach((h,i)=>M[key(h.a,h.b)]=i);H.forEach(h=>h.twin=M[key(h.b,h.a)]);
+const NS='http://www.w3.org/2000/svg',S=document.getElementById('hfsvg'),RO=document.getElementById('hfro');
+const el=(t,at,par)=>{const e=document.createElementNS(NS,t);for(const k in at)e.setAttribute(k,at[k]);(par||S).appendChild(e);return e};
+const cen=F.map(f=>[f.reduce((s,v)=>s+P[v][0],0)/f.length,f.reduce((s,v)=>s+P[v][1],0)/f.length]);
+const FC=F.map(f=>el('path',{class:'fc',d:'M'+f.map(v=>P[v].join(' ')).join(' L')+' Z'}));
+H.forEach(h=>{if(h.twin===undefined){const[a,b]=[P[h.a],P[h.b]];el('path',{class:'bd',d:`M${a[0]} ${a[1]} L${b[0]} ${b[1]}`})}});
+const G=H.map(h=>{const a=P[h.a],b=P[h.b],c=cen[h.f];let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+ let nx=-dy,ny=dx;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if((c[0]-mx)*nx+(c[1]-my)*ny<0){nx=-nx;ny=-ny}
+ const o=5,s=16,x1=a[0]+dx*s+nx*o,y1=a[1]+dy*s+ny*o,x2=b[0]-dx*s+nx*o,y2=b[1]-dy*s+ny*o;
+ const g=el('g',{});el('path',{class:'he',d:`M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`},g);
+ el('path',{class:'ah',d:`M${x2.toFixed(1)} ${y2.toFixed(1)} L${(x2-dx*8+nx*3.5).toFixed(1)} ${(y2-dy*8+ny*3.5).toFixed(1)} L${(x2-dx*8-nx*3.5).toFixed(1)} ${(y2-dy*8-ny*3.5).toFixed(1)} Z`},g);return g});
+const FL=cen.map((c,i)=>{const t=el('text',{class:'fl',x:c[0],y:c[1]+4,'text-anchor':'middle'});t.textContent='f'+i;return t});
+const PT=P.map((p,i)=>{const r=el('rect',{class:'pt',x:p[0]-5,y:p[1]-5,width:10,height:10});const t=el('text',{class:'pl',x:p[0]+(p[0]<220?-10:10),y:p[1]-10,'text-anchor':p[0]<220?'end':'start'});if(p[0]===220)t.setAttribute('x',p[0]+10),t.setAttribute('text-anchor','start');t.textContent='p'+i;return r});
+let cur=M[key(3,4)]!==undefined?M[key(3,4)]:0,msg='起点';
+function draw(){G.forEach((g,i)=>g.classList.toggle('on',i===cur));const h=H[cur];
+ FC.forEach((f,i)=>f.classList.toggle('on',i===h.f));FL.forEach((t,i)=>t.classList.toggle('on',i===h.f));PT.forEach((r,i)=>r.classList.toggle('src',i===h.a));
+ RO.innerHTML=`半边 ${cur}：p${h.a} → p${h.b}，属于面 f${h.f}<span>${msg}</span>`}
+const go={next:()=>{cur=H[cur].next;msg='next：沿同一个面往前一条（hedge_next）'},
+ prev:()=>{cur=H[cur].prev;msg='prev：沿同一个面往回一条（hedge_prev）'},
+ twin:()=>{const t=H[cur].twin;if(t===undefined){msg='twin：这是边界，另一侧没有面，停在原地（hedge_nextequiv 返回自己）'}else{cur=t;msg='twin：同一条边的另一侧，起点终点对调（hedge_nextequiv）'}},
+ rot:()=>{const t=H[H[cur].prev].twin;if(t===undefined){msg='prev 再 twin：碰到边界，这一圈走到头了'}else{cur=t;msg='prev 再 twin：起点不变，转到下一个面，指向下一个邻居'}},
+ rand:()=>{cur=Math.floor(Math.random()*H.length);msg='随机换了一条半边'}};
+document.querySelectorAll('.hf button').forEach(b=>b.addEventListener('click',()=>{go[b.dataset.op]();draw()}));draw();
+}
+</script>
+</figure>
 <h2 id="用法平滑扩散边界">用法：平滑、扩散、边界</h2>
 <p>最典型的用法是拉普拉斯平滑或属性模糊，把邻居的属性值平均回自己：</p>
 <pre class="c"><code>int nbs[] = neighbours(0, @ptnum);

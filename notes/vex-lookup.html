@@ -10,7 +10,7 @@
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
 --hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
-:root[data-theme=light]{color-scheme:light;
+:root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
@@ -66,10 +66,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 
 </style>
-<script>try{const s=localStorage.getItem("gn-theme");if(s)document.documentElement.dataset.theme=s}catch(e){}</script>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="deform.html" aria-label="上一篇">←</a><span class="dim mono">32 / 36</span><a href="vex-snippets.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('gn-theme',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="deform.html" aria-label="上一篇">←</a><span class="dim mono">32 / 36</span><a href="vex-snippets.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>32</b>　VEX</div><h1>VEX 与 VOP 按语义查找</h1></div>
 <article>

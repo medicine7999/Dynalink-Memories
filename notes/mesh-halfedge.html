@@ -10,7 +10,7 @@
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
 --hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
-:root[data-theme=light]{color-scheme:light;
+:root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
@@ -66,10 +66,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .pn .n{text-align:end}
 
 </style>
-<script>try{const s=localStorage.getItem("gn-theme");if(s)document.documentElement.dataset.theme=s}catch(e){}</script>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="graph.html" aria-label="上一篇">←</a><span class="dim mono">07 / 36</span><a href="mesh-topology.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('gn-theme',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="graph.html" aria-label="上一篇">←</a><span class="dim mono">07 / 36</span><a href="mesh-topology.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　网格</div><h1>网格的半边与邻接</h1></div>
 <article>
@@ -129,7 +129,7 @@ const G=H.map(h=>{const a=P[h.a],b=P[h.b],c=cen[h.f];let dx=b[0]-a[0],dy=b[1]-a[
  const g=el('g',{});el('path',{class:'he',d:`M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`},g);
  el('path',{class:'ah',d:`M${x2.toFixed(1)} ${y2.toFixed(1)} L${(x2-dx*8+nx*3.5).toFixed(1)} ${(y2-dy*8+ny*3.5).toFixed(1)} L${(x2-dx*8-nx*3.5).toFixed(1)} ${(y2-dy*8-ny*3.5).toFixed(1)} Z`},g);return g});
 const FL=cen.map((c,i)=>{const t=el('text',{class:'fl',x:c[0],y:c[1]+4,'text-anchor':'middle'});t.textContent='f'+i;return t});
-const PT=P.map((p,i)=>{const r=el('rect',{class:'pt',x:p[0]-5,y:p[1]-5,width:10,height:10});const t=el('text',{class:'pl',x:p[0]+(p[0]<220?-10:10),y:p[1]-10,'text-anchor':p[0]<220?'end':'start'});if(p[0]===220)t.setAttribute('x',p[0]+10),t.setAttribute('text-anchor','start');t.textContent='p'+i;return r});
+const PT=P.map((p,i)=>{const r=el('circle',{class:'pt',cx:p[0],cy:p[1],r:4.5});const t=el('text',{class:'pl',x:p[0]+(p[0]<220?-10:10),y:p[1]-10,'text-anchor':p[0]<220?'end':'start'});if(p[0]===220)t.setAttribute('x',p[0]+10),t.setAttribute('text-anchor','start');t.textContent='p'+i;return r});
 let cur=M[key(3,4)]!==undefined?M[key(3,4)]:0,msg='起点';
 function draw(){G.forEach((g,i)=>g.classList.toggle('on',i===cur));const h=H[cur];
  FC.forEach((f,i)=>f.classList.toggle('on',i===h.f));FL.forEach((t,i)=>t.classList.toggle('on',i===h.f));PT.forEach((r,i)=>r.classList.toggle('src',i===h.a));

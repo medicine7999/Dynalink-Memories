@@ -59,6 +59,6 @@ VEX 里 mix 就是 lerp。平滑并集得到的已经不是严格的距离场（
 
 ## Volume Break
 
-volume break：SDF 和几何体做 bool 计算。用一个 SDF 体积把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。
+volume break：SDF 和几何体做 bool 计算。用一个 SDF Volume 把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。
 
 > 原笔记：VDB格式的SDF其实是SDF的离散的网格表达、vdb combine （SDF boolean）、volume break、VDB 一览

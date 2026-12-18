@@ -2,7 +2,7 @@
 
 mesh 的邻居不是搜出来的，而是显式存下来的：两个点之间有没有一条边，写在点、顶点、图元的连接关系里。所以 neighbours() 是纯拓扑查询，查表就行，不需要半径；没有边连着，就不算邻居。
 
-VOP 里的 Neighbor（neighbour）是跟你连着一条边的点。纯拓扑查询。它判断的是两个点是否共享边，也就是在 polygon 表面上直接相邻，和两点在空间里离得近不近无关。这正是 mesh 这种结构和点云、体积的分别所在（见 [几何体的三类数据结构](structures.md)）：点云没有连接，邻居只能靠半径搜；体积的邻居藏在索引里；mesh 的邻居就是存下来的边。
+VOP 里的 Neighbor（neighbour）是跟你连着一条边的点。纯拓扑查询。它判断的是两个点是否共享边，也就是在 polygon 表面上直接相邻，和两点在空间里离得近不近无关。这正是 mesh 这种结构和 Point Cloud、Volume 的分别所在（见 [几何体的三类数据结构](structures.md)）：Point Cloud 没有连接，邻居只能靠半径搜；Volume 的邻居藏在索引里；mesh 的邻居就是存下来的边。
 
 ## 点、顶点、图元三层，以及 neighbours() 怎么查
 
@@ -29,11 +29,11 @@ if (len(nbs) > 0)
 
 ## 没有半径搜索
 
-neighbours() 没有半径搜索。它和 nearpoints() / pcfind() / pcopen() 那套完全不一样，后者要先给点建一棵空间树再查（见 [点云半径查询](pc-query.md)）。所以点云、未焊接的碎片、Facet 打断后的面，彼此都是邻居数为 0 的孤立点。点与点之间需要连接关系，也就是拓扑。想用就 Poly Fill 之类把拓扑补上。
+neighbours() 没有半径搜索。它和 nearpoints() / pcfind() / pcopen() 那套完全不一样，后者要先给点建一棵空间树再查（见 [Point Cloud 半径查询](pc-query.md)）。所以 Point Cloud、未焊接的碎片、Facet 打断后的面，彼此都是邻居数为 0 的孤立点。点与点之间需要连接关系，也就是拓扑。想用就 Poly Fill 之类把拓扑补上。
 
-性能上，neighbours() 是 O(邻居数) 的常数级查表，非常廉价；nearpoints 要建/查点云树，贵得多。所以只要几何是连通 mesh，做平滑、扩散、松弛一律优先 neighbours()，别用半径搜索去模拟。
+性能上，neighbours() 是 O(邻居数) 的常数级查表，非常廉价；nearpoints 要建/查 Point Cloud 树，贵得多。所以只要几何是连通 mesh，做平滑、扩散、松弛一律优先 neighbours()，别用半径搜索去模拟。
 
-Volume VOP 或 POP 里说的 neighbor 是另一回事：体素靠索引偏移取 6 或 26 邻域（见 [体积的索引坐标与 VEX](volume-index.md)），粒子靠点云半径查询。这也是为什么 volume vop 也可以缝合高度场。补充一下那篇高度场笔记，体素和体素之间也有拓扑关系，只不过这种拓扑不用存，规则网格的索引本身就说明了谁挨着谁。
+Volume VOP 或 POP 里说的 neighbor 是另一回事：体素靠索引偏移取 6 或 26 邻域（见 [Volume 的索引坐标与 VEX](volume-index.md)），粒子靠 Point Cloud 半径查询。这也是为什么 volume vop 也可以缝合高度场。补充一下那篇高度场笔记，体素和体素之间也有拓扑关系，只不过这种拓扑不用存，规则网格的索引本身就说明了谁挨着谁。
 
 原页末尾有 4 张截图，在原笔记里。
 

@@ -9,7 +9,7 @@
 | 要做什么 | 常见函数 / 写法 | 关键区别 |
 | --- | --- | --- |
 | 读写属性 | `@P`、`@N`；`point()`、`prim()`、`vertex()`、`detail()`、`attrib()`；`setpointattrib()` 等 | `@P` 是绑定属性的变量，不是函数；`primintrinsic()` / `detailintrinsic()` 读取内置属性。 |
-| 查找空间位置 | `nearpoint()`、`nearpoints()`、`pcfind()`、`xyzdist()`、`minpos()`、`intersect()` | `pcfind()` 直接返回结果；`pcopen()` 返回句柄，再用 `pciterate()` / `pcimport()` 逐项读取（见 [点云半径查询](pc-query.md)）。 |
+| 查找空间位置 | `nearpoint()`、`nearpoints()`、`pcfind()`、`xyzdist()`、`minpos()`、`intersect()` | `pcfind()` 直接返回结果；`pcopen()` 返回句柄，再用 `pciterate()` / `pcimport()` 逐项读取（见 [Point Cloud 半径查询](pc-query.md)）。 |
 | 查拓扑邻接 | `neighbours()`、`neighbourcount()`、`polyneighbours()`、`vertexnext()` | 查的是 mesh 连接关系，不是空间半径内的近邻（见 [mesh 的半边与邻接](mesh-halfedge.md)）。 |
 | 做数学与变换 | `dot()`、`cross()`、`length()`、`normalize()`；矩阵与四元数运算 | 适合向量、方向、旋转和坐标变换；相关线性代数见原笔记里的"向量的积：点积、外积、叉积"和"矩阵：由线性映射规则推出的结构与变换编码"两页。 |
 | 重映射与插值 | `fit()`、`fit01()`、`efit()`、`clamp()`、`smooth()`、`chramp()`、`spline()`、`lerp()`、`slerp()` | `fit` 改变数值区间；`chramp` / `spline` 按曲线映射；插值在已知值之间求值。 |

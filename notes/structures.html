@@ -73,14 +73,14 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　总纲</div><h1>几何体的三类数据结构</h1></div>
 <article>
-<p>几何体的”长相”只有三种存法：点云、mesh、体积；它们最关键的区别是”邻居从哪里来”。变换单元（packed、instance）不是第四类，而是包在三类外面的”引用 + 变换矩阵”；属性层是三类共用的，也不是一类。</p>
+<p>几何体的”长相”只有三种存法：Point Cloud、mesh、Volume；它们最关键的区别是”邻居从哪里来”。变换单元（packed、instance）不是第四类，而是包在三类外面的”引用 + 变换矩阵”；属性层是三类共用的，也不是一类。</p>
 <p>工作方式对三类都一样：选定是哪种几何体数据结构，用对应的函数读取，在向量空间里做线性或非线性运算，再写回同一种结构。</p>
 <h2 id="为什么是三类不是四类">为什么是三类，不是四类</h2>
-<p>点云只有点，不存边。mesh 是点加上显式存下的边和面，存储上是 point / vertex / primitive 三层：一个图元通过顶点按顺序引用一串点。体积是规则格子上的值，邻居由索引隐含（包括 VDB 和高度场）。</p>
+<p>Point Cloud 只有点，不存边。mesh 是点加上显式存下的边和面，存储上是 point / vertex / primitive 三层：一个图元通过顶点按顺序引用一串点。Volume 是规则格子上的值，邻居由索引隐含（包括 VDB 和高度场）。</p>
 <p>曲线就是只有边没有面的 mesh。polyline、Bezier、NURBS 曲线在存储上和多边形是同一套 point / vertex / primitive，所以 <code>point()</code>、<code>primpoints()</code>、<code>setpointattrib()</code> 照样能用。区别只在于 Bezier / NURBS 的点是控制点、不在曲线上。不过曲线在运算上自成一体，一切围绕参数 u 展开（求值、弧长、切线、标架），所以在运算视角里单列，见 <a href="curve.html">曲线：参数 u 上的结构与运算</a>。</p>
 <p>同样并入 mesh 的还有两种。参数曲面（NURBS、Bezier 曲面、Mesh）存储上也是三层、点是控制点，多半来自 CAD 导入，特效流程里通常先用 Convert SOP 转成多边形再写 VEX。实体单元（四面体、六面体）存储和多边形完全一样，只是一个图元引用 4 个点（四面体）或 8 个点（六面体），围成一块体积而不是一个面：<code>primpoints</code>、<code>pointprims</code>、<code>addprim(0, "tet", ...)</code> 照常使用，另有 <code>tet_adjacent</code> 查相邻四面体、<code>tet_faceindex</code> 查四面体的面，用在 Vellum 四面体软体、FEM 这类解算里。这样一来，“mesh”的意思就是点加上连接关系，连接起来的单元可以是线（1D）、面（2D）或四面体（3D）。</p>
 <p>变换单元不是第四种长相。原先的笔记里打包几何一度被划掉，后来又以”变换单元”的名字回到第四类（把解析单元也合并进去）。这里定下来：它不算一类。打包图元和解析单元存的都是一个点（平移）加一个 3×3 变换矩阵（旋转、缩放、切变），再加一个形状引用；解析单元的引用指向内置数学形状（比如单位球），打包图元的引用指向一份外部几何。它说的是几何体放在哪里、放几份，而不是几何体长什么样，所以单独放在三类之后讲。</p>
-<p>属性层是三类共用的：点云的点属性、mesh 的 point / vertex / primitive / detail 属性、体积的体素值，都是”每个元素挂一组数”。它是三类都有的一层，不是单独一类。</p>
+<p>属性层是三类共用的：Point Cloud 的点属性、mesh 的 point / vertex / primitive / detail 属性、Volume 的体素值，都是”每个元素挂一组数”。它是三类都有的一层，不是单独一类。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />
@@ -98,7 +98,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </thead>
 <tbody>
 <tr class="odd">
-<td>点云</td>
+<td>Point Cloud</td>
 <td>点 + 属性</td>
 <td>临时查询（半径查询）</td>
 <td>读写点和属性，用 <code>pcfind()</code> 找邻居</td>
@@ -110,7 +110,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <td>读写点和属性，加上拓扑遍历和表面查询</td>
 </tr>
 <tr class="odd">
-<td>体积（Volume、VDB、高度场）</td>
+<td>Volume（Volume、VDB、高度场）</td>
 <td>规则网格上的数值数组</td>
 <td>索引规则算出（i±1）</td>
 <td>绑定 <code>@</code> 读写当前体素，按坐标采样</td>
@@ -118,12 +118,12 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tbody>
 </table></div>
 <h2 id="邻居从哪里来">邻居从哪里来</h2>
-<p>这三类最关键的区别不是存了什么，而是”邻居从哪里来”。mesh 的边是显式存下的，<code>neighbours()</code> 直接读出来；体积的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，不用存；点云的邻居要临时查询，每次用半径或最近 k 个去问加速结构，见 <a href="pc-query.html">点云半径查询</a>。</p>
-<p>拉普拉斯、梯度、连通在三类上的写法不同，差别正好落在这里。拉普拉斯都是 Lap(f) = Σ wᵢ (fᵢ − f)：在 mesh 上，邻居是存下的边，权重可以是均匀、按边长或余切权重；在体积上，邻居是六个相邻体素，Lap(f) = (f[i+1] + f[i−1] + f[j+1] + f[j−1] + f[k+1] + f[k−1] − 6f) / h²；在点云上，邻居是半径内查到的点，权重按距离衰减。梯度在 mesh 上按三角形面片算，在体积上用中心差分 (f[i+1] − f[i−1]) / 2h，在点云上要对邻居做最小二乘拟合。连通在 mesh 上沿边扩散或对图元做并查集，在体积上沿相邻体素填充，在点云上要先用半径把点连起来才谈得上连通。更多见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<p>这三类最关键的区别不是存了什么，而是”邻居从哪里来”。mesh 的边是显式存下的，<code>neighbours()</code> 直接读出来；Volume 的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，不用存；Point Cloud 的邻居要临时查询，每次用半径或最近 k 个去问加速结构，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
+<p>拉普拉斯、梯度、连通在三类上的写法不同，差别正好落在这里。拉普拉斯都是 Lap(f) = Σ wᵢ (fᵢ − f)：在 mesh 上，邻居是存下的边，权重可以是均匀、按边长或余切权重；在 Volume 上，邻居是六个相邻体素，Lap(f) = (f[i+1] + f[i−1] + f[j+1] + f[j−1] + f[k+1] + f[k−1] − 6f) / h²；在 Point Cloud 上，邻居是半径内查到的点，权重按距离衰减。梯度在 mesh 上按三角形面片算，在 Volume 上用中心差分 (f[i+1] − f[i−1]) / 2h，在 Point Cloud 上要对邻居做最小二乘拟合。连通在 mesh 上沿边扩散或对图元做并查集，在 Volume 上沿相邻体素填充，在 Point Cloud 上要先用半径把点连起来才谈得上连通。更多见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
 <h2 id="变换单元">变换单元</h2>
 <p>打包图元的结构是一个点、一个图元、一个变换矩阵，再加上对一份几何的引用。VEX 能读写的只有它的变换和内置属性（intrinsic），看不到里面的几何；要改内部的几何，必须先 Unpack。RBD 碎块、实例和群集 agent 都属于这一类，见 <a href="instance.html">实例与复制</a>。</p>
 <p>解析单元（球、管、圆、metaball）结构上和打包图元一样：只有一个点（中心）加一个变换矩阵，形状不存储在点上。<code>@P</code> 只是中心位置；大小、朝向、形变通过 <code>primintrinsic</code> 和 <code>setprimintrinsic</code> 读写里面的 <code>transform</code>；用 <code>addprim(0, "sphere", pt)</code> 创建。常见用途是给碰撞体做代理，或者渲染时用的完美球体；真正要处理它的形状时，通常先转成多边形。</p>
-<p>点和矩阵是这两种图元的数据主体，形状引用只是一个句柄，所以从数据本质来看它们是同一种东西。顺带一提，体积图元本身也带一个点和一个变换矩阵，用来定位整个格子在空间中的位置和方向，不过它的数据主体是体素数组，所以还是归体积。</p>
+<p>点和矩阵是这两种图元的数据主体，形状引用只是一个句柄，所以从数据本质来看它们是同一种东西。顺带一提，Volume 图元本身也带一个点和一个变换矩阵，用来定位整个格子在空间中的位置和方向，不过它的数据主体是体素数组，所以还是归 Volume。</p>
 <h2 id="属性层attribute-promote">属性层：Attribute Promote</h2>
 <p>每个 vertex 会指向一个 point（每个 point 可以被多个 vertex 指向），多个 vertex 组成 primitive。将属性从 point 层级移动到 vertex 层级时，查找每个 vertex 所关联的 point 即可。反过来从 vertex 提升到 point，一个 point 对应多个 vertex，就需要选一种归并方式（平均、最大、求和等）。</p>
 <h2 id="blast-delete整块重建与逐个标记删除">Blast / Delete：整块重建与逐个标记删除</h2>

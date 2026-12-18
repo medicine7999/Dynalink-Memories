@@ -84,7 +84,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <pre class="c"><code>setprimintrinsic(0, &quot;closed&quot;, @primnum, 1);</code></pre>
 <p>这一点和其他结构的运算是同一个模子：mesh 上的拉普拉斯是”邻居加权重”，放到曲线上邻居只有前后两个，权重相等，就是 Lap(f) = f_prev + f_next − 2f，也就是沿 u 的二阶差分。</p>
 <h2 id="切线与标架polyframe">切线与标架：PolyFrame</h2>
-<p>PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历来计算 Tangent、Normal；首尾 vertex 的关联方式取决于上面那个 “closed”。切线就是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化成单侧差分。法线再由切线和一个参考 up 方向造出来。这就是梯度与法线在曲线上的样子：在 mesh 和体积上，梯度要从一圈邻居或六个方向的体素里拼出来，在曲线上只有一个方向可以求导，导数就是切线本身（更一般的讨论见 <a href="gradient-normal.html">梯度与法线</a>）。</p>
+<p>PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历来计算 Tangent、Normal；首尾 vertex 的关联方式取决于上面那个 “closed”。切线就是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化成单侧差分。法线再由切线和一个参考 up 方向造出来。这就是梯度与法线在曲线上的样子：在 mesh 和 Volume 上，梯度要从一圈邻居或六个方向的体素里拼出来，在曲线上只有一个方向可以求导，导数就是切线本身（更一般的讨论见 <a href="gradient-normal.html">梯度与法线</a>）。</p>
 <pre class="c"><code>// Primitive Wrangle：按 primitive → vertex 遍历，写 vertex 属性
 int Nv   = primvertexcount(0, @primnum);
 int loop = primintrinsic(0, &quot;closed&quot;, @primnum);   // 0 或 1

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>体积的索引坐标与 VEX · 几何笔记库</title>
+<title>Volume 的索引坐标与 VEX · 几何笔记库</title>
 <style>
 :root{color-scheme:dark;
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
@@ -71,13 +71,13 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <body>
 <nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="vdb-nodes.html" aria-label="上一篇">←</a><span class="dim mono">12 / 36</span><a href="instance.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　体积</div><h1>体积的索引坐标与 VEX</h1></div>
+<div class="top"><div class="lbl"><b>12</b>　Volume</div><h1>Volume 的索引坐标与 VEX</h1></div>
 <article>
-<p>体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 <span class="citation" data-cites="P">@P</span>，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像点云那样查找，也不需要像 mesh 那样读连接表，见 <a href="structures.html">几何体的三类数据结构</a>。</p>
+<p>Volume 的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 <span class="citation" data-cites="P">@P</span>，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像 Point Cloud 那样查找，也不需要像 mesh 那样读连接表，见 <a href="structures.html">几何体的三类数据结构</a>。</p>
 <h2 id="索引和位置">索引和位置</h2>
 <p>体素数据基于规则的三维笛卡尔 mesh，沿轴对齐。每个体素用整数索引 (i, j, k) 表示，对应 x、y、z 方向的格点位置，索引构成离散、等间距的格点阵列。内存里体素只认 (i, j, k)，通过仿射变换 T 映射到真实坐标：</p>
 <p>p = T · (i, j, k, 1)</p>
-<p>T 里包含原点偏移、体素尺寸（voxel size）和可选的旋转。映射之后，就可以用笛卡尔坐标下的各种函数。体积图元自己也带一个点和一个变换矩阵，就是用来存这个 T 的。</p>
+<p>T 里包含原点偏移、体素尺寸（voxel size）和可选的旋转。映射之后，就可以用笛卡尔坐标下的各种函数。Volume 图元自己也带一个点和一个变换矩阵，就是用来存这个 T 的。</p>
 <p>在 Volume Wrangle 里 <span class="citation" data-cites="P">@P</span> 是当前体素中心的位置，仍然是一个三维向量，照样可以参与几何或场运算：length(<span class="citation" data-cites="P">@P</span>) 是到原点的距离，normalize(<span class="citation" data-cites="P">@P</span>) 得到方向，distance(<span class="citation" data-cites="P">@P</span>, some_position) 是两点间的欧氏距离。这些运算不依赖几何是不是”点类型”，只依赖 <span class="citation" data-cites="P">@P</span> 这个三维坐标值。</p>
 <p><span class="citation" data-cites="P">@P</span> 默认是当前几何的本地空间（对象的局部坐标系），不是世界坐标。在 SOP 里直接访问 <span class="citation" data-cites="P">@P</span>，拿到的是这份几何在所属对象里的局部坐标，原点 (0,0,0) 对应对象的变换原点，不是世界原点。</p>
 <h2 id="vex-函数速查">VEX 函数速查</h2>
@@ -87,7 +87,7 @@ float dens = volumesample(0, &quot;density&quot;, @P);
 // 按位置采样，向量场：速度、力、位移
 vector vel = volumesamplev(0, &quot;vel&quot;, @P);
 
-// SDF 也是一个普通标量体积，直接用 volumesample 采，外正内负
+// SDF 也是一个普通标量 Volume，直接用 volumesample 采，外正内负
 float dist = volumesample(1, &quot;surface&quot;, @P);
 
 // 标量场的空间梯度；对 SDF 来说就是法线方向
@@ -105,7 +105,7 @@ vector idx = volumepostoindex(0, &quot;density&quot;, @P);
 
 // 每个轴的体素数 {nx, ny, nz}，常用来算步长或遍历 mesh
 vector res = volumeres(0, &quot;density&quot;);</code></pre>
-<p>原速查卡有几处写错，上面已改正：原文写作 volumesampleSDF(0, <span class="citation" data-cites="P">@P</span>)，VEX 没有这个函数，SDF 用 volumesample 采它所在的体积（Houdini 的 SDF 体积常叫 surface）；原文写作 int idx[] = volumeindex(0, “density”, <span class="citation" data-cites="P">@P</span>) 并注释为”坐标→体素索引”，实际上 volumeindex 是”给索引、读值”，第三个参数是索引向量，返回 float；原文写作 vector3 idx = volumepostoindex(…)，VEX 里没有 vector3 类型，返回的是 vector；原文写作 int res[] = volumeres(…)，volumeres 返回的是 vector。</p>
+<p>原速查卡有几处写错，上面已改正：原文写作 volumesampleSDF(0, <span class="citation" data-cites="P">@P</span>)，VEX 没有这个函数，SDF 用 volumesample 采它所在的 Volume（Houdini 的 SDF Volume 常叫 surface）；原文写作 int idx[] = volumeindex(0, “density”, <span class="citation" data-cites="P">@P</span>) 并注释为”坐标→体素索引”，实际上 volumeindex 是”给索引、读值”，第三个参数是索引向量，返回 float；原文写作 vector3 idx = volumepostoindex(…)，VEX 里没有 vector3 类型，返回的是 vector；原文写作 int res[] = volumeres(…)，volumeres 返回的是 vector。</p>
 <h2 id="邻居就是索引加减一">邻居就是索引加减一</h2>
 <p>Volume Wrangle 里当前体素的索引绑定为 <span class="citation" data-cites="ix">@ix</span>、<span class="citation" data-cites="iy">@iy</span>、<span class="citation" data-cites="iz">@iz</span>，分辨率为 <span class="citation" data-cites="resx">@resx</span>、<span class="citation" data-cites="resy">@resy</span>、<span class="citation" data-cites="resz">@resz</span>。取邻居就是把索引加减一，再用 volumeindex 读回来。下面用 6 个面邻居算离散拉普拉斯，正好是 Lap(f) = Σ wᵢ (fᵢ − f) 在规则网格上的样子：每个邻居权重都是 1 / dx²。</p>
 <pre class="c"><code>// Volume Wrangle，跑在 density 上
@@ -122,7 +122,7 @@ float dx = length(volumeindextopos(0, &quot;density&quot;, set(1, 0, 0))
                 - volumeindextopos(0, &quot;density&quot;, set(0, 0, 0)));
 
 f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
-<p>这就是体积和点云、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在体积上都是固定的模板，见 <a href="diffusion.html">扩散与拉普拉斯</a> 和 <a href="gradient-normal.html">梯度与法线</a>。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
+<p>这就是 Volume 和 Point Cloud、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在 Volume 上都是固定的模板，见 <a href="diffusion.html">扩散与拉普拉斯</a> 和 <a href="gradient-normal.html">梯度与法线</a>。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
 </article>
 <nav class="pn"><a href="vdb-nodes.html"><span>← 11</span>VDB 节点一览</a><a class="n" href="instance.html"><span>13 →</span>实例与复制</a></nav>
 </main>

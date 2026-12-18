@@ -76,7 +76,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>做空间查询的软件，底下的加速结构业界就那几种：kd-tree/BVH、均匀网格/空间哈希、拓扑邻接表。任何做空间查询的软件都得选一个，趋同是必然的。Houdini 按查询的种类分派不同的结构，射线求交（intersect()、Ray SOP）则统一走 GU_RayIntersect 上懒构建的 BVH。</p>
 <h2 id="按查询分派结构">按查询分派结构</h2>
 <p>pcfind / nearpoints 用点 BVH（GEO::PointBVH）。pcopen / pcopenlod 用递归细分树（kd-tree 风格，带聚合 LOD）。pgfind 用均匀网格 / 空间哈希。minpos / xyzdist 是面向”面上最近位置”的另一套（射线/参数域，返回 primnum + uv）。tet_adjacent / hex_adjacent / neighbours() 是纯拓扑邻接数组，连树都不建。</p>
-<p>最后一类尤其值得记：四面体/六面体的邻接就是查表，因为它拓扑规则。跟 neighbours() 是同一类思路——有拓扑就查表，没拓扑才需要空间结构（点云为什么只能靠查询，见 <a href="pc-query.html">点云半径查询</a>）。</p>
+<p>最后一类尤其值得记：四面体/六面体的邻接就是查表，因为它拓扑规则。跟 neighbours() 是同一类思路——有拓扑就查表，没拓扑才需要空间结构（Point Cloud 为什么只能靠查询，见 <a href="pc-query.html">Point Cloud 半径查询</a>）。</p>
 <h2 id="pcopen-这一族自适应递归树与聚合点">pcopen 这一族：自适应递归树与聚合点</h2>
 <p>pcopen 这一族用的是自适应空间递归树，SideFX 在 pcopenlod 的文档里直接把构造过程写明了：树从一个包住所有点的包围盒开始，递归细分，直到某个节点里的点少于 min_pts（默认 8），此时停止细分、生成叶节点；查询从根节点下降，直到满足某个条件为止。pcopen / pcfilter / pcimport 这一族共用它；pcfind / nearpoints 不走这棵树，底层是点 BVH。</p>
 <p>pcopen 下降到底，取真实点。pcopenlod 的内部节点是聚合点（aggregate point）——单个点代表整个子树的平均值；查询时近处的下降到叶，远处的直接吃聚合值，整组点当成一个点处理，这就是官方说的”dramatic performance increases”。它还能按立体角（面积 / 距离²）加权决定要不要继续分裂子节点。pcsampleleaf 在聚合点上做重要度采样，强制下降到一个叶后代。</p>

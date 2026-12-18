@@ -73,7 +73,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <main class="col">
 <div class="top"><div class="lbl"><b>24</b>　运算</div><h1>梯度与法线</h1></div>
 <article>
-<p>梯度回答的是”值往哪个方向变得最快”。法线有两种来源：在 mesh 上，它是一个面自身的朝向，由顶点绕序和叉乘决定；在体积上，它就是距离场（SDF）的梯度。两条路最后在离散微分几何里接上：mesh 上的点法线其实也是某个量对顶点位置的梯度。</p>
+<p>梯度回答的是”值往哪个方向变得最快”。法线有两种来源：在 mesh 上，它是一个面自身的朝向，由顶点绕序和叉乘决定；在 Volume 上，它就是距离场（SDF）的梯度。两条路最后在离散微分几何里接上：mesh 上的点法线其实也是某个量对顶点位置的梯度。</p>
 <p>用户最初的问题是：“如果只是点线面的polygon的话，他是否也是在算梯度，我感觉就是一个离散微分几何的问题。”这个直觉是对的，下面按数据结构分开说。另一个观察也值得留着：“houdini把法线功能零碎地分散在各个节点当中”：Normal、Facet 负责 mesh 上的离散计算，PolyFrame 负责切空间，Volume Analysis / VDB Analysis 负责场的梯度，VEX 负责底层重算。</p>
 <h2 id="mesh">mesh</h2>
 <p>用户自己的总结：“Winding 决定了输入向量的顺序，而叉乘处理这些向量并输出法线。”面法线就是这样算的：面由 A、B、C 三点构成，取边向量 u = B − A、v = C − A，N = (u × v)/|u × v|。点法线和顶点法线是先算出相邻各面的法线，再按面积或夹角做加权平均，最后归一化。Labs 的 Weighted Normal 一类工具在这一步用更严格的面积和夹角权重，专门修倒角很窄的低模，让它着色时像有高模倒角的高光。</p>
@@ -82,10 +82,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>反转法线有三层。数值上，Attribute Wrangle 里 <code>@N = -@N;</code> 就是把单位法线乘 −1；但这只改了属性，下游再跑一次 Normal SOP 就会按原绕序算回来。Reverse SOP 不碰法线属性，它把每个 primitive 的顶点顺序倒过来，[0, 1, 2] 变成 [2, 1, 0]。Houdini 按右手定则定正面：右手四指顺着顶点顺序弯，大拇指指的就是正面。顺序倒过来，边向量的叉乘顺序也倒过来，而 v × u = −(u × v)，所以 Reverse SOP 改的是”前置条件”，之后 Normal SOP 或渲染器动态算出的法线自然就翻了。几何上讲，反向法线就是改变参数化方向或叉乘顺序。</p>
 <p>用户曾因为名字里都有 Winding，问能不能用 Winding Number 做到 Reverse 的效果。答案是不能直接做到，两者是不同维度的东西。Reverse 改的是单个面的局部拓扑（顶点顺序），不关心面在空间哪里。Winding Number（广义环绕数，Houdini 里有 Winding Number SOP）做的是全局空间查询：从空间点 p 看整个曲面，把每个面张成的带符号立体角加起来再除以 4π，w(p) = (1/4π) Σ Ω_f(p)。点在闭合物体内部时，曲面把它包住，w ≈ 1；在外部时正反两面的立体角相互抵消，w ≈ 0；曲面有破洞时得到 0 到 1 之间的值，所以它比射线奇偶判断更稳。直觉对在哪里：Winding Number 是修复混乱法线的指南针。扫描模型的面有的朝外有的朝内，直接 Reverse 会把对的错的一起翻；可以先用 winding number 感知真正的内外，再检查每个面的法线是否指向内部（指向 w ≈ 1 的一侧），只对这些面单独做 Reverse。比喻是：Reverse 是执行者，Winding Number 是探测器。（原文说 Labs Orient Polygons 和 PolyDoctor 底层就是这样做的，这一点没有核实；原文提到的 VEX 函数 windingnumber() 也未核实，确定存在的是 Winding Number SOP。）内外判断本身见 <a href="sdf-boolean.html">SDF 与布尔</a>，面朝向一致性和 mesh 合法性见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
 <p>PolyFrame SOP 不只算法线 n，它在表面上建一整套局部正交基（切空间）：沿 mesh 拓扑的走向或 UV 的梯度算出切线 t 和副切线 b。引导流体或粒子沿表面走、各向异性材质着色都要靠它。</p>
-<h2 id="体积">体积</h2>
-<p>体积上法线完全变成求导。设 SDF 是 φ(x, y, z)，它的梯度 ∇φ = (∂φ/∂x, ∂φ/∂y, ∂φ/∂z) 指出距离变化最快的方向；理想的 SDF 处处满足 |∇φ| = 1，所以梯度本身就是单位法线，∇φ ≈ N。注意方向：φ 外正内负，梯度指向距离增大的方向，也就是背离表面、朝外（原文写作”这个方向就是指向最近表面的方向”，这里改正：在外部它背离最近表面；指向最近表面点的是 −∇φ，最近表面点 = p − φ(p)·∇φ(p)）。</p>
+<h2 id="volume">Volume</h2>
+<p>Volume 上法线完全变成求导。设 SDF 是 φ(x, y, z)，它的梯度 ∇φ = (∂φ/∂x, ∂φ/∂y, ∂φ/∂z) 指出距离变化最快的方向；理想的 SDF 处处满足 |∇φ| = 1，所以梯度本身就是单位法线，∇φ ≈ N。注意方向：φ 外正内负，梯度指向距离增大的方向，也就是背离表面、朝外（原文写作”这个方向就是指向最近表面的方向”，这里改正：在外部它背离最近表面；指向最近表面点的是 −∇φ，最近表面点 = p − φ(p)·∇φ(p)）。</p>
 <p>离散时用中心差分：∂φ/∂x ≈ (φ[i+1] − φ[i−1]) / (2h)，y、z 同理。Volume Analysis / VDB Analysis 选 Gradient 就是这样对相邻体素采样算出梯度场；VEX 里用 volumegradient()。</p>
-<pre class="c"><code>// Volume Wrangle：输入 0 有 SDF &quot;surface&quot; 和向量体积 &quot;N&quot;
+<pre class="c"><code>// Volume Wrangle：输入 0 有 SDF &quot;surface&quot; 和向量 Volume &quot;N&quot;
 // 内置写法
 v@N = normalize(volumegradient(0, &quot;surface&quot;, @P));
 

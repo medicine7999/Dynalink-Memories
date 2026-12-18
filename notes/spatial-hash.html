@@ -121,7 +121,7 @@ for (GA_Offset n : close) {
     if ((npos - queryP).length2() &lt; r2)
         process_pair(n);               // 真正的邻居
 }</code></pre>
-<p>典型场景：POP / Vellum 里找邻居粒子（弹簧、碰撞候选对），GAS 求解器（Pyro/FLIP）里体素级快速查找稀疏点样本，自定义 SOP 里缓存点号做”半径内最近 N 点”。VEX 里走同一类思路（均匀网格）的是 pgfind()，半径基本恒定时用那个半径当 divsize 最快（见 <a href="accel-ray.html">加速结构与射线求交</a>）。和 BVH / KD-tree（见 <a href="pc-query.html">点云半径查询</a>）比，优点是代码简单、内存局部性好、支持动态增删；缺点是半径必须固定，结果是候选超集，点分布稠密时单格元素数 k 会变大。</p>
+<p>典型场景：POP / Vellum 里找邻居粒子（弹簧、碰撞候选对），GAS 求解器（Pyro/FLIP）里体素级快速查找稀疏点样本，自定义 SOP 里缓存点号做”半径内最近 N 点”。VEX 里走同一类思路（均匀网格）的是 pgfind()，半径基本恒定时用那个半径当 divsize 最快（见 <a href="accel-ray.html">加速结构与射线求交</a>）。和 BVH / KD-tree（见 <a href="pc-query.html">Point Cloud 半径查询</a>）比，优点是代码简单、内存局部性好、支持动态增删；缺点是半径必须固定，结果是候选超集，点分布稠密时单格元素数 k 会变大。</p>
 <p>参考：HDK Doxygen 的 UT_HashGrid 类说明；Matthias Müller《Blazing Fast Neighbor Search with Spatial Hashing》（Ten Minute Physics 第 11 讲）；Game Programming Patterns 的 Spatial Partition 章节。</p>
 <h2 id="多线程无锁链表与哈希表">多线程：无锁链表与哈希表</h2>
 <p>哈希表本质是数组 + 链表（或红黑树、无锁链表等冲突结构），理想 O(1)，冲突多时退化到 O(n)。多线程下的瓶颈在于：多个线程访问同一个桶时，如果用全局锁或桶级锁，很容易形成竞争热点。</p>
@@ -137,7 +137,7 @@ for (GA_Offset n : close) {
 }</code></pre>
 <p>CAS 有 ABA 问题：值从 A 变成 B 又变回 A，CAS 以为没变过。常见解决办法是带标记计数的指针（tagged pointer），或用危险指针（hazard pointer）/ 按纪元回收（epoch-based reclamation）来管理内存回收。</p>
 </article>
-<nav class="pn"><a href="pc-query.html"><span>← 20</span>点云半径查询</a><a class="n" href="accel-ray.html"><span>22 →</span>加速结构与射线求交</a></nav>
+<nav class="pn"><a href="pc-query.html"><span>← 20</span>Point Cloud 半径查询</a><a class="n" href="accel-ray.html"><span>22 →</span>加速结构与射线求交</a></nav>
 </main>
 </body>
 </html>

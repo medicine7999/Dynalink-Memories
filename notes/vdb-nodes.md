@@ -4,13 +4,13 @@
 
 ## 按用途分组
 
-生成（Create / Generate）：VDB from Polygons、VDB from Particle Fluid、VDB from Particles、VDB to Spheres、VDB Rasterize Frustum。mesh 转 SDF 的步骤见 [SDF 与布尔](sdf-boolean.md)，粒子转体积见 [粒子转体积](particles-to-volume.md)。原笔记在 VDB to Spheres 后面写了"空外接圆三角剖分"，没说明关系；这个节点做的是用大小不一的球填满 SDF 内部，两者的联系待查。
+生成（Create / Generate）：VDB from Polygons、VDB from Particle Fluid、VDB from Particles、VDB to Spheres、VDB Rasterize Frustum。mesh 转 SDF 的步骤见 [SDF 与布尔](sdf-boolean.md)，粒子转 Volume 见 [粒子转 Volume](particles-to-volume.md)。原笔记在 VDB to Spheres 后面写了"空外接圆三角剖分"，没说明关系；这个节点做的是用大小不一的球填满 SDF 内部，两者的联系待查。
 
-合并与布尔（Combine / Boolean），对多个体积做并、交、差、morph 等融合：VDB Combine、VDB Morph SDF、VDB Merge、VDB Fracture。
+合并与布尔（Combine / Boolean），对多个 Volume 做并、交、差、morph 等融合：VDB Combine、VDB Morph SDF、VDB Merge、VDB Fracture。
 
 重采样与修整（Resample / Refine）：VDB Resample、VDB Renormalize SDF、VDB Reshape SDF、VDB LOD。Resample 的目的是精度一致：变形、融合或从其他软件导入 VDB 时，不同区域的体素分辨率或细节层次可能不一样，resample 把一个 VDB 的数据转移到另一个变换或体素大小不同的新 mesh 上。两个 VDB 做 Combine 之前体素对不齐，也要先过这一步。
 
-平滑与滤波（Smoothing / Filtering），体积的模糊、光滑、保边处理：VDB Smooth、VDB Smooth SDF。
+平滑与滤波（Smoothing / Filtering），Volume 的模糊、光滑、保边处理：VDB Smooth、VDB Smooth SDF。
 
 模拟场（Simulation Fields），用于流体和速度场：VDB Advect、VDB Advect Points、VDB Potential Flow、VDB Project Non-Divergent、VDB Occlusion Mask。
 
@@ -20,13 +20,13 @@
 
 向量处理（Vector Handling）：VDB Vector from Scalar、VDB Vector Split。
 
-VDB 点（VDB Points），操作 VDB 点云数据结构：VDB Points Group、VDB Points Delete。
+VDB 点（VDB Points），操作 VDB Point Cloud 数据结构：VDB Points Group、VDB Points Delete。
 
 ## 各节点背后的核函数与算子
 
 | 功能节点 | 核函数 / 结构元 | 语义 | 数学类型 | 典型用途 |
 | --- | --- | --- | --- | --- |
-| VDB From Particles | 顶帽核（单位球内为 1，外为 0） | 生成型核 | 积分算子（在支持域上卷积） | 点云 → 体积（Fog 或 SDF） |
+| VDB From Particles | 顶帽核（单位球内为 1，外为 0） | 生成型核 | 积分算子（在支持域上卷积） | Point Cloud → Volume（Fog 或 SDF） |
 | VDB Smooth（Mean / Gaussian） | 方盒 / 钟形 | 平滑核（低通卷积） | 线性卷积算子 | 去噪、模糊、预滤波 |
 | VDB Smooth SDF | 均值、钟形、曲率流、拉普拉斯流 | 曲率流（几何扩散） | 非线性偏微分算子 | SDF 重建、表面张力感、保形 |
 | VDB Analysis（Laplacian） | 二阶导数核 | 高通 / 边缘算子（微分卷积） | 拉普拉斯算子 | 特征提取、锐化、形态约束 |

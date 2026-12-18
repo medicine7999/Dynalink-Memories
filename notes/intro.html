@@ -76,7 +76,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>学习原理是为了重新获得对 Houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。</p>
 <h2 id="学习原理是为了重新获得对-houdini-的推导权">学习原理是为了重新获得对 houdini 的推导权</h2>
 <p>怎样把一个问题拆解成点、边、面、邻接关系和场的出发，再一步步将流程构建出来。</p>
-<p>按照我个人划分，houdini 内出现的几何体数据结构分三类：点云（point）、mesh（polygon）、体积（volume）。为什么是三类而不是四类、三类之间真正的区别在哪里，见 <a href="structures.html">几何体的三类数据结构</a>。（原文这里写作”分两类，polygon/volume/point”，后面列的其实是三项，这里统一成三类。）</p>
+<p>按照我个人划分，houdini 内出现的几何体数据结构分三类：Point Cloud（point）、mesh（polygon）、Volume。为什么是三类而不是四类、三类之间真正的区别在哪里，见 <a href="structures.html">几何体的三类数据结构</a>。（原文这里写作”分两类，polygon/volume/point”，后面列的其实是三项，这里统一成三类。）</p>
 <p>无论是 NURBS 还是 Polygon，以及它们背后对应的解析微分几何（平滑微分几何）与离散微分几何（DDG），其核心目标都是在三维空间中对二维流形（Surface，即曲面）进行数学表示与几何属性计算。</p>
 <p>相比精确 B-Rep / NURBS 曲面建模软件，houdini 的 NURBS 曲面最高仅支持基础的相切/曲率近似过渡，缺乏现代边界约束求解器。<code>Skin</code>、<code>Rails</code>、<code>Fillet</code>、<code>Stitch</code> 等 NURBS 曲面节点设计于早期版本，仅能对未修剪的参数化曲面边缘进行 C0/C1 或近似 C2 缝合。一旦涉及修剪曲面构成的复杂拓扑，Houdini 无法在裁切边界上保持 G1/G2 连续性。（NURBS 与 B-Rep 的细节见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>。）</p>
 <p>基于 KDtree 的 point cloud 也属于 volume，后面为了适应用户的思维，强行将 KDtree 的数据结构和 volume 分离了。</p>

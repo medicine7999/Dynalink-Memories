@@ -1,6 +1,6 @@
-# 体积的索引坐标与 VEX
+# Volume 的索引坐标与 VEX
 
-体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像点云那样查找，也不需要像 mesh 那样读连接表，见 [几何体的三类数据结构](structures.md)。
+Volume 的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像 Point Cloud 那样查找，也不需要像 mesh 那样读连接表，见 [几何体的三类数据结构](structures.md)。
 
 ## 索引和位置
 
@@ -8,7 +8,7 @@
 
 p = T · (i, j, k, 1)
 
-T 里包含原点偏移、体素尺寸（voxel size）和可选的旋转。映射之后，就可以用笛卡尔坐标下的各种函数。体积图元自己也带一个点和一个变换矩阵，就是用来存这个 T 的。
+T 里包含原点偏移、体素尺寸（voxel size）和可选的旋转。映射之后，就可以用笛卡尔坐标下的各种函数。Volume 图元自己也带一个点和一个变换矩阵，就是用来存这个 T 的。
 
 在 Volume Wrangle 里 @P 是当前体素中心的位置，仍然是一个三维向量，照样可以参与几何或场运算：length(@P) 是到原点的距离，normalize(@P) 得到方向，distance(@P, some_position) 是两点间的欧氏距离。这些运算不依赖几何是不是"点类型"，只依赖 @P 这个三维坐标值。
 
@@ -23,7 +23,7 @@ float dens = volumesample(0, "density", @P);
 // 按位置采样，向量场：速度、力、位移
 vector vel = volumesamplev(0, "vel", @P);
 
-// SDF 也是一个普通标量体积，直接用 volumesample 采，外正内负
+// SDF 也是一个普通标量 Volume，直接用 volumesample 采，外正内负
 float dist = volumesample(1, "surface", @P);
 
 // 标量场的空间梯度；对 SDF 来说就是法线方向
@@ -43,7 +43,7 @@ vector idx = volumepostoindex(0, "density", @P);
 vector res = volumeres(0, "density");
 ```
 
-原速查卡有几处写错，上面已改正：原文写作 volumesampleSDF(0, @P)，VEX 没有这个函数，SDF 用 volumesample 采它所在的体积（Houdini 的 SDF 体积常叫 surface）；原文写作 int idx[] = volumeindex(0, "density", @P) 并注释为"坐标→体素索引"，实际上 volumeindex 是"给索引、读值"，第三个参数是索引向量，返回 float；原文写作 vector3 idx = volumepostoindex(...)，VEX 里没有 vector3 类型，返回的是 vector；原文写作 int res[] = volumeres(...)，volumeres 返回的是 vector。
+原速查卡有几处写错，上面已改正：原文写作 volumesampleSDF(0, @P)，VEX 没有这个函数，SDF 用 volumesample 采它所在的 Volume（Houdini 的 SDF Volume 常叫 surface）；原文写作 int idx[] = volumeindex(0, "density", @P) 并注释为"坐标→体素索引"，实际上 volumeindex 是"给索引、读值"，第三个参数是索引向量，返回 float；原文写作 vector3 idx = volumepostoindex(...)，VEX 里没有 vector3 类型，返回的是 vector；原文写作 int res[] = volumeres(...)，volumeres 返回的是 vector。
 
 ## 邻居就是索引加减一
 
@@ -66,6 +66,6 @@ float dx = length(volumeindextopos(0, "density", set(1, 0, 0))
 f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);
 ```
 
-这就是体积和点云、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在体积上都是固定的模板，见 [扩散与拉普拉斯](diffusion.md) 和 [梯度与法线](gradient-normal.md)。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 [VDB 树结构](vdb-tree.md)。
+这就是 Volume 和 Point Cloud、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在 Volume 上都是固定的模板，见 [扩散与拉普拉斯](diffusion.md) 和 [梯度与法线](gradient-normal.md)。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 [VDB 树结构](vdb-tree.md)。
 
 > 原笔记：体素的位置坐标@P与向量计算、Volume Fuction、数据结构与运算

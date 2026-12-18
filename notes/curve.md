@@ -24,7 +24,7 @@ setprimintrinsic(0, "closed", @primnum, 1);
 
 ## 切线与标架：PolyFrame
 
-PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历来计算 Tangent、Normal；首尾 vertex 的关联方式取决于上面那个 "closed"。切线就是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化成单侧差分。法线再由切线和一个参考 up 方向造出来。这就是梯度与法线在曲线上的样子：在 mesh 和体积上，梯度要从一圈邻居或六个方向的体素里拼出来，在曲线上只有一个方向可以求导，导数就是切线本身（更一般的讨论见 [梯度与法线](gradient-normal.md)）。
+PolyFrame 不访问 point 层级，只按 primitive → vertex 层级遍历来计算 Tangent、Normal；首尾 vertex 的关联方式取决于上面那个 "closed"。切线就是沿 u 对位置的中心差分：T = normalize(P_next − P_prev)，开放曲线的端点退化成单侧差分。法线再由切线和一个参考 up 方向造出来。这就是梯度与法线在曲线上的样子：在 mesh 和 Volume 上，梯度要从一圈邻居或六个方向的体素里拼出来，在曲线上只有一个方向可以求导，导数就是切线本身（更一般的讨论见 [梯度与法线](gradient-normal.md)）。
 
 ```c
 // Primitive Wrangle：按 primitive → vertex 遍历，写 vertex 属性

@@ -71,7 +71,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <body>
 <nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="mesh-topology.html" aria-label="上一篇">←</a><span class="dim mono">09 / 36</span><a href="spgrid.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　体积</div><h1>VDB 树结构</h1></div>
+<div class="top"><div class="lbl"><b>09</b>　Volume</div><h1>VDB 树结构</h1></div>
 <article>
 <p>VDB 是一棵深度固定、每层很宽的树：最底层的 LeafNode 装 8×8×8 个真体素，上面两层 InternalNode 只负责”这块空间有没有东西”，最顶上的 RootNode 用哈希表记录哪些大块存在。稀疏靠的是”没东西的地方不分配子节点”，而不是体素有大有小。</p>
 <h2 id="四层结构">四层结构</h2>

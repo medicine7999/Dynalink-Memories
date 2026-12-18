@@ -6,7 +6,7 @@
 
 pcfind / nearpoints 用点 BVH（GEO::PointBVH）。pcopen / pcopenlod 用递归细分树（kd-tree 风格，带聚合 LOD）。pgfind 用均匀网格 / 空间哈希。minpos / xyzdist 是面向"面上最近位置"的另一套（射线/参数域，返回 primnum + uv）。tet_adjacent / hex_adjacent / neighbours() 是纯拓扑邻接数组，连树都不建。
 
-最后一类尤其值得记：四面体/六面体的邻接就是查表，因为它拓扑规则。跟 neighbours() 是同一类思路——有拓扑就查表，没拓扑才需要空间结构（点云为什么只能靠查询，见 [点云半径查询](pc-query.md)）。
+最后一类尤其值得记：四面体/六面体的邻接就是查表，因为它拓扑规则。跟 neighbours() 是同一类思路——有拓扑就查表，没拓扑才需要空间结构（Point Cloud 为什么只能靠查询，见 [Point Cloud 半径查询](pc-query.md)）。
 
 ## pcopen 这一族：自适应递归树与聚合点
 

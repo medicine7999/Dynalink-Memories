@@ -71,7 +71,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <body>
 <nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="vdb-tree.html" aria-label="上一篇">←</a><span class="dim mono">10 / 36</span><a href="vdb-nodes.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>10</b>　体积</div><h1>稀疏网格对比</h1></div>
+<div class="top"><div class="lbl"><b>10</b>　Volume</div><h1>稀疏网格对比</h1></div>
 <article>
 <p>在 Houdini 没有任何模块使用 SPGrid。SPGrid 借操作系统的虚拟内存把稀疏网格做得”几乎像一块致密数组”，向量化效率极高；OpenVDB 用一棵浅而宽的树自己管理内存，换来跨平台、CPU/GPU 通用和拓扑随时变化的灵活性。两者都只是存储与访问层的选择。</p>
 <h2 id="houdini-为什么全用-vdb">Houdini 为什么全用 VDB</h2>

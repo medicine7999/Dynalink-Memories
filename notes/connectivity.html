@@ -108,10 +108,10 @@ for (int i = 0; i &lt; np; i++)
 <h2 id="分岛与矩阵分块">分岛与矩阵分块</h2>
 <p>在物理求解器里，图的顶点是物理实体（粒子、刚体、软体顶点），边是实体之间的约束或碰撞接触。历史顺序是先有图论里无向图连通分量的概念，后来被引入刚体动力学，定名为约束岛（Constraint Islands），也叫碰撞岛。不同岛之间没有共享的顶点和边，所以它们的方程互不相干。</p>
 <p>在线性代数里，分岛等价于矩阵重排。求出每个顶点的岛编号后，按编号重新排序全局索引，相当于构造一个置换矩阵 P 做基变换：P·A·Pᵀ = diag(A₁, A₂, …, A_k)，Aₖ 是第 k 个岛内部的非零子矩阵，对角块以外全是 0。这说明各岛的子方程组完全独立，可以并发求解。（原文写作”全局求解矩阵（例如雅可比矩阵）会呈现严格的块对角结构”，这里改正：约束的局部拉伸矩阵 J 是”约束数 × 自由度数”的长方形矩阵，按岛重排行和列后是长方形的分块对角；严格方形块对角的是求解用的系统矩阵 A = J·M⁻¹·Jᵀ。）</p>
-<h2 id="体积上的连通">体积上的连通</h2>
-<p>这一格原笔记缺。体积没有面元，邻接关系来自体素索引：一个激活体素（或 SDF 里 φ &lt; 0 的内部体素）和它的 6 个面邻居（或 18、26 个邻居）相连，在这张图上做同样的连通分量搜索，就把一个体积拆成互不相连的几块。Houdini 里对应的是 VDB Segment by Connectivity，它把每一块输出成单独的 VDB，常用来把一团 SDF 拆成独立的碎块再分别处理（VDB 一览页把它列在 Clip / Activate / Segment 一类里，见 <a href="vdb-nodes.html">VDB 节点一览</a>）。点云同样没有现成的拓扑，要先用半径查询把近邻连起来，才谈得上连通。</p>
+<h2 id="volume-上的连通">Volume 上的连通</h2>
+<p>这一格原笔记缺。Volume 没有面元，邻接关系来自体素索引：一个激活体素（或 SDF 里 φ &lt; 0 的内部体素）和它的 6 个面邻居（或 18、26 个邻居）相连，在这张图上做同样的连通分量搜索，就把一个 Volume 拆成互不相连的几块。Houdini 里对应的是 VDB Segment by Connectivity，它把每一块输出成单独的 VDB，常用来把一团 SDF 拆成独立的碎块再分别处理（VDB 一览页把它列在 Clip / Activate / Segment 一类里，见 <a href="vdb-nodes.html">VDB 节点一览</a>）。Point Cloud 同样没有现成的拓扑，要先用半径查询把近邻连起来，才谈得上连通。</p>
 </article>
-<nav class="pn"><a href="sdf-boolean.html"><span>← 26</span>SDF 与布尔</a><a class="n" href="particles-to-volume.html"><span>28 →</span>粒子转体积</a></nav>
+<nav class="pn"><a href="sdf-boolean.html"><span>← 26</span>SDF 与布尔</a><a class="n" href="particles-to-volume.html"><span>28 →</span>粒子转 Volume</a></nav>
 </main>
 </body>
 </html>

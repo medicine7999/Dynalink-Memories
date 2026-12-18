@@ -1,6 +1,6 @@
-# 粒子转体积
+# 粒子转 Volume
 
-粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。两条线都是"对每一个体素中心，看周围的粒子"，区别只在体素里记的是距离，还是粒子属性按权重的累计。
+粒子到 Volume 有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。两条线都是"对每一个体素中心，看周围的粒子"，区别只在体素里记的是距离，还是粒子属性按权重的累计。
 
 ## 主线一：转成距离场
 
@@ -34,7 +34,7 @@ DOP 里对应的是 Gas Particle to SDF：
 
 Surface Index：Closest 两种模式下，记录每个体素用的是哪个点的点号，Gas Particle to Field 的 Extrapolation Index 可以直接用它。Rebuild SDF：默认输出是到最近点的距离，开启后重建成有效 SDF，只在 Closest Particle Uniform Radius 下有效。
 
-所以这条线的共同点是存距离，不全是取 min：Average Position 是加权平均距离。"找半径内的粒子"这一步本身就是邻域查询，见 [点云半径查询](pc-query.md)；半径一致时可以用固定格子的哈希，见 [空间哈希](spatial-hash.md)。Rebuild 这一步在 FLIP 流程中的位置，见另一页《Rebuild（Gas Particle to SDF）& Advect（Gas Advect Field）》，不在本库。
+所以这条线的共同点是存距离，不全是取 min：Average Position 是加权平均距离。"找半径内的粒子"这一步本身就是邻域查询，见 [Point Cloud 半径查询](pc-query.md)；半径一致时可以用固定格子的哈希，见 [空间哈希](spatial-hash.md)。Rebuild 这一步在 FLIP 流程中的位置，见另一页《Rebuild（Gas Particle to SDF）& Advect（Gas Advect Field）》，不在本库。
 
 ## 主线二：转成密度和属性场
 
@@ -51,7 +51,7 @@ Surface Index：Closest 两种模式下，记录每个体素用的是哪个点�
 
 |  | Volume Rasterize Attributes | Gas Particle to Field |
 | --- | --- | --- |
-| 用途 | 把点云的 float / vector 属性烘焙成 VDB，内部用 Volume Rasterize Particles | 每个子步把粒子转到网格上 |
+| 用途 | 把 Point Cloud 的 float / vector 属性烘焙成 VDB，内部用 Volume Rasterize Particles | 每个子步把粒子转到网格上 |
 | 输出 | 稀疏 OpenVDB | DOP 场；FLIP 速度场为稠密 MAC 格 |
 | 邻域与权重 | Filter 选 Gaussian 或 Box。Gaussian 边缘平滑，粒子大时有用；粒子小于体素时 Box 更快，结果相近 | 默认按粒子半径取邻域；Accumulated 只写最近 8 个体素，权重是三线性 |
 | 写法 | Weighted Average / Covered Average / Accumulated / Stochastic | 默认归一化平均；Accumulated 配 Add 累加 |

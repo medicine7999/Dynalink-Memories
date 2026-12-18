@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>粒子转体积 · 几何笔记库</title>
+<title>粒子转 Volume · 几何笔记库</title>
 <style>
 :root{color-scheme:dark;
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
@@ -71,9 +71,9 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <body>
 <nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="connectivity.html" aria-label="上一篇">←</a><span class="dim mono">28 / 36</span><a href="uv.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>28</b>　运算</div><h1>粒子转体积</h1></div>
+<div class="top"><div class="lbl"><b>28</b>　运算</div><h1>粒子转 Volume</h1></div>
 <article>
-<p>粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。两条线都是”对每一个体素中心，看周围的粒子”，区别只在体素里记的是距离，还是粒子属性按权重的累计。</p>
+<p>粒子到 Volume 有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。两条线都是”对每一个体素中心，看周围的粒子”，区别只在体素里记的是距离，还是粒子属性按权重的累计。</p>
 <h2 id="主线一转成距离场">主线一：转成距离场</h2>
 <p>基于 φ(x) = minᵢ (|x − pᵢ| − rᵢ)，用最近点距离和粒子半径核构造一个 SDF：|x − pᵢ| 是体素中心到粒子中心的距离，减去半径 rᵢ 就是到这颗”球”表面的距离。</p>
 <p>每个粒子会根据它的半径生成一个局部距离场，离粒子中心越近，SDF 值越小。VDB 体素的值由周围粒子的距离场合并决定，比如取最小值或加权平均。所有粒子的局部场合并成全局场，最后按阈值提取表面。取最小值就是把所有小球做并集，和 <a href="sdf-boolean.html">SDF 与布尔</a> 里的 min 并集是同一件事。</p>
@@ -112,7 +112,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tbody>
 </table></div>
 <p>Surface Index：Closest 两种模式下，记录每个体素用的是哪个点的点号，Gas Particle to Field 的 Extrapolation Index 可以直接用它。Rebuild SDF：默认输出是到最近点的距离，开启后重建成有效 SDF，只在 Closest Particle Uniform Radius 下有效。</p>
-<p>所以这条线的共同点是存距离，不全是取 min：Average Position 是加权平均距离。“找半径内的粒子”这一步本身就是邻域查询，见 <a href="pc-query.html">点云半径查询</a>；半径一致时可以用固定格子的哈希，见 <a href="spatial-hash.html">空间哈希</a>。Rebuild 这一步在 FLIP 流程中的位置，见另一页《Rebuild（Gas Particle to SDF）&amp; Advect（Gas Advect Field）》，不在本库。</p>
+<p>所以这条线的共同点是存距离，不全是取 min：Average Position 是加权平均距离。“找半径内的粒子”这一步本身就是邻域查询，见 <a href="pc-query.html">Point Cloud 半径查询</a>；半径一致时可以用固定格子的哈希，见 <a href="spatial-hash.html">空间哈希</a>。Rebuild 这一步在 FLIP 流程中的位置，见另一页《Rebuild（Gas Particle to SDF）&amp; Advect（Gas Advect Field）》，不在本库。</p>
 <h2 id="主线二转成密度和属性场">主线二：转成密度和属性场</h2>
 <p>对每一个体素中心，累加周围粒子对它的贡献。Volume Rasterization 和 Gas Particle to Field 本质上都是：插值函数 + 权重累计，把粒子上的离散属性映射到体素网格（field / volume / VDB）上。</p>
 <p>两种写法，wᵢₚ 是粒子 p 对体素 i 的权重：</p>
@@ -159,7 +159,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <tbody>
 <tr class="odd">
 <td>用途</td>
-<td>把点云的 float / vector 属性烘焙成 VDB，内部用 Volume Rasterize Particles</td>
+<td>把 Point Cloud 的 float / vector 属性烘焙成 VDB，内部用 Volume Rasterize Particles</td>
 <td>每个子步把粒子转到网格上</td>
 </tr>
 <tr class="even">

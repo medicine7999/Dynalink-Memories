@@ -132,7 +132,7 @@ f@surface = lerp(b, a, h) - k * h * (1.0 - h);</code></pre>
 <p>VEX 里 mix 就是 lerp。平滑并集得到的已经不是严格的距离场（过渡区里梯度长度不为 1），后面要接 VDB Renormalize SDF 把它修回距离。原笔记说 OpenVDB 的 vdb::tools::sdfUnion() 提供平滑选项（原文写作 sdfUnion；OpenVDB 里对应的函数是 openvdb::tools::csgUnion()，是硬的 min，不带平滑参数，平滑并集要自己写 smin 或之后用 VDB Smooth SDF 磨边，这里改正）。原页这里有一张图，在原笔记里。</p>
 <p>原笔记在 VDB 一览里还留了一个空标题”VDB from Polygon（平滑水杯和流体 mesh 的边缘弧度）“，意思是同一件事的另一条路：先把水杯和流体网格各自转成 SDF，再用平滑并集或 VDB Smooth SDF 磨出交界处的弧度，最后转回 mesh。</p>
 <h2 id="volume-break">Volume Break</h2>
-<p>volume break：SDF 和几何体做 bool 计算。用一个 SDF 体积把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。</p>
+<p>volume break：SDF 和几何体做 bool 计算。用一个 SDF Volume 把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。</p>
 </article>
 <nav class="pn"><a href="exterior.html"><span>← 25</span>外微分与旋度</a><a class="n" href="connectivity.html"><span>27 →</span>连通分量与分岛</a></nav>
 </main>

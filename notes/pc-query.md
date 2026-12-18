@@ -1,8 +1,8 @@
-# 点云半径查询
+# Point Cloud 半径查询
 
-点云不存边，一个点的"邻居"不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加速结构把大部分无关的点一次性跳过。pcfind() 底层是点 BVH，pcopen() 底层是 KD-tree，两者都在做"半径内最多 k 个最近点"的查找（k 最近邻，k-NN）。
+Point Cloud 不存边，一个点的"邻居"不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加速结构把大部分无关的点一次性跳过。pcfind() 底层是点 BVH，pcopen() 底层是 KD-tree，两者都在做"半径内最多 k 个最近点"的查找（k 最近邻，k-NN）。
 
-这一点正是点云和 mesh 的根本区别：mesh 的邻居由拓扑存下来，用 neighbours() 查表即可；点云没有拓扑，邻域每次都要靠空间查询算出来（见 [几何体的三类数据结构](structures.md)）。所以凡是在点云上做的"邻居运算"（平滑、[拉普拉斯](diffusion.md)、法线估计），第一步都是一次半径查询。各个查询函数分别用哪种结构，总表见 [加速结构与射线求交](accel-ray.md)；半径固定时更省的均匀格子做法见 [空间哈希](spatial-hash.md)。
+这一点正是 Point Cloud 和 mesh 的根本区别：mesh 的邻居由拓扑存下来，用 neighbours() 查表即可；Point Cloud 没有拓扑，邻域每次都要靠空间查询算出来（见 [几何体的三类数据结构](structures.md)）。所以凡是在 Point Cloud 上做的"邻居运算"（平滑、[拉普拉斯](diffusion.md)、法线估计），第一步都是一次半径查询。各个查询函数分别用哪种结构，总表见 [加速结构与射线求交](accel-ray.md)；半径固定时更省的均匀格子做法见 [空间哈希](spatial-hash.md)。
 
 ## 查询过程
 
@@ -12,7 +12,7 @@ BVH 和 KD-tree 是索引结构，k-NN 是跑在这些结构上的查询算法�
 
 第二步，在加速结构上搜索：从根往下走，整块整块地剪掉不可能有邻居的区域，只深入检查可能靠近的部分，距离计算次数因此大幅减少。
 
-第三步，返回结果。pcfind 直接返回点号数组；pcopen 把结果存进内部的点云缓存对象，返回一个引用它的句柄，再逐条迭代读取。
+第三步，返回结果。pcfind 直接返回点号数组；pcopen 把结果存进内部的 Point Cloud 缓存对象，返回一个引用它的句柄，再逐条迭代读取。
 
 ## 接口差异：数组 vs 句柄
 
@@ -48,15 +48,15 @@ static GVEX_PointTreeType* getPointTree(
 using GVEX_PointTreeType = GEO::PointBVH;
 ```
 
-pcopen（以及 pciterate / pcimport / pcnumfound / pcfilter）：走点云纹理缓存，对应类 IMG3D_PCloud，由 IMG3D_Manager 管理，直接对点云文件（.pc 或 .bgeo）做缓存和查询，适合反复访问同一邻域。公开头文件里没有 IMG3D_PCloud，但 libIMG3D.dll 的类型信息里同时有 IMG3D_PCloud、IMG3D_PCKDTree 和 UT_KDTree，说明点云缓存内部是 KD-tree（依据 bin/libIMG3D.dll）。早期 Houdini 的 .pc 点云文件本质上是一种特殊的图像格式，用"通道"概念存点的属性（原笔记记作扩展名 .tbf）。HDK 里也确实有给 C++ 用的 KD-tree：GEO_PointTreeT 继承 UT_KDTree（依据 GEO/GEO_PointTree.h），但 pcfind 不走它。
+pcopen（以及 pciterate / pcimport / pcnumfound / pcfilter）：走 Point Cloud 纹理缓存，对应类 IMG3D_PCloud，由 IMG3D_Manager 管理，直接对 Point Cloud 文件（.pc 或 .bgeo）做缓存和查询，适合反复访问同一邻域。公开头文件里没有 IMG3D_PCloud，但 libIMG3D.dll 的类型信息里同时有 IMG3D_PCloud、IMG3D_PCKDTree 和 UT_KDTree，说明 Point Cloud 缓存内部是 KD-tree（依据 bin/libIMG3D.dll）。早期 Houdini 的 .pc Point Cloud 文件本质上是一种特殊的图像格式，用"通道"概念存点的属性（原笔记记作扩展名 .tbf）。HDK 里也确实有给 C++ 用的 KD-tree：GEO_PointTreeT 继承 UT_KDTree（依据 GEO/GEO_PointTree.h），但 pcfind 不走它。
 
 ```c
 static IMG3D_PCloud* getPCloud(VEX_Instance<PREC> &state, const char *file);
 ```
 
-## 为什么点云也适合用 BVH
+## 为什么 Point Cloud 也适合用 BVH
 
-经典观念是"点云用 KD-tree，多边形用 BVH"，但现代库（Embree、Houdini 底层几何引擎）已转向点 BVH（也叫 AABB 树）。核心想法很简单：一个点就是一个退化的包围盒，min = max = 这个点；叶子是一小撮相邻点的紧凑包围盒。
+经典观念是"Point Cloud 用 KD-tree，多边形用 BVH"，但现代库（Embree、Houdini 底层几何引擎）已转向点 BVH（也叫 AABB 树）。核心想法很简单：一个点就是一个退化的包围盒，min = max = 这个点；叶子是一小撮相邻点的紧凑包围盒。
 
 KD-tree 是二叉树，每次分支只比较一个轴（x 或 y 或 z），用不满 CPU 的宽向量指令。BVH 可以做成多叉（BVH4、BVH8），一个节点存 4 或 8 个子盒，一条 SIMD 指令就能同时测查询球和这几个子盒是否相交。多叉树深度更浅，遍历时内存跳转少，缓存命中率更高。Houdini 的 GEO::PointBVH 是四叉或二叉（见上）。
 

@@ -1044,7 +1044,7 @@ v@vel += ((target - @P) * k - v@vel * d) * @TimeInc;
 <p>约 60% 的节点（生成、数学、变换、约束）可以用模式 A 直接替代，而且 VEX 写起来更直接。约 20%（滤波、导数、重采样、拼接）需要模式 B，先把通道几何化，比 CHOP 麻烦但可行；骨骼和点动画已经有 Smooth Motion、MotionClip 系列等现成 SOP。约 5%（滞后、弹簧、计数）需要模式 C 的 Solver SOP。剩下约 15%（音频、设备、通信）基本没有替代，这正是 CHOP 现在真正不可替代的领域。</p>
 <p>另外，Export 到参数这件事 VEX 本身做不到，必须通过 HScript 表达式读几何。如果目标是驱动 /obj 层的相机或对象参数，CHOP 仍然最方便；在 SOP 和 LOP 流程里，变换直接写在几何或 USD 上，这个问题就不存在了。</p>
 </article>
-<nav class="pn"><a href="nurbs-brep.html"><span>← 18</span>NURBS 与 B-Rep</a><a class="n" href="pc-query.html"><span>20 →</span>点云半径查询</a></nav>
+<nav class="pn"><a href="nurbs-brep.html"><span>← 18</span>NURBS 与 B-Rep</a><a class="n" href="pc-query.html"><span>20 →</span>Point Cloud 半径查询</a></nav>
 </main>
 </body>
 </html>

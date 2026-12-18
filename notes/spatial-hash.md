@@ -72,7 +72,7 @@ for (GA_Offset n : close) {
 }
 ```
 
-典型场景：POP / Vellum 里找邻居粒子（弹簧、碰撞候选对），GAS 求解器（Pyro/FLIP）里体素级快速查找稀疏点样本，自定义 SOP 里缓存点号做"半径内最近 N 点"。VEX 里走同一类思路（均匀网格）的是 pgfind()，半径基本恒定时用那个半径当 divsize 最快（见 [加速结构与射线求交](accel-ray.md)）。和 BVH / KD-tree（见 [点云半径查询](pc-query.md)）比，优点是代码简单、内存局部性好、支持动态增删；缺点是半径必须固定，结果是候选超集，点分布稠密时单格元素数 k 会变大。
+典型场景：POP / Vellum 里找邻居粒子（弹簧、碰撞候选对），GAS 求解器（Pyro/FLIP）里体素级快速查找稀疏点样本，自定义 SOP 里缓存点号做"半径内最近 N 点"。VEX 里走同一类思路（均匀网格）的是 pgfind()，半径基本恒定时用那个半径当 divsize 最快（见 [加速结构与射线求交](accel-ray.md)）。和 BVH / KD-tree（见 [Point Cloud 半径查询](pc-query.md)）比，优点是代码简单、内存局部性好、支持动态增删；缺点是半径必须固定，结果是候选超集，点分布稠密时单格元素数 k 会变大。
 
 参考：HDK Doxygen 的 UT_HashGrid 类说明；Matthias Müller《Blazing Fast Neighbor Search with Spatial Hashing》（Ten Minute Physics 第 11 讲）；Game Programming Patterns 的 Spatial Partition 章节。
 

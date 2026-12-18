@@ -1,19 +1,19 @@
 # 几何笔记库
 
-36 篇几何笔记，按两个视角组织：数据结构视角（点云、网格、体积三类，曲线单列）和运算视角。同一种运算换一种结构，变的只是邻居从哪里来。
+36 篇几何笔记，按两个视角组织：数据结构视角（点云、mesh、体积三类，曲线单列）和运算视角。同一种运算换一种结构，变的只是邻居从哪里来。
 
 打开 index.html 是首页；每篇笔记在 notes 文件夹里有一份 Markdown 和一份单文件 HTML。
 
 ## 运算 × 数据结构
 
-| 运算 | 点云 | 网格 | 曲线 | 体积 |
+| 运算 | 点云 | mesh | 曲线 | 体积 |
 | --- | --- | --- | --- | --- |
 | **邻域查询** | [点云半径查询](notes/pc-query.md)<br>[空间哈希](notes/spatial-hash.md) | [半边与邻接](notes/mesh-halfedge.md)<br>[加速结构与射线求交](notes/accel-ray.md) | [前后 vertex](notes/curve.md#曲线上的邻居前后-vertex) | [索引坐标与 VEX](notes/volume-index.md)<br>[VDB 树结构](notes/vdb-tree.md)<br>[稀疏网格对比](notes/spgrid.md) |
-| **扩散与拉普拉斯** | [点云上的拉普拉斯](notes/diffusion.md#点云) | [曲面上的拉普拉斯](notes/diffusion.md#网格)<br>[Smooth 与 Relax](notes/energy.md) | [曲线平滑](notes/diffusion.md#曲线) | [卷积与核函数](notes/diffusion.md#体积)<br>[VDB 节点一览](notes/vdb-nodes.md) |
-| **梯度与法线** |  | [面法线、点法线、绕向](notes/gradient-normal.md#网格) | [切线与标架](notes/curve.md#切线与标架polyframe) | [SDF 梯度](notes/gradient-normal.md#体积)<br>[外微分与旋度](notes/exterior.md) |
-| **距离与内外** | [粒子转距离场](notes/particles-to-volume.md) | [winding number](notes/gradient-normal.md#网格)<br>[热方法测地线](notes/diffusion.md#测地线与热方法) |  | [SDF 与布尔](notes/sdf-boolean.md) |
+| **扩散与拉普拉斯** | [点云上的拉普拉斯](notes/diffusion.md#点云) | [曲面上的拉普拉斯](notes/diffusion.md#mesh)<br>[Smooth 与 Relax](notes/energy.md) | [曲线平滑](notes/diffusion.md#曲线) | [卷积与核函数](notes/diffusion.md#体积)<br>[VDB 节点一览](notes/vdb-nodes.md) |
+| **梯度与法线** |  | [面法线、点法线、绕向](notes/gradient-normal.md#mesh) | [切线与标架](notes/curve.md#切线与标架polyframe) | [SDF 梯度](notes/gradient-normal.md#体积)<br>[外微分与旋度](notes/exterior.md) |
+| **距离与内外** | [粒子转距离场](notes/particles-to-volume.md) | [winding number](notes/gradient-normal.md#mesh)<br>[热方法测地线](notes/diffusion.md#测地线与热方法) |  | [SDF 与布尔](notes/sdf-boolean.md) |
 | **连通与路径** |  | [连通分量与分岛](notes/connectivity.md)<br>[最短路径](notes/graph.md) |  | [体积上的连通](notes/connectivity.md#体积上的连通) |
-| **结构之间的转换** | [点云 → 体积](notes/particles-to-volume.md) | [网格 → 平面 UV](notes/uv.md)<br>[重新划分网格](notes/remesh.md)<br>[网格 → SDF](notes/sdf-boolean.md#网格转-sdf-的三步) | [曲线 → 曲面](notes/curve.md#从曲线到曲面curve-曲面建模polybridge)<br>[NURBS 与 B-Rep](notes/nurbs-brep.md) |  |
+| **结构之间的转换** | [点云 → 体积](notes/particles-to-volume.md) | [mesh → 平面 UV](notes/uv.md)<br>[重新划分 mesh](notes/remesh.md)<br>[mesh → SDF](notes/sdf-boolean.md#mesh-转-sdf-的三步) | [曲线 → 曲面](notes/curve.md#从曲线到曲面curve-曲面建模polybridge)<br>[NURBS 与 B-Rep](notes/nurbs-brep.md) |  |
 | **形变与插值权重** |  | [形变与捕获](notes/deform.md)<br>[能量最小化](notes/energy.md) | [Ramp](notes/curve.md#rampu-当查表输入)<br>[时间曲线 channel](notes/channel.md) | [晶格形变](notes/deform.md) |
 
 ## 总纲
@@ -25,10 +25,10 @@
 - [局部规则到全局秩序](notes/automaton.md)
 - [图与数组](notes/graph.md)
 
-## 网格
+## mesh
 
-- [网格的半边与邻接](notes/mesh-halfedge.md)
-- [拓扑与网格合法性](notes/mesh-topology.md)
+- [mesh 的半边与邻接](notes/mesh-halfedge.md)
+- [拓扑与 mesh 合法性](notes/mesh-topology.md)
 
 ## 体积
 
@@ -65,7 +65,7 @@
 - [连通分量与分岛](notes/connectivity.md)
 - [粒子转体积](notes/particles-to-volume.md)
 - [UV 投影](notes/uv.md)
-- [重新划分网格](notes/remesh.md)
+- [重新划分 mesh](notes/remesh.md)
 - [形变与捕获](notes/deform.md)
 
 ## VEX

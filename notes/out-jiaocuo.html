@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -76,7 +76,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>把 DOP 的概念完全剥掉，只用 SOP 里已有的节点、数据结构和 VEX 来描述，Vellum 和 Bullet 本质上都是包在 Solver SOP（反馈循环）加 For-Each Loop（子步迭代）里的几何体属性更新过程。两者的区别只在于改的是什么：Vellum 直接改非打包几何每个点的 <span class="citation" data-cites="P">@P</span>，Bullet 只改打包图元的质心 <span class="citation" data-cites="P">@P</span> 和 p@orient，再把旋转写进图元的内在变换矩阵。</p>
 <h2 id="vellum非打包几何的点位移与拓扑松弛">Vellum：非打包几何的点位移与拓扑松弛</h2>
 <p>Vellum 处理的是常规非打包几何（多边形、折线、点云），全部计算都能拆成对点位置 <span class="citation" data-cites="P">@P</span> 的直接修改。主几何体（输入 1）的运动更新，等于在 Solver SOP 里放一个 Point Wrangle：每帧由上一帧位置 <span class="citation" data-cites="pprev">@pprev</span> 求速度 <span class="citation" data-cites="v">@v</span> = (<span class="citation" data-cites="P">@P</span> − <span class="citation" data-cites="pprev">@pprev</span>) / <span class="citation" data-cites="TimeInc">@TimeInc</span>，再叠加外力位移 <span class="citation" data-cites="P">@P</span> += <span class="citation" data-cites="v">@v</span> · <span class="citation" data-cites="TimeInc">@TimeInc</span> + 0.5 · g · <span class="citation" data-cites="TimeInc²">@TimeInc²</span>。厚度就是点上的 f@pscale，和 Copy to Points、Point Relax 里定义点半径的 pscale 是同一个东西。</p>
-<p>约束网络（输入 2）就是从网格里提出来的拓扑边。距离约束等于用 Convert Line SOP 把网格的每条边变成独立的双点折线，f@restlength 等于在初始帧对这些折线跑一次 Measure SOP（测 Perimeter）存下来的长度；四面体体积约束对应 Measure SOP 测的 Volume。约束求解相当于一个带目标长度的 Smooth SOP，或多轮迭代的 Point Wrangle：在每个子步（For-Each Number 循环）里，用 primpoints(0, <span class="citation" data-cites="primnum">@primnum</span>) 读折线两端的点号，算两点当前距离 length(P1 − P0)，和图元上的 f@restlength 比较，然后沿折线方向直接改这两个点的 <span class="citation" data-cites="P">@P</span>，让距离向 restlength 靠拢。</p>
+<p>约束网络（输入 2）就是从 mesh 里提出来的拓扑边。距离约束等于用 Convert Line SOP 把 mesh 的每条边变成独立的双点折线，f@restlength 等于在初始帧对这些折线跑一次 Measure SOP（测 Perimeter）存下来的长度；四面体体积约束对应 Measure SOP 测的 Volume。约束求解相当于一个带目标长度的 Smooth SOP，或多轮迭代的 Point Wrangle：在每个子步（For-Each Number 循环）里，用 primpoints(0, <span class="citation" data-cites="primnum">@primnum</span>) 读折线两端的点号，算两点当前距离 length(P1 − P0)，和图元上的 f@restlength 比较，然后沿折线方向直接改这两个点的 <span class="citation" data-cites="P">@P</span>，让距离向 restlength 靠拢。</p>
 <pre class="c"><code>// Primitive Wrangle，跑在 For-Each Number 的每个子步里（示意）
 int pts[] = primpoints(0, @primnum);
 vector p0 = point(0, &quot;P&quot;, pts[0]);
@@ -96,7 +96,7 @@ setpointattrib(0, &quot;P&quot;, pts[1], p1 - 0.5 * C * n);</code></pre>
 <p>约束网络（输入 2）就是 Connect Adjacent Pieces SOP 生成的双点折线。折线两个端点不属于主几何体，但端点上存着和主几何体一致的 s@name，靠这个名字去匹配对应的打包图元。空间锚点的算法是：初始帧时折线端点的 <span class="citation" data-cites="P">@P</span> 与对应 s@name 打包图元质心 <span class="citation" data-cites="P">@P</span> 的差向量，经过旋转矩阵的逆变换，记录为局部偏移（Local Offset），之后刚体怎么转，锚点就跟着在局部坐标里不动。断裂在 SOP 里就是一个 Primitive Wrangle 读折线上的 f@force 或 f@distance 做判断，超过就把这条折线删掉：</p>
 <pre class="c"><code>if (@force &gt; @strength) removeprim(0, @primnum, 1);</code></pre>
 <h2 id="sop-概念对照">SOP 概念对照</h2>
-<p>输入几何类型：Vellum 是常规多边形、折线、点云；Bullet 是打包图元。点的含义：Vellum 的点是网格的局部顶点；Bullet 的点是整块刚体的质心（pivot / centroid）。运动方式：Vellum 直接改每个点的 <span class="citation" data-cites="P">@P</span>（等同 Point Wrangle 移点）；Bullet 改点的 <span class="citation" data-cites="P">@P</span> 和 p@orient，再更新图元的 intrinsic:transform（等同 Transform Pieces SOP）。约束线的来源：Vellum 从模型自身的拓扑边或四面体提取（类似 Convert Line SOP）；Bullet 在相邻块之间生成跨接连线（Connect Adjacent Pieces SOP）。约束和主体怎么绑定：Vellum 通过点序号 <span class="citation" data-cites="ptnum">@ptnum</span> 直接共享或索引对应点；Bullet 通过两端点上的字符串属性 s@name 匹配打包图元。静止状态的记录：Vellum 是图元属性 f@restlength（Measure SOP 的周长或体积）；Bullet 是约束端点相对质心在初始帧的局部偏移。碰撞的 SOP 等效：Vellum 是基于 <span class="citation" data-cites="pscale">@pscale</span> 的 pcfind 排斥加 SDF 梯度投影；Bullet 是基于 Shrinkwrap 凸包或 Bound 几何的检测，先用包围盒粗筛，再对凸形状做精确的最近点与穿透检测（原文写作”包围盒相交检测”，只说了粗筛那一步，这里补全）。断裂：Vellum 用 PolySplit / Edge Cusp 断开共用点，或 removeprim 删约束图元；Bullet 用 removeprim(0, <span class="citation" data-cites="primnum">@primnum</span>, 1) 删约束折线。</p>
+<p>输入几何类型：Vellum 是常规多边形、折线、点云；Bullet 是打包图元。点的含义：Vellum 的点是 mesh 的局部顶点；Bullet 的点是整块刚体的质心（pivot / centroid）。运动方式：Vellum 直接改每个点的 <span class="citation" data-cites="P">@P</span>（等同 Point Wrangle 移点）；Bullet 改点的 <span class="citation" data-cites="P">@P</span> 和 p@orient，再更新图元的 intrinsic:transform（等同 Transform Pieces SOP）。约束线的来源：Vellum 从模型自身的拓扑边或四面体提取（类似 Convert Line SOP）；Bullet 在相邻块之间生成跨接连线（Connect Adjacent Pieces SOP）。约束和主体怎么绑定：Vellum 通过点序号 <span class="citation" data-cites="ptnum">@ptnum</span> 直接共享或索引对应点；Bullet 通过两端点上的字符串属性 s@name 匹配打包图元。静止状态的记录：Vellum 是图元属性 f@restlength（Measure SOP 的周长或体积）；Bullet 是约束端点相对质心在初始帧的局部偏移。碰撞的 SOP 等效：Vellum 是基于 <span class="citation" data-cites="pscale">@pscale</span> 的 pcfind 排斥加 SDF 梯度投影；Bullet 是基于 Shrinkwrap 凸包或 Bound 几何的检测，先用包围盒粗筛，再对凸形状做精确的最近点与穿透检测（原文写作”包围盒相交检测”，只说了粗筛那一步，这里补全）。断裂：Vellum 用 PolySplit / Edge Cusp 断开共用点，或 removeprim 删约束图元；Bullet 用 removeprim(0, <span class="citation" data-cites="primnum">@primnum</span>, 1) 删约束折线。</p>
 <h2 id="相关节点取自旧节点目录">相关节点（取自旧节点目录）</h2>
 <p>ExtractCentroid 提取中心点，常在刚体碎块上用：提取每块的中心点，再把物体的动画信息通过 Copy to Points 传回去。这正是上面”Bullet 的点就是质心”的那一步。</p>
 <p>Connect Adjacent Pieces（原文写作 Connective Adjust Piece，这里改正为节点的实际名称）在 primitive 层级创建一条带 restlength 的 polyline 把两点连起来，一般作为动力学约束；主要基于 pcfind 函数和 addprim 函数。</p>

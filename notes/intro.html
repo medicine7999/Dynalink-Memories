@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -76,14 +76,14 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>学习原理是为了重新获得对 Houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。</p>
 <h2 id="学习原理是为了重新获得对-houdini-的推导权">学习原理是为了重新获得对 houdini 的推导权</h2>
 <p>怎样把一个问题拆解成点、边、面、邻接关系和场的出发，再一步步将流程构建出来。</p>
-<p>按照我个人划分，houdini 内出现的几何体数据结构分三类：点云（point）、网格（polygon）、体积（volume）。为什么是三类而不是四类、三类之间真正的区别在哪里，见 <a href="structures.html">几何体的三类数据结构</a>。（原文这里写作”分两类，polygon/volume/point”，后面列的其实是三项，这里统一成三类。）</p>
+<p>按照我个人划分，houdini 内出现的几何体数据结构分三类：点云（point）、mesh（polygon）、体积（volume）。为什么是三类而不是四类、三类之间真正的区别在哪里，见 <a href="structures.html">几何体的三类数据结构</a>。（原文这里写作”分两类，polygon/volume/point”，后面列的其实是三项，这里统一成三类。）</p>
 <p>无论是 NURBS 还是 Polygon，以及它们背后对应的解析微分几何（平滑微分几何）与离散微分几何（DDG），其核心目标都是在三维空间中对二维流形（Surface，即曲面）进行数学表示与几何属性计算。</p>
 <p>相比精确 B-Rep / NURBS 曲面建模软件，houdini 的 NURBS 曲面最高仅支持基础的相切/曲率近似过渡，缺乏现代边界约束求解器。<code>Skin</code>、<code>Rails</code>、<code>Fillet</code>、<code>Stitch</code> 等 NURBS 曲面节点设计于早期版本，仅能对未修剪的参数化曲面边缘进行 C0/C1 或近似 C2 缝合。一旦涉及修剪曲面构成的复杂拓扑，Houdini 无法在裁切边界上保持 G1/G2 连续性。（NURBS 与 B-Rep 的细节见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>。）</p>
 <p>基于 KDtree 的 point cloud 也属于 volume，后面为了适应用户的思维，强行将 KDtree 的数据结构和 volume 分离了。</p>
 <p>如此类似的还有 UV，强行被分离为了 texture 的一部分，而 UV 仅仅是对几何体表面的投影。</p>
 <p>这个系列要讲的是：几何体数据结构、空间划分、各类求解器，以及它们在 CPU/GPU 上怎样才能跑得快。</p>
 <ul>
-<li>polygon：以离散微分几何中的点、边和多边形面构成的离散网格（Mesh）拓扑为核心。网格的连通性由半边数据结构（Half-Edge Data Structure）维护，见 <a href="mesh-halfedge.html">网格的半边与邻接</a>。</li>
+<li>polygon：以离散微分几何中的点、边和多边形面构成的离散 mesh拓扑为核心。mesh 的连通性由半边数据结构（Half-Edge Data Structure）维护，见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>。</li>
 <li>nurbs 解析几何。NURBS（Non-Uniform Rational B-Splines，非均匀有理 B 样条）是把一段段有理贝塞尔曲线按节点向量拼接起来的分段有理多项式，得到的是可以精确求值的解析形状。（原文写作”基于 NURBS 去近似有理贝塞尔数学公式得到的解析解”，这里改正：NURBS 不是在近似有理贝塞尔，而是它的分段推广。）</li>
 <li>volume 空间划分：需要考虑面向内存管理的密集体素网格和 OpenVDB 稀疏网格，自适应空间递归树 kd-tree / 物理划分 BVH，以及这两个的邻域查询。</li>
 <li>求解器原理：FLIP、Pyro、Vellum、Bullet 背后的数值方法，以及 microsolver 的拆解，这部分当然会反过来引用之前的数据结构和空间划分的内容。</li>

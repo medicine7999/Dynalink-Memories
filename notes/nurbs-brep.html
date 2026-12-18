@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -100,12 +100,12 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <tr class="odd">
 <td>数学底层</td>
 <td>精确解析几何：NURBS、解析曲面（圆柱、圆锥等）、严格的 B-Rep 拓扑关系</td>
-<td>离散近似几何：多边形网格（Polygon Mesh）、细分曲面（Subdiv）</td>
+<td>离散近似几何：多边形 mesh（Polygon Mesh）、细分曲面（Subdiv）</td>
 </tr>
 <tr class="even">
 <td>核心算法</td>
 <td>严格容差控制的实体布尔运算、连续性倒角（G1/G2/G3）、拔模、薄壁抽壳、参数化特征树回溯</td>
-<td>几何细分（Tessellation）、网格轻量化/减面（Decimation）、法线计算、网格缝合（Stitching）与 UV 映射</td>
+<td>几何细分（Tessellation）、mesh 轻量化/减面（Decimation）、法线计算、mesh 缝合（Stitching）与 UV 映射</td>
 </tr>
 <tr class="odd">
 <td>下游用途</td>
@@ -116,7 +116,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </table></div>
 <h2 id="rhino-和-houdini-的分界">Rhino 和 Houdini 的分界</h2>
 <p>（原页标题是”claude对比”，指这是 Claude 给出的 Rhino 与 Houdini 对比。）Rhino 的本质是 NURBS / B-rep 精确曲面。Houdini 做不好的正是 Rhino 的核心：一是精确曲面建模，倒角和圆角曲面（Fillet、Blend）、G1/G2 连续性控制、曲面延伸；Houdini 虽有 NURBS primitive，但没有完整的 B-rep 体系，裁剪曲面和 NURBS 布尔都很弱。二是公差与尺寸，Rhino 以绝对公差工作，可以精确到 0.01 mm，而 Houdini 的布尔、细分本质上都是 mesh 近似。三是制造与工程输出，STEP/IGES 实体、2D 出图、标注、展开这些面向 CNC、模具、建筑施工图的流程，Houdini 基本不具备。</p>
-<p>反过来，Houdini 能替代甚至更强的是 Grasshopper 那一块，也就是参数化、生成式设计：VEX、for-each 循环、属性体系都比 Grasshopper 的数据树好维护，大数据量下性能也好很多；以及最终输出是网格的场景，影视、游戏、可视化、概念造型、VDB 体积建模、mesh 修复与重拓扑。</p>
+<p>反过来，Houdini 能替代甚至更强的是 Grasshopper 那一块，也就是参数化、生成式设计：VEX、for-each 循环、属性体系都比 Grasshopper 的数据树好维护，大数据量下性能也好很多；以及最终输出是 mesh 的场景，影视、游戏、可视化、概念造型、VDB 体积建模、mesh 修复与重拓扑。</p>
 </article>
 <nav class="pn"><a href="curve.html"><span>← 17</span>曲线：参数 u 上的结构与运算</a><a class="n" href="channel.html"><span>19 →</span>时间曲线 channel</a></nav>
 </main>

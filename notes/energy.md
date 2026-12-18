@@ -32,7 +32,7 @@ PolyReduce 用的是二次误差度量（QEM）：本质是 ∫_M distance² dA�
 
 ## 测地线与路径
 
-Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在网格边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿网格边走的路径会比真正的测地线略长。算法本身见 [图与数组](graph.md)。
+Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在 mesh 边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿 mesh 边走的路径会比真正的测地线略长。算法本身见 [图与数组](graph.md)。
 
 ## 流形映射与参数化
 
@@ -55,7 +55,7 @@ UV Flatten / UV Unwrap / UV Relax 的本质是 min ∫_M (|∇u|² + |∇v|²) d
 | 节点 | 数学结构 | 是否属于积分能量视角 |
 | --- | --- | --- |
 | Smooth | 梯度平方能量最小化 | 是 |
-| Remesh | 网格质量 / 失真能量最小化 | 是 |
+| Remesh | mesh 质量 / 失真能量最小化 | 是 |
 | UV Flatten | 流形映射 / 参数化能量最小化 | 是 |
 | Point Deform | 捕获插值，刚性投影时做局部最佳刚体拟合 | 部分（只有局部一步） |
 | Bend | 显式坐标系空间变换 | 否 |

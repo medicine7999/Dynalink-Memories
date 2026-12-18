@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -80,7 +80,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <li>物理定律：全是局部微分方程，解出来是全局物理现象。</li>
 <li>鸟群算法：每只鸟只看邻居 7 个（boids 三条规则：分离、对齐、聚拢）→ 整个鸟群的形状。（boids 原始规则用的是一定半径内的邻居；“只看最近 7 个”来自对真实椋鸟群的观察，两者可以互换着用。）</li>
 </ul>
-<p>放回 Houdini 里，这个结构就是”一个 wrangle 读邻居、写回自己，放进 Solver SOP 里一帧帧迭代”。规则是线性的加权平均时，它就是扩散，见 <a href="diffusion.html">扩散与拉普拉斯</a>；规则是非线性的判断（比如邻居里活着的数量），它就是元胞自动机。邻居从哪里来（网格的边、体积的 i±1、点云的半径查询）决定了这个规则写在哪种结构上，见 <a href="structures.html">几何体的三类数据结构</a>。</p>
+<p>放回 Houdini 里，这个结构就是”一个 wrangle 读邻居、写回自己，放进 Solver SOP 里一帧帧迭代”。规则是线性的加权平均时，它就是扩散，见 <a href="diffusion.html">扩散与拉普拉斯</a>；规则是非线性的判断（比如邻居里活着的数量），它就是元胞自动机。邻居从哪里来（mesh 的边、体积的 i±1、点云的半径查询）决定了这个规则写在哪种结构上，见 <a href="structures.html">几何体的三类数据结构</a>。</p>
 <p>原页附有一个 Houdini 工程文件 Cellular_automaton.hip，在原笔记里。</p>
 </article>
 <nav class="pn"><a href="energy.html"><span>← 04</span>几何节点背后的能量最小化</a><a class="n" href="graph.html"><span>06 →</span>图与数组</a></nav>

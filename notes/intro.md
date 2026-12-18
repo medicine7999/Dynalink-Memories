@@ -6,7 +6,7 @@
 
 怎样把一个问题拆解成点、边、面、邻接关系和场的出发，再一步步将流程构建出来。
 
-按照我个人划分，houdini 内出现的几何体数据结构分三类：点云（point）、网格（polygon）、体积（volume）。为什么是三类而不是四类、三类之间真正的区别在哪里，见 [几何体的三类数据结构](structures.md)。（原文这里写作"分两类，polygon/volume/point"，后面列的其实是三项，这里统一成三类。）
+按照我个人划分，houdini 内出现的几何体数据结构分三类：点云（point）、mesh（polygon）、体积（volume）。为什么是三类而不是四类、三类之间真正的区别在哪里，见 [几何体的三类数据结构](structures.md)。（原文这里写作"分两类，polygon/volume/point"，后面列的其实是三项，这里统一成三类。）
 
 无论是 NURBS 还是 Polygon，以及它们背后对应的解析微分几何（平滑微分几何）与离散微分几何（DDG），其核心目标都是在三维空间中对二维流形（Surface，即曲面）进行数学表示与几何属性计算。
 
@@ -18,7 +18,7 @@
 
 这个系列要讲的是：几何体数据结构、空间划分、各类求解器，以及它们在 CPU/GPU 上怎样才能跑得快。
 
-- polygon：以离散微分几何中的点、边和多边形面构成的离散网格（Mesh）拓扑为核心。网格的连通性由半边数据结构（Half-Edge Data Structure）维护，见 [网格的半边与邻接](mesh-halfedge.md)。
+- polygon：以离散微分几何中的点、边和多边形面构成的离散 mesh拓扑为核心。mesh 的连通性由半边数据结构（Half-Edge Data Structure）维护，见 [mesh 的半边与邻接](mesh-halfedge.md)。
 - nurbs 解析几何。NURBS（Non-Uniform Rational B-Splines，非均匀有理 B 样条）是把一段段有理贝塞尔曲线按节点向量拼接起来的分段有理多项式，得到的是可以精确求值的解析形状。（原文写作"基于 NURBS 去近似有理贝塞尔数学公式得到的解析解"，这里改正：NURBS 不是在近似有理贝塞尔，而是它的分段推广。）
 - volume 空间划分：需要考虑面向内存管理的密集体素网格和 OpenVDB 稀疏网格，自适应空间递归树 kd-tree / 物理划分 BVH，以及这两个的邻域查询。
 - 求解器原理：FLIP、Pyro、Vellum、Bullet 背后的数值方法，以及 microsolver 的拆解，这部分当然会反过来引用之前的数据结构和空间划分的内容。

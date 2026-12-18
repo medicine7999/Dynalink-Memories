@@ -144,7 +144,7 @@ if (num_neighs == 1) {
 - Clip：基于标记属性裁切。
 - Subdivide：细分。
 - Mirror：对称复制，自动焊接中线。
-- Remesh：重构成接近等边的三角形（原理见 [重新划分网格](remesh.md)）。
+- Remesh：重构成接近等边的三角形（原理见 [重新划分 mesh](remesh.md)）。
 - Rest：用 P/N 属性生成 rest 数组。
 - Split：相当于两个 Blast 分流。
 - Poly Frame：计算切线（tangentuv）。

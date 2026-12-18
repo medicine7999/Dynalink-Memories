@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -90,7 +90,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>曲率流是几何热方程：∂x/∂t = Δ_M x = −2H·n，H 是平均曲率，点沿法线以与曲率成正比的速度移动（正负号随法线朝向的约定而定），离散上就是一步步做显式时间积分。（原文写作 ∂x/∂t = H·n，少了系数和符号，这里改正。）在节点上可以用 Measure SOP 算曲率，再按曲率乘法线去推点（Peak SOP 本身只做等量位移，按曲率缩放需要在 wrangle 里乘上曲率属性）。</p>
 <p>PolyReduce 用的是二次误差度量（QEM）：本质是 ∫_M distance² dA，即点到原曲面各平面的平方距离。每个顶点把相邻面的平面方程累成一个 4×4 二次型矩阵，每次合并一条边时选误差最小的那条，把误差积分化成了离散的矩阵运算。</p>
 <h2 id="测地线与路径">测地线与路径</h2>
-<p>Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在网格边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿网格边走的路径会比真正的测地线略长。算法本身见 <a href="graph.html">图与数组</a>。</p>
+<p>Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在 mesh 边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿 mesh 边走的路径会比真正的测地线略长。算法本身见 <a href="graph.html">图与数组</a>。</p>
 <h2 id="流形映射与参数化">流形映射与参数化</h2>
 <p>UV Flatten / UV Unwrap / UV Relax 的本质是 min ∫_M (|∇u|² + |∇v|²) dA：在三维曲面和二维平面之间建立映射，最小化角度失真（共形能量）或面积失真。纯梯度平方能量配上固定边界得到的是调和映射；共形能量是它减去映射后的面积。</p>
 <h2 id="vex-里的离散积分工具">VEX 里的离散积分工具</h2>
@@ -121,7 +121,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 <tr class="even">
 <td>Remesh</td>
-<td>网格质量 / 失真能量最小化</td>
+<td>mesh 质量 / 失真能量最小化</td>
 <td>是</td>
 </tr>
 <tr class="odd">

@@ -22,14 +22,14 @@ NURBS 曲面就是 [曲线](curve.md) 的二维版本：一条曲线是参数 u 
 
 | 维度 | CAD 内核 | polygon 类几何 |
 | --- | --- | --- |
-| 数学底层 | 精确解析几何：NURBS、解析曲面（圆柱、圆锥等）、严格的 B-Rep 拓扑关系 | 离散近似几何：多边形网格（Polygon Mesh）、细分曲面（Subdiv） |
-| 核心算法 | 严格容差控制的实体布尔运算、连续性倒角（G1/G2/G3）、拔模、薄壁抽壳、参数化特征树回溯 | 几何细分（Tessellation）、网格轻量化/减面（Decimation）、法线计算、网格缝合（Stitching）与 UV 映射 |
+| 数学底层 | 精确解析几何：NURBS、解析曲面（圆柱、圆锥等）、严格的 B-Rep 拓扑关系 | 离散近似几何：多边形 mesh（Polygon Mesh）、细分曲面（Subdiv） |
+| 核心算法 | 严格容差控制的实体布尔运算、连续性倒角（G1/G2/G3）、拔模、薄壁抽壳、参数化特征树回溯 | 几何细分（Tessellation）、mesh 轻量化/减面（Decimation）、法线计算、mesh 缝合（Stitching）与 UV 映射 |
 | 下游用途 | 精密机械加工（CNC/CAM）、模具设计、装配间隙验证、注塑分析 | 实时渲染（RTX）、物理引擎碰撞与刚体仿真（PhysX）、机器人具身智能训练（Isaac Sim） |
 
 ## Rhino 和 Houdini 的分界
 
 （原页标题是"claude对比"，指这是 Claude 给出的 Rhino 与 Houdini 对比。）Rhino 的本质是 NURBS / B-rep 精确曲面。Houdini 做不好的正是 Rhino 的核心：一是精确曲面建模，倒角和圆角曲面（Fillet、Blend）、G1/G2 连续性控制、曲面延伸；Houdini 虽有 NURBS primitive，但没有完整的 B-rep 体系，裁剪曲面和 NURBS 布尔都很弱。二是公差与尺寸，Rhino 以绝对公差工作，可以精确到 0.01 mm，而 Houdini 的布尔、细分本质上都是 mesh 近似。三是制造与工程输出，STEP/IGES 实体、2D 出图、标注、展开这些面向 CNC、模具、建筑施工图的流程，Houdini 基本不具备。
 
-反过来，Houdini 能替代甚至更强的是 Grasshopper 那一块，也就是参数化、生成式设计：VEX、for-each 循环、属性体系都比 Grasshopper 的数据树好维护，大数据量下性能也好很多；以及最终输出是网格的场景，影视、游戏、可视化、概念造型、VDB 体积建模、mesh 修复与重拓扑。
+反过来，Houdini 能替代甚至更强的是 Grasshopper 那一块，也就是参数化、生成式设计：VEX、for-each 循环、属性体系都比 Grasshopper 的数据树好维护，大数据量下性能也好很多；以及最终输出是 mesh 的场景，影视、游戏、可视化、概念造型、VDB 体积建模、mesh 修复与重拓扑。
 
 > 原笔记：B-Rep与参数化 NURBS、claude对比、解析几何与插值几何

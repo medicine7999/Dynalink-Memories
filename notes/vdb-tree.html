@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -99,7 +99,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>tile 也一样是 OpenVDB 的术语——tile value 指内部节点上不分配子节点、直接存一个常量来代表整个子块。比如 SDF 的深处全是”内部”，就可以用一个负常量 tile 代表，不用真的分配体素。</p>
 <p>和别的稀疏网格怎么比，见 <a href="spgrid.html">稀疏网格对比</a>；Houdini 里操作 VDB 的节点见 <a href="vdb-nodes.html">VDB 节点一览</a>；RootNode 的哈希定位和普通空间哈希是同一个思路，见 <a href="spatial-hash.html">空间哈希</a>。</p>
 </article>
-<nav class="pn"><a href="mesh-topology.html"><span>← 08</span>拓扑与网格合法性</a><a class="n" href="spgrid.html"><span>10 →</span>稀疏网格对比</a></nav>
+<nav class="pn"><a href="mesh-topology.html"><span>← 08</span>拓扑与 mesh 合法性</a><a class="n" href="spgrid.html"><span>10 →</span>稀疏网格对比</a></nav>
 </main>
 </body>
 </html>

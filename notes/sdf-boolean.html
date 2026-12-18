@@ -9,12 +9,12 @@
 --paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
 --rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
 --g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
---hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
 :root[data-gn=light]{color-scheme:light;
 --paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
 --rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
 --g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
---hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--paper);scroll-padding-top:60px}
 html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -73,13 +73,13 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <main class="col">
 <div class="top"><div class="lbl"><b>26</b>　运算</div><h1>SDF 与布尔</h1></div>
 <article>
-<p>VDB 格式的 SDF 其实是 SDF 的离散的网格表达：实际上用网格存了一组标量场。也就是存在离散网格上的 sdf 实际上是一组集合，所以可以做集合运算交并差集，而交并差在距离场上就是逐体素取 min / max。</p>
+<p>VDB 格式的 SDF 其实是 SDF 的离散的 mesh 表达：实际上用 mesh 存了一组标量场。也就是存在离散网格上的 sdf 实际上是一组集合，所以可以做集合运算交并差集，而交并差在距离场上就是逐体素取 min / max。</p>
 <h2 id="离散-sdf-是一组集合">离散 SDF 是一组集合</h2>
 <p>SDF 在每个位置存”到表面的距离”，外正、内负、表面为零。“小于零”的那些体素就是物体占据的集合，所以两个物体的并、交、差，就变成两张数值表逐个体素比大小，不需要像多边形布尔那样求交线、重建拓扑。</p>
-<p>密集网格和稀疏体素八叉树都可以表示离散后的 SDF。SDF 是概念，网格是存储方式，两者分开看；稀疏结构只是省内存，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
-<h2 id="网格转-sdf-的三步">网格转 SDF 的三步</h2>
-<p>这是 VDB from Polygons 做的事。第一步定体素大小（voxel size），也就是 VDB 网格的分辨率、每个体素的物理尺寸。第二步给每个体素算一个值：体素中心到多边形网格表面的最近距离，体素在网格外部取正，在内部取负，正好在表面上为零。第三步只算窄带（narrow band）：为了省存储，只在靠近表面的一定范围内精确计算并存储 SDF 值，离表面远的体素不存，用一个恒定的最大值代替（在 VDB 里就是 background 和 tile）。</p>
-<p>第二步里”在里面还是外面”要靠网格闭合才判得准，网格有洞或自交时内外会判错，见 <a href="mesh-topology.html">拓扑与网格合法性</a>。</p>
+<p>密集 mesh 和稀疏体素八叉树都可以表示离散后的 SDF。SDF 是概念，mesh 是存储方式，两者分开看；稀疏结构只是省内存，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
+<h2 id="mesh-转-sdf-的三步">mesh 转 SDF 的三步</h2>
+<p>这是 VDB from Polygons 做的事。第一步定体素大小（voxel size），也就是 VDB mesh 的分辨率、每个体素的物理尺寸。第二步给每个体素算一个值：体素中心到多边形 mesh 表面的最近距离，体素在 mesh 外部取正，在内部取负，正好在表面上为零。第三步只算窄带（narrow band）：为了省存储，只在靠近表面的一定范围内精确计算并存储 SDF 值，离表面远的体素不存，用一个恒定的最大值代替（在 VDB 里就是 background 和 tile）。</p>
+<p>第二步里”在里面还是外面”要靠 mesh 闭合才判得准，mesh 有洞或自交时内外会判错，见 <a href="mesh-topology.html">拓扑与 mesh 合法性</a>。</p>
 <h2 id="距离场上的布尔运算">距离场上的布尔运算</h2>
 <div class="tw"><table>
 <colgroup>
@@ -130,7 +130,7 @@ float k = chf(&quot;k&quot;);
 float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
 f@surface = lerp(b, a, h) - k * h * (1.0 - h);</code></pre>
 <p>VEX 里 mix 就是 lerp。平滑并集得到的已经不是严格的距离场（过渡区里梯度长度不为 1），后面要接 VDB Renormalize SDF 把它修回距离。原笔记说 OpenVDB 的 vdb::tools::sdfUnion() 提供平滑选项（原文写作 sdfUnion；OpenVDB 里对应的函数是 openvdb::tools::csgUnion()，是硬的 min，不带平滑参数，平滑并集要自己写 smin 或之后用 VDB Smooth SDF 磨边，这里改正）。原页这里有一张图，在原笔记里。</p>
-<p>原笔记在 VDB 一览里还留了一个空标题”VDB from Polygon（平滑水杯和流体 mesh 的边缘弧度）“，意思是同一件事的另一条路：先把水杯和流体网格各自转成 SDF，再用平滑并集或 VDB Smooth SDF 磨出交界处的弧度，最后转回网格。</p>
+<p>原笔记在 VDB 一览里还留了一个空标题”VDB from Polygon（平滑水杯和流体 mesh 的边缘弧度）“，意思是同一件事的另一条路：先把水杯和流体网格各自转成 SDF，再用平滑并集或 VDB Smooth SDF 磨出交界处的弧度，最后转回 mesh。</p>
 <h2 id="volume-break">Volume Break</h2>
 <p>volume break：SDF 和几何体做 bool 计算。用一个 SDF 体积把多边形几何切开，SDF 里面的部分和外面的部分分成两份，常用于破碎。</p>
 </article>

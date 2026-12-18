@@ -15,9 +15,9 @@
 ```txt
 空间坐标 (x, y, z)
 ↓
-划分网格（离散化 / 体素化）
+划分 mesh（离散化 / 体素化）
 ↓
-计算网格坐标 (i, j, k)
+计算 mesh 坐标 (i, j, k)
 ↓
 计算哈希键 h(i, j, k)
 ↓
@@ -41,7 +41,7 @@ UT_HashGrid(fpreal cellsize,
             unsigned sz = 0);
 ```
 
-cellsize 建议取查询半径 r 或 2r；origin 是网格坐标零点。fullinit 是"建的时候多花，还是查的时候多花"的取舍：为 true（推荐）时，插入把元素编号写进自己和周围共 27 个格子，查询只看当前一格；为 false 时插入只写 1 格，省时省内存，但查询要扫 27 格。
+cellsize 建议取查询半径 r 或 2r；origin 是 mesh 坐标零点。fullinit 是"建的时候多花，还是查的时候多花"的取舍：为 true（推荐）时，插入把元素编号写进自己和周围共 27 个格子，查询只看当前一格；为 false 时插入只写 1 格，省时省内存，但查询要扫 27 格。
 
 插入 insert(p, t)：先算 (i, j, k) = floor((p − origin) / cellsize)；用 getCell(i, j, k, true) 取格子，不存在就在 myCellArray 新建并在 myGridSet 登记；把位置和元素写进 myPositions、myElements，再把全局编号塞进格子的 myIndices；fullinit 为 true 时对 26 个邻格重复一遍。代价 O(27)，即 O(1)。
 

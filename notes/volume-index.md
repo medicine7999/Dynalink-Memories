@@ -1,10 +1,10 @@
 # 体积的索引坐标与 VEX
 
-体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像点云那样查找，也不需要像网格那样读连接表，见 [几何体的三类数据结构](structures.md)。
+体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像点云那样查找，也不需要像 mesh 那样读连接表，见 [几何体的三类数据结构](structures.md)。
 
 ## 索引和位置
 
-体素数据基于规则的三维笛卡尔网格，沿轴对齐。每个体素用整数索引 (i, j, k) 表示，对应 x、y、z 方向的格点位置，索引构成离散、等间距的格点阵列。内存里体素只认 (i, j, k)，通过仿射变换 T 映射到真实坐标：
+体素数据基于规则的三维笛卡尔 mesh，沿轴对齐。每个体素用整数索引 (i, j, k) 表示，对应 x、y、z 方向的格点位置，索引构成离散、等间距的格点阵列。内存里体素只认 (i, j, k)，通过仿射变换 T 映射到真实坐标：
 
 p = T · (i, j, k, 1)
 
@@ -39,7 +39,7 @@ vector pos = volumeindextopos(0, "density", set(ix, iy, iz));
 // 位置 → 索引（返回 vector，要整数时自己转 int）
 vector idx = volumepostoindex(0, "density", @P);
 
-// 每个轴的体素数 {nx, ny, nz}，常用来算步长或遍历网格
+// 每个轴的体素数 {nx, ny, nz}，常用来算步长或遍历 mesh
 vector res = volumeres(0, "density");
 ```
 
@@ -66,6 +66,6 @@ float dx = length(volumeindextopos(0, "density", set(1, 0, 0))
 f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);
 ```
 
-这就是体积和点云、网格最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在体积上都是固定的模板，见 [扩散与拉普拉斯](diffusion.md) 和 [梯度与法线](gradient-normal.md)。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 [VDB 树结构](vdb-tree.md)。
+这就是体积和点云、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在体积上都是固定的模板，见 [扩散与拉普拉斯](diffusion.md) 和 [梯度与法线](gradient-normal.md)。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 [VDB 树结构](vdb-tree.md)。
 
 > 原笔记：体素的位置坐标@P与向量计算、Volume Fuction、数据结构与运算

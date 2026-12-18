@@ -6,7 +6,7 @@
 
 Vellum 处理的是常规非打包几何（多边形、折线、点云），全部计算都能拆成对点位置 @P 的直接修改。主几何体（输入 1）的运动更新，等于在 Solver SOP 里放一个 Point Wrangle：每帧由上一帧位置 @pprev 求速度 @v = (@P − @pprev) / @TimeInc，再叠加外力位移 @P += @v · @TimeInc + 0.5 · g · @TimeInc²。厚度就是点上的 f@pscale，和 Copy to Points、Point Relax 里定义点半径的 pscale 是同一个东西。
 
-约束网络（输入 2）就是从网格里提出来的拓扑边。距离约束等于用 Convert Line SOP 把网格的每条边变成独立的双点折线，f@restlength 等于在初始帧对这些折线跑一次 Measure SOP（测 Perimeter）存下来的长度；四面体体积约束对应 Measure SOP 测的 Volume。约束求解相当于一个带目标长度的 Smooth SOP，或多轮迭代的 Point Wrangle：在每个子步（For-Each Number 循环）里，用 primpoints(0, @primnum) 读折线两端的点号，算两点当前距离 length(P1 − P0)，和图元上的 f@restlength 比较，然后沿折线方向直接改这两个点的 @P，让距离向 restlength 靠拢。
+约束网络（输入 2）就是从 mesh 里提出来的拓扑边。距离约束等于用 Convert Line SOP 把 mesh 的每条边变成独立的双点折线，f@restlength 等于在初始帧对这些折线跑一次 Measure SOP（测 Perimeter）存下来的长度；四面体体积约束对应 Measure SOP 测的 Volume。约束求解相当于一个带目标长度的 Smooth SOP，或多轮迭代的 Point Wrangle：在每个子步（For-Each Number 循环）里，用 primpoints(0, @primnum) 读折线两端的点号，算两点当前距离 length(P1 − P0)，和图元上的 f@restlength 比较，然后沿折线方向直接改这两个点的 @P，让距离向 restlength 靠拢。
 
 ```c
 // Primitive Wrangle，跑在 For-Each Number 的每个子步里（示意）
@@ -43,7 +43,7 @@ if (@force > @strength) removeprim(0, @primnum, 1);
 
 ## SOP 概念对照
 
-输入几何类型：Vellum 是常规多边形、折线、点云；Bullet 是打包图元。点的含义：Vellum 的点是网格的局部顶点；Bullet 的点是整块刚体的质心（pivot / centroid）。运动方式：Vellum 直接改每个点的 @P（等同 Point Wrangle 移点）；Bullet 改点的 @P 和 p@orient，再更新图元的 intrinsic:transform（等同 Transform Pieces SOP）。约束线的来源：Vellum 从模型自身的拓扑边或四面体提取（类似 Convert Line SOP）；Bullet 在相邻块之间生成跨接连线（Connect Adjacent Pieces SOP）。约束和主体怎么绑定：Vellum 通过点序号 @ptnum 直接共享或索引对应点；Bullet 通过两端点上的字符串属性 s@name 匹配打包图元。静止状态的记录：Vellum 是图元属性 f@restlength（Measure SOP 的周长或体积）；Bullet 是约束端点相对质心在初始帧的局部偏移。碰撞的 SOP 等效：Vellum 是基于 @pscale 的 pcfind 排斥加 SDF 梯度投影；Bullet 是基于 Shrinkwrap 凸包或 Bound 几何的检测，先用包围盒粗筛，再对凸形状做精确的最近点与穿透检测（原文写作"包围盒相交检测"，只说了粗筛那一步，这里补全）。断裂：Vellum 用 PolySplit / Edge Cusp 断开共用点，或 removeprim 删约束图元；Bullet 用 removeprim(0, @primnum, 1) 删约束折线。
+输入几何类型：Vellum 是常规多边形、折线、点云；Bullet 是打包图元。点的含义：Vellum 的点是 mesh 的局部顶点；Bullet 的点是整块刚体的质心（pivot / centroid）。运动方式：Vellum 直接改每个点的 @P（等同 Point Wrangle 移点）；Bullet 改点的 @P 和 p@orient，再更新图元的 intrinsic:transform（等同 Transform Pieces SOP）。约束线的来源：Vellum 从模型自身的拓扑边或四面体提取（类似 Convert Line SOP）；Bullet 在相邻块之间生成跨接连线（Connect Adjacent Pieces SOP）。约束和主体怎么绑定：Vellum 通过点序号 @ptnum 直接共享或索引对应点；Bullet 通过两端点上的字符串属性 s@name 匹配打包图元。静止状态的记录：Vellum 是图元属性 f@restlength（Measure SOP 的周长或体积）；Bullet 是约束端点相对质心在初始帧的局部偏移。碰撞的 SOP 等效：Vellum 是基于 @pscale 的 pcfind 排斥加 SDF 梯度投影；Bullet 是基于 Shrinkwrap 凸包或 Bound 几何的检测，先用包围盒粗筛，再对凸形状做精确的最近点与穿透检测（原文写作"包围盒相交检测"，只说了粗筛那一步，这里补全）。断裂：Vellum 用 PolySplit / Edge Cusp 断开共用点，或 removeprim 删约束图元；Bullet 用 removeprim(0, @primnum, 1) 删约束折线。
 
 ## 相关节点（取自旧节点目录）
 

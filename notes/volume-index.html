@@ -75,7 +75,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <article>
 <p>Volume 的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 <span class="citation" data-cites="P">@P</span>，两者之间只差一个仿射变换。邻居由索引给出，i±1、j±1、k±1 就是左右前后上下，不需要像 Point Cloud 那样查找，也不需要像 mesh 那样读连接表，见 <a href="structures.html">几何体的三类数据结构</a>。</p>
 <h2 id="索引和位置">索引和位置</h2>
-<p>体素数据基于规则的三维笛卡尔 mesh，沿轴对齐。每个体素用整数索引 (i, j, k) 表示，对应 x、y、z 方向的格点位置，索引构成离散、等间距的格点阵列。内存里体素只认 (i, j, k)，通过仿射变换 T 映射到真实坐标：</p>
+<p>体素数据基于规则的三维笛卡尔网格，沿轴对齐。每个体素用整数索引 (i, j, k) 表示，对应 x、y、z 方向的格点位置，索引构成离散、等间距的格点阵列。内存里体素只认 (i, j, k)，通过仿射变换 T 映射到真实坐标：</p>
 <p>p = T · (i, j, k, 1)</p>
 <p>T 里包含原点偏移、体素尺寸（voxel size）和可选的旋转。映射之后，就可以用笛卡尔坐标下的各种函数。Volume 图元自己也带一个点和一个变换矩阵，就是用来存这个 T 的。</p>
 <p>在 Volume Wrangle 里 <span class="citation" data-cites="P">@P</span> 是当前体素中心的位置，仍然是一个三维向量，照样可以参与几何或场运算：length(<span class="citation" data-cites="P">@P</span>) 是到原点的距离，normalize(<span class="citation" data-cites="P">@P</span>) 得到方向，distance(<span class="citation" data-cites="P">@P</span>, some_position) 是两点间的欧氏距离。这些运算不依赖几何是不是”点类型”，只依赖 <span class="citation" data-cites="P">@P</span> 这个三维坐标值。</p>
@@ -103,7 +103,7 @@ vector pos = volumeindextopos(0, &quot;density&quot;, set(ix, iy, iz));
 // 位置 → 索引（返回 vector，要整数时自己转 int）
 vector idx = volumepostoindex(0, &quot;density&quot;, @P);
 
-// 每个轴的体素数 {nx, ny, nz}，常用来算步长或遍历 mesh
+// 每个轴的体素数 {nx, ny, nz}，常用来算步长或遍历网格
 vector res = volumeres(0, &quot;density&quot;);</code></pre>
 <p>原速查卡有几处写错，上面已改正：原文写作 volumesampleSDF(0, <span class="citation" data-cites="P">@P</span>)，VEX 没有这个函数，SDF 用 volumesample 采它所在的 Volume（Houdini 的 SDF Volume 常叫 surface）；原文写作 int idx[] = volumeindex(0, “density”, <span class="citation" data-cites="P">@P</span>) 并注释为”坐标→体素索引”，实际上 volumeindex 是”给索引、读值”，第三个参数是索引向量，返回 float；原文写作 vector3 idx = volumepostoindex(…)，VEX 里没有 vector3 类型，返回的是 vector；原文写作 int res[] = volumeres(…)，volumeres 返回的是 vector。</p>
 <h2 id="邻居就是索引加减一">邻居就是索引加减一</h2>
@@ -123,6 +123,82 @@ float dx = length(volumeindextopos(0, &quot;density&quot;, set(1, 0, 0))
 
 f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
 <p>这就是 Volume 和 Point Cloud、mesh 最大的不同：拓扑是隐含在索引里的，所以拉普拉斯、梯度在 Volume 上都是固定的模板，见 <a href="diffusion.html">扩散与拉普拉斯</a> 和 <a href="gradient-normal.html">梯度与法线</a>。VDB 是稀疏的，索引照样连续可用，只是没分配的地方读回 background 或 tile 值，见 <a href="vdb-tree.html">VDB 树结构</a>。</p>
+<h2 id="例子往回追的平流">例子：往回追的平流</h2>
+<p>上面两种访问方式在平流里会一起用到。平流是让场跟着速度走：烟的 density 被风吹走，速度场自己也被自己带着走。直接往前推做不到，因为格点不会动，往前推出去的值落在两个格点中间没人接。做法反过来：站在格点 x_G 上问”下一步流到这里的流体，上一步在哪”，顺着速度往回追 dt，落到位置 x_P，把 x_P 处的旧值搬到 x_G。教材里这叫 semi-Lagrangian advection。</p>
+<p>x_P 一般不在格点上。先用位置算出索引（位置换成索引坐标再取整），就知道它落在哪个格子里；再拿这个格子四个角（三维是八个角）的旧值，按 x_P 离各角的远近加权平均。这四个角就是 x_P 的邻居，同样是索引给出的，不用查找。下图点任一格点当 x_G，可以看到回追的路径和四个角的权重。</p>
+<figure class="af box"><span class="tag">图 · 往回追</span>
+<style>
+.af{margin:2.2em 0;padding:34px 20px 18px}
+.af svg{width:100%;height:auto;display:block}
+.af .a-gr{stroke:var(--rule);stroke-width:1;fill:none}
+.af .a-cell{fill:var(--hov)}
+.af .a-ar{stroke:var(--faint);stroke-width:1.1}.af .a-ah{fill:var(--faint)}
+.af .a-nd{fill:var(--mute);cursor:pointer}.af .a-nd.g{fill:var(--acc);filter:drop-shadow(0 0 6px var(--glow))}
+.af .a-hit{fill:transparent;cursor:pointer}
+.af .a-nb{fill:var(--acc)}
+.af #aw,.af #apath,.af #atags,.af #acell,.af #aarr{pointer-events:none}
+.af .a-path{fill:none;stroke:var(--acc);stroke-width:2}
+.af .a-ph{fill:var(--acc)}
+.af .a-wl{stroke:var(--acc);stroke-width:.9;opacity:.5}
+.af .a-wt{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--acc)}
+.af .a-p{fill:var(--paper);stroke:var(--acc);stroke-width:2}
+.af .a-tg{fill:var(--accfill)}.af .a-tt{font:600 11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.06em;fill:var(--accink)}
+.af .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+.af input{accent-color:var(--acc);width:160px}
+.af .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--ink)}
+.af .ro span{display:block;color:var(--mute);font-family:inherit}
+</style>
+<svg viewBox="0 0 540 386" id="asvg" role="img" aria-label="规则网格上的速度场：从格点 x_G 沿速度往回追到 x_P，再用 x_P 所在格子四个角的旧值插值"><path class="a-gr" d="M60 46 V346"/><path class="a-gr" d="M120 46 V346"/><path class="a-gr" d="M180 46 V346"/><path class="a-gr" d="M240 46 V346"/><path class="a-gr" d="M300 46 V346"/><path class="a-gr" d="M360 46 V346"/><path class="a-gr" d="M420 46 V346"/><path class="a-gr" d="M480 46 V346"/><path class="a-gr" d="M60 46 H480"/><path class="a-gr" d="M60 106 H480"/><path class="a-gr" d="M60 166 H480"/><path class="a-gr" d="M60 226 H480"/><path class="a-gr" d="M60 286 H480"/><path class="a-gr" d="M60 346 H480"/><rect id="acell" class="a-cell" width="60" height="60"/><g id="aarr"></g><g id="anodes"></g><g id="aw"></g><path id="apath" class="a-path"/><g id="atags"></g></svg>
+<div class="ctl"><label for="adt">dt</label><input type="range" id="adt" min="0.6" max="3" step="0.1" value="2"><span id="adtv"></span></div>
+<p class="ro" id="aro"></p>
+<figcaption>小箭头是格点上存的速度。紫色曲线是流体在一个时间步里真正走过的路，终点是格点 x_G，起点 x_P 是往回追出来的位置。x_P 不在格点上，所以 x_G 的新值取自 x_P 所在格子（浅色）四个角的旧值，按距离加权，数字是各角的权重，加起来是 1。点别的格点换一个 x_G，拖 dt 看追得越远路径弯得越厉害。</figcaption>
+<script>
+{
+const S=60,GX=60,GY=46,NX=7,NY=5,svg=document.getElementById('asvg'),NS='http://www.w3.org/2000/svg';
+const $=id=>document.getElementById(id),el=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const vel=(x,y)=>[-0.3*(y-6),0.3*(x-6.5)];
+const X=x=>GX+x*S,Y=y=>GY+y*S;
+let G=[4,1];
+const A=$('aarr');
+for(let i=0;i<=NX;i++)for(let j=0;j<=NY;j++){const[u,v]=vel(i,j),k=0.25*S,dx=u*k,dy=v*k,L=Math.hypot(dx,dy);if(L<4)continue;
+ const x1=X(i)-dx/2,y1=Y(j)-dy/2,x2=X(i)+dx/2,y2=Y(j)+dy/2,ux=dx/L,uy=dy/L;
+ A.append(el('path',{class:'a-ar',d:`M${x1} ${y1}L${x2-ux*4} ${y2-uy*4}`}));
+ A.append(el('path',{class:'a-ah',d:`M${x2} ${y2}L${x2-ux*6-uy*3} ${y2-uy*6+ux*3}L${x2-ux*6+uy*3} ${y2-uy*6-ux*3}Z`}));}
+const ND=$('anodes');
+for(let i=0;i<=NX;i++)for(let j=0;j<=NY;j++){const c=el('circle',{class:'a-nd',cx:X(i),cy:Y(j),r:3,'data-i':i,'data-j':j});ND.append(c);
+ const h=el('circle',{class:'a-hit',cx:X(i),cy:Y(j),r:16});h.addEventListener('click',()=>{G=[i,j];draw()});ND.append(h);}
+function tag(x,y,t,anchor){const w=t.length*7.2+10,x0=anchor==='end'?x-w:x;const g=el('g',{});g.append(el('rect',{class:'a-tg',x:x0,y:y,width:w,height:16}));
+ const tx=el('text',{class:'a-tt',x:x0+5,y:y+12});tx.textContent=t;g.append(tx);return g}
+function draw(){
+ const dt=+$('adt').value;$('adtv').textContent=dt.toFixed(1);
+ let x=G[0],y=G[1];const pts=[[x,y]],n=40,h=dt/n;
+ for(let s=0;s<n;s++){const[u1,v1]=vel(x,y),mx=x-u1*h/2,my=y-v1*h/2,[u2,v2]=vel(mx,my);x-=u2*h;y-=v2*h;
+  x=Math.min(NX-0.001,Math.max(0,x));y=Math.min(NY-0.001,Math.max(0,y));pts.push([x,y])}
+ const P=[x,y],i0=Math.floor(x),j0=Math.floor(y),fx=x-i0,fy=y-j0;
+ const rev=pts.slice().reverse();
+ $('apath').setAttribute('d','M'+rev.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L'));
+ $('acell').setAttribute('x',X(i0));$('acell').setAttribute('y',Y(j0));
+ [...ND.querySelectorAll('.a-nd')].forEach(c=>{c.classList.toggle('g',+c.dataset.i===G[0]&&+c.dataset.j===G[1]);c.setAttribute('r',3)});
+ const W=$('aw');W.innerHTML='';const cs=[[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]],ws=[];
+ cs.forEach(([a,b,w])=>{const cx=X(i0+a),cy=Y(j0+b);W.append(el('path',{class:'a-wl',d:`M${X(x)} ${Y(y)}L${cx} ${cy}`}));W.append(el('circle',{class:'a-nb',cx:cx,cy:cy,r:4}));
+  const t=el('text',{class:'a-wt',x:cx+(a?7:-7),y:cy+(b?15:-7),'text-anchor':a?'start':'end'});t.textContent=w.toFixed(2);W.append(t);ws.push(`(${i0+a}, ${j0+b}) ${w.toFixed(2)}`)});
+ const e=rev[rev.length-1],e2=rev[rev.length-4],dx=X(e[0])-X(e2[0]),dy=Y(e[1])-Y(e2[1]),L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,hx=X(e[0])-ux*5,hy=Y(e[1])-uy*5;
+ W.append(el('path',{class:'a-ph',d:`M${hx} ${hy}L${hx-ux*8-uy*4} ${hy-uy*8+ux*4}L${hx-ux*8+uy*4} ${hy-uy*8-ux*4}Z`}));
+ W.append(el('circle',{class:'a-p',cx:X(x),cy:Y(y),r:5}));
+ const T=$('atags');T.innerHTML='';
+ T.append(tag(X(G[0])+8,Y(G[1])-24,'x_G'));T.append(tag(X(x)-8,Y(y)+8,'x_P','end'));
+ $('aro').innerHTML=`x_G = 格点 (${G[0]}, ${G[1]})，往回追 dt = ${dt.toFixed(1)}，落到 x_P = (${x.toFixed(2)}, ${y.toFixed(2)})`+
+  `<span>x_P 在格子 (${i0}, ${j0}) 里，取整得到四个角，小数部分 (${fx.toFixed(2)}, ${fy.toFixed(2)}) 决定权重：${ws.join('，')}</span>`}
+$('adt').addEventListener('input',draw);draw();
+}
+</script>
+</figure>
+<pre class="c"><code>// Volume Wrangle，跑在 density 上；第二个输入是速度场 vel
+vector v  = volumesamplev(1, &quot;vel&quot;, @P);        // 当前格点的速度
+vector p0 = @P - v * @TimeInc;                   // 往回追一步，得到 x_P
+@density  = volumesample(0, &quot;density&quot;, p0);      // 在 x_P 处按周围格点插值读旧值</code></pre>
+<p>这里只往回走了一步直线，路径弯的时候会追偏；Gas Advect 会把 dt 拆成几小步、每步重新取速度，沿着弯路追回去，图里那条曲线就是这样走出来的。</p>
+<p>代价来自插值：每一步都把周围几个格点平均一次，场会被一点点抹平，这就是数值耗散，所以烟越来越糊，小涡旋会慢慢消失。FLIP 引入粒子就是为了躲开这一步：速度存在粒子上，粒子自己往前走，网格只负责压力投影，最后只把速度的变化量传回粒子，不再每步反复插值。</p>
 </article>
 <nav class="pn"><a href="vdb-nodes.html"><span>← 11</span>VDB 节点一览</a><a class="n" href="instance.html"><span>13 →</span>实例与复制</a></nav>
 </main>

@@ -131,16 +131,14 @@ f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
 .af{margin:2.2em 0;padding:34px 20px 18px}
 .af svg{width:100%;height:auto;display:block}
 .af .a-gr{stroke:var(--line);stroke-width:1;fill:none}
-.af .a-st{fill:none;stroke:var(--acc);stroke-width:1;opacity:.45;stroke-dasharray:6 5;animation:a-flow 1.2s linear infinite}
-@keyframes a-flow{to{stroke-dashoffset:-11}}
-@media (prefers-reduced-motion:reduce){.af .a-st{animation:none}}
+.af .a-st{fill:none;stroke-linecap:round}
 .af .a-cell{fill:var(--hov)}
 .af .a-ar{stroke:var(--faint);stroke-width:1;opacity:.8}.af .a-ah{fill:var(--faint);opacity:.8}
 .af .a-nd{fill:var(--mute);cursor:pointer}.af .a-nd.g{fill:var(--acc);filter:drop-shadow(0 0 6px var(--glow))}
 .af .a-hit{fill:transparent;cursor:pointer}
 .af .a-nb{fill:var(--acc)}
 .af #aw,.af #apath,.af #atk,.af #ast,.af #atags,.af #acell,.af #aarr{pointer-events:none}
-.af .a-path{fill:none;stroke:var(--acc);stroke-width:2.2}
+.af .a-path{fill:none;stroke:color-mix(in srgb,var(--ink) 70%,var(--acc));stroke-width:2.8;stroke-linecap:round;filter:drop-shadow(0 0 6px var(--glow))}
 .af .a-tk{fill:var(--acc)}
 .af .a-ph{fill:var(--acc)}
 .af .a-wl{stroke:var(--acc);stroke-width:.9;opacity:.5}
@@ -155,7 +153,7 @@ f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
 <svg viewBox="0 0 540 386" id="asvg" role="img" aria-label="规则网格上的速度场：从格点 x_G 沿速度往回追到 x_P，再用 x_P 所在格子四个角的旧值插值"><path class="a-gr" d="M60 46 V346"/><path class="a-gr" d="M120 46 V346"/><path class="a-gr" d="M180 46 V346"/><path class="a-gr" d="M240 46 V346"/><path class="a-gr" d="M300 46 V346"/><path class="a-gr" d="M360 46 V346"/><path class="a-gr" d="M420 46 V346"/><path class="a-gr" d="M480 46 V346"/><path class="a-gr" d="M60 46 H480"/><path class="a-gr" d="M60 106 H480"/><path class="a-gr" d="M60 166 H480"/><path class="a-gr" d="M60 226 H480"/><path class="a-gr" d="M60 286 H480"/><path class="a-gr" d="M60 346 H480"/><rect id="acell" class="a-cell" width="60" height="60"/><g id="ast"></g><g id="aarr"></g><g id="anodes"></g><g id="aw"></g><path id="apath" class="a-path"/><g id="atk"></g><circle class="a-nb" r="4"><animateMotion id="amov" dur="2.4s" repeatCount="indefinite" path="M0 0"/></circle><g id="atags"></g></svg>
 <div class="ctl"><label for="adt">dt</label><input type="range" id="adt" min="0.6" max="3" step="0.1" value="2"><span id="adtv"></span></div>
 <p class="ro" id="aro"></p>
-<figcaption>小箭头是格点上存的速度，紫色虚线是顺着它画出的流线，虚线往流动方向移动。紫色曲线是流体在一个时间步里真正走过的路，小点是中间每一小步的位置，终点是格点 x_G，起点 x_P 是往回追出来的位置。x_P 不在格点上，所以 x_G 的新值取自 x_P 所在格子（浅色）四个角的旧值，按距离加权，数字是各角的权重，加起来是 1。点别的格点换一个 x_G，拖 dt 看追得越远路径弯得越厉害。</figcaption>
+<figcaption>小箭头是格点上存的速度，细线是顺着它画出的流线，颜色越亮速度越快。紫色曲线是流体在一个时间步里真正走过的路，小点是中间每一小步的位置，终点是格点 x_G，起点 x_P 是往回追出来的位置。x_P 不在格点上，所以 x_G 的新值取自 x_P 所在格子（浅色）四个角的旧值，按距离加权，数字是各角的权重，加起来是 1。点别的格点换一个 x_G，拖 dt 看追得越远路径弯得越厉害。</figcaption>
 <script>
 {
 const S=60,GX=60,GY=46,NX=7,NY=5,svg=document.getElementById('asvg'),NS='http://www.w3.org/2000/svg';
@@ -165,7 +163,10 @@ const X=x=>GX+x*S,Y=y=>GY+y*S;
 let G=[4,1];
 const ST=$('ast'),tr=(x,y,T,sg)=>{const p=[[x,y]],n=80,h=T/n;for(let s=0;s<n;s++){const[u1,v1]=vel(x,y),[u2,v2]=vel(x+sg*u1*h/2,y+sg*v1*h/2);x+=sg*u2*h;y+=sg*v2*h;if(x<-.05||x>NX+.05||y<-.05||y>NY+.05)break;p.push([x,y])}return p};
 const pd=p=>'M'+p.map(q=>X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)).join('L');
-[0.5,1.5,2.5,3.5,4.5].forEach(y0=>ST.append(el('path',{class:'a-st',d:pd(tr(0,y0,14,1))})));[1.5,2.5,3.5,4.5].forEach(x0=>ST.append(el('path',{class:'a-st',d:pd(tr(x0,NY,14,1))})));
+const VMAX=Math.hypot(6.5,6)*0.3,VMIN=.25,ramp=sp=>{const q=Math.max(0,Math.min(1,(sp-VMIN)/(VMAX-VMIN)));return q<.5?`color-mix(in srgb,var(--acc) ${Math.round(q*200)}%,var(--faint))`:`color-mix(in srgb,var(--ink) ${Math.round((q-.5)*120)}%,var(--acc))`};
+const stream=(x,y)=>{const p=tr(x,y,16,1);for(let k=0;k<p.length-1;k+=3){const s=p.slice(k,k+4);if(s.length<2)break;const m=s[s.length>>1],sp=Math.hypot(...vel(m[0],m[1]));
+ ST.append(el('path',{class:'a-st',d:pd(s),style:`stroke:${ramp(sp)};stroke-width:${(.6+1.0*Math.max(0,sp-VMIN)/(VMAX-VMIN)).toFixed(2)}`}))}};
+[0.4,1.2,2.0,2.8,3.6,4.4].forEach(y0=>stream(0,y0));[0.9,1.8,2.7,3.6,4.5,5.4,6.3].forEach(x0=>stream(x0,NY));
 const A=$('aarr');
 for(let i=0;i<=NX;i++)for(let j=0;j<=NY;j++){const[u,v]=vel(i,j),k=0.25*S,dx=u*k,dy=v*k,L=Math.hypot(dx,dy);if(L<4)continue;
  const x1=X(i)-dx/2,y1=Y(j)-dy/2,x2=X(i)+dx/2,y2=Y(j)+dy/2,ux=dx/L,uy=dy/L;

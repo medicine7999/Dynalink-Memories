@@ -6,113 +6,72 @@
 <title>扩散与拉普拉斯 · 几何笔记库</title>
 <style>
 :root{color-scheme:dark;
---paper:light-dark(#f4f3f8,#0b0a11);--sheet:light-dark(#ffffff,#121019);--ink:light-dark(#16141f,#ecebf4);
---rule:light-dark(#2a2735,rgba(236,235,244,.38));
---mute:light-dark(#5e5b6e,#9c99b0);--faint:light-dark(#9895a8,#5f5c72);--line:light-dark(#d9d6e3,#26233a);
---g1:light-dark(rgba(40,30,90,.04),rgba(255,255,255,.028));--g2:light-dark(rgba(40,30,90,.08),rgba(255,255,255,.06));
---plane:light-dark(#efedf6,#1a1724);--acc:light-dark(#5a48d8,#b1a6ff);--accfill:light-dark(#6a58e6,#7461ee);--accink:#ffffff;
---hov:light-dark(rgba(106,88,230,.11),rgba(177,166,255,.13));--glow:light-dark(transparent,rgba(177,166,255,.5));
---link:light-dark(#4a3ac9,#c3baff)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff}
+:root[data-theme=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:64px}
-body{margin:0;color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;background-color:var(--paper);
-background-image:linear-gradient(var(--g2) 1px,transparent 1px),linear-gradient(90deg,var(--g2) 1px,transparent 1px),linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);
-background-size:120px 120px,120px 120px,24px 24px,24px 24px;background-attachment:fixed}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.88em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
-pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.5;border-left:2px solid var(--rule)}
-pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
-mark{background:none;color:var(--acc);font-weight:700;text-shadow:0 0 16px var(--glow)}
-.thm{font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.08em;min-height:32px;padding:0 10px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
-.thm:hover{color:var(--acc);border-color:var(--acc)}
-.mono,.lbl{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.02em}
-.lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.14em}
-/* 标注框：四角折线 */
-.box{position:relative;padding:18px 20px}
-.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;
-background:linear-gradient(var(--ink),var(--ink)) top left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top left/1.5px 14px,
-linear-gradient(var(--ink),var(--ink)) top right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top right/1.5px 14px;background-repeat:no-repeat}
-.box::after{background:linear-gradient(var(--ink),var(--ink)) bottom left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom left/1.5px 14px,
-linear-gradient(var(--ink),var(--ink)) bottom right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom right/1.5px 14px;background-repeat:no-repeat}
-.box>.tag{position:absolute;top:-9px;left:22px;background:var(--accfill);padding:0 7px;font:600 11px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;color:var(--accink)}
-/* 刻度尺 */
-.ruler{height:12px;border-bottom:1px solid var(--rule);
-background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 8px) bottom/100% 4px no-repeat,
-repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 40px) bottom/100% 9px no-repeat}
-
-.bar{position:sticky;top:0;z-index:5;display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:10px max(4vw,16px);
-background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule);font-size:14px}
-.bar a{color:var(--ink);text-decoration:none;font-weight:600}
-.bar a:hover{background:var(--hov);color:var(--acc)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
 .bar .sp{flex:1}
-.bar .mono{color:var(--mute);font-size:12px}
-.layout{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
-@media (min-width:1000px){.layout{grid-template-columns:240px minmax(0,1fr)}.rail{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto}}
-.sheet{background:var(--sheet);border:1px solid var(--rule);max-width:800px}
-.sheet .ruler{margin:0}
-.title{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--rule)}
-.title .t{padding:18px 24px 20px}
-.title .no{border-left:1px solid var(--rule);padding:14px 18px;text-align:center;display:flex;flex-direction:column;justify-content:center}
-.title .no b{font:700 34px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--acc);text-shadow:0 0 18px var(--glow)}
-.title .no span{font:11px/1.6 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
-h1{font-size:clamp(28px,4.4vw,40px);line-height:1.15;margin:4px 0 0;font-weight:700}
-article{padding:8px 24px 28px;counter-reset:sec}
-article>p:first-child{font-size:18.5px;line-height:1.7;margin:24px 0 8px;padding:16px 20px;position:relative;background:light-dark(#f1eefe,#18142a);border-left:2px solid var(--acc)}
-article>p:first-child::before{content:"KEY · 要点";position:absolute;top:-9px;left:14px;font:600 11px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;background:var(--accfill);color:var(--accink);padding:0 7px}
-h2{counter-increment:sec;font-size:22px;line-height:1.3;margin:2.2em 0 .7em;padding-top:12px;position:relative}
-h2::before{content:"SEC " counter(sec,decimal-leading-zero);display:block;font:600 11px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.2em;color:var(--acc);margin-bottom:6px;padding-top:6px;
-background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 8px) top/100% 4px no-repeat,linear-gradient(var(--ink),var(--ink)) top/100% 1px no-repeat}
-table{border-collapse:collapse;font-size:14.5px;line-height:1.5;width:100%;border:1px solid var(--rule)}
-.tw{overflow-x:auto;margin:1.2em 0}
-th,td{border:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
-th{background:var(--plane);font-weight:600;border-bottom:1px solid var(--rule)}
-blockquote{margin:2.6em 0 0;padding:12px 16px;border:1px dashed var(--faint);color:var(--mute);font-size:14px}
-blockquote p{margin:0}
-blockquote::before{content:"SOURCE · 出处";letter-spacing:.08em;font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;display:block;color:var(--faint);margin-bottom:2px}
-.rail{font-size:14px;line-height:1.5;order:2}
-@media (min-width:1000px){.rail{order:0}}
-.rail h4{font:12px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;padding-bottom:6px;border-bottom:1px solid var(--rule)}
-.rail ul{list-style:none;margin:0 0 26px;padding:0}
-.rail li{margin:0}
-.rail .toc a{display:block;padding:5px 0 5px 10px;border-left:1px solid var(--line);color:var(--ink);text-decoration:none}
-.rail .toc a:hover,.rail .toc a.on{border-left:3px solid var(--acc);padding-left:8px;background:var(--hov);color:var(--acc)}
-.rail .toc ul ul{margin:0 0 0 10px}
-.rail .cells a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:6px 0;color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--line)}
-.rail .cells a:hover{background:var(--hov);color:var(--acc)}
-.rail .cells b{font:600 12px/20px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;border:1px solid currentColor;padding:0 4px;align-self:start}
-.rail .none{color:var(--faint)}
-.pn{max-width:800px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px;margin-top:18px}
-.pn a{display:block;padding:12px 14px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);text-decoration:none;min-height:44px}
-.pn a:hover{background:var(--hov);color:var(--acc)}
-.pn a span{display:block;font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
 .pn .n{text-align:end}
-@media (max-width:560px){article{padding:6px 16px 22px}.title .t{padding:14px 16px}.title .no{padding:10px 12px}.title .no b{font-size:26px}}
 
 </style>
 <script>try{const s=localStorage.getItem("gn-theme");if(s)document.documentElement.dataset.theme=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><a href="../index.html">几何笔记库</a><span class="mono">运算</span><span class="sp"></span><a href="accel-ray.html" aria-label="上一篇">←</a><span class="mono">23 / 36</span><a href="gradient-normal.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=(r.dataset.theme||'dark')==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('gn-theme',n)}catch(e){}">亮 / 暗</button></nav>
-<div class="layout">
-<aside class="rail">
-<h4>本页</h4>
-<nav class="toc"><ul>
-<li><a href="#网格" id="toc-网格">网格</a></li>
-<li><a href="#体积" id="toc-体积">体积</a></li>
-<li><a href="#点云" id="toc-点云">点云</a></li>
-<li><a href="#曲线" id="toc-曲线">曲线</a></li>
-<li><a href="#测地线与热方法" id="toc-测地线与热方法">测地线与热方法</a></li>
-</ul></nav>
-<h4>在对照表里</h4>
-<ul class="cells"><li><a href="../index.html#c-A2"><b>A2</b><span>扩散与拉普拉斯 × 点云</span></a></li><li><a href="../index.html#c-B2"><b>B2</b><span>扩散与拉普拉斯 × 网格</span></a></li><li><a href="../index.html#c-C2"><b>C2</b><span>扩散与拉普拉斯 × 曲线</span></a></li><li><a href="../index.html#c-D2"><b>D2</b><span>扩散与拉普拉斯 × 体积</span></a></li><li><a href="../index.html#c-B4"><b>B4</b><span>距离与内外 × 网格</span></a></li></ul>
-</aside>
-<div>
-<div class="sheet">
-<div class="ruler"></div>
-<div class="title"><div class="t"><div class="lbl">运算</div><h1>扩散与拉普拉斯</h1></div><div class="no"><b>23</b><span>/ 36</span></div></div>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="accel-ray.html" aria-label="上一篇">←</a><span class="dim mono">23 / 36</span><a href="gradient-normal.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('gn-theme',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>23</b>　运算</div><h1>扩散与拉普拉斯</h1></div>
 <article>
 <p>拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，Lap(f) = Σ wᵢ (fᵢ − f)；扩散一步就是 f ← f + dt·Lap(f)。网格、体积、点云、曲线的区别只在”谁是邻居”和”权重从哪来”，被扩散的 f 可以是温度、密度这种标量，也可以是顶点坐标本身（那就是平滑）。</p>
 <p>用户自己的直觉是：“用雕刻软件对着mesh划一下，其实就是算了一个DDG中的扩散”。在 ZBrush、Blender、Maya 里按住 Shift 用平滑笔刷划过表面，确实就是对那一片顶点的坐标做了几步扩散：∂x/∂t = λ·Lap(x)，λ 是笔刷强度，刷的时间就是迭代步数。Houdini 里 Gas Blur 抹平流体数值、雕刻软件里平滑笔刷抹平顶点坐标，做的是同一件事：消掉高频突变，让场归于平滑。看到这一点之后，用户的另一句感悟也就顺了：“怪不得attribute blur有volume和surface选项”，因为同一个”邻居平均”可以让邻居沿着皮找，也可以穿过体内找。</p>
@@ -217,17 +176,8 @@ if (len(nb) == 2) {
 <h2 id="测地线与热方法">测地线与热方法</h2>
 <p>热传导 ∂u/∂t = k·Lap(u) 在不同结构上走的路不一样。在表面网格上，热量只能沿着皮跑（曲面上的拉普拉斯）；在体积或四面体网格上，热量会穿过物体内部。原笔记的例子是一个实心金属球加热一边：内部的一个节点不仅受表面影响，还受它深层内部的邻居影响，这时的 Lap 处理的是体网格的连接。</p>
 <p>用热扩散求曲面上的测地距离（热方法）分三步，原笔记只提到名字，下面的步骤是补的。第一步，从源点放一点热，只扩散很短的时间，通常用一步隐式求解 (I − t·Lap) u = δ。第二步，对 u 求梯度，取 X = −∇u/|∇u|：热的数值大小不可靠，但”热往哪边减少”的方向是可靠的，它就是背离源点的方向（梯度的离散写法见 <a href="gradient-normal.html">梯度与法线</a>）。第三步，找一个距离场 φ，让它的梯度尽量等于 X，也就是解由散度求势的方程 Lap(φ) = ∇·X，再整体平移让源点处 φ = 0。三步都只用到同一个拉普拉斯和梯度、散度，所以网格、体积、点云只要有各自的 Lap，就都能算测地距离。</p>
-<blockquote>
-<p>原笔记：几何体中的 扩散项、Laplace-Beltrami 算子、Volume Convolve、VDB 一览</p>
-</blockquote>
 </article>
-</div>
 <nav class="pn"><a href="accel-ray.html"><span>← 22</span>加速结构与射线求交</a><a class="n" href="gradient-normal.html"><span>24 →</span>梯度与法线</a></nav>
-</div>
-</div>
-<script>
-{const ls=[...document.querySelectorAll('.toc a')],hs=ls.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
-const f=()=>{let k=-1;hs.forEach((h,i)=>{if(h.getBoundingClientRect().top<120)k=i});ls.forEach((a,i)=>a.classList.toggle('on',i===k))};addEventListener('scroll',f,{passive:true});f();}
-</script>
+</main>
 </body>
 </html>

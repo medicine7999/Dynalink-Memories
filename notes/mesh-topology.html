@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拓扑与网格合法性</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>网格</span></nav>
+<main>
+<h1 id="拓扑与网格合法性">拓扑与网格合法性</h1>
+<p>拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定网格能不能正确细分、绑定形变、拆 UV。“合法”的底线是二维流形：每条内部边恰好被两个面共享，每个点周围的面连成一圈（或边界上的半圈）；PolyDoctor 就是按这条底线检查并修网格的节点。</p>
+<h2 id="好面">好面</h2>
+<p>单个多边形的形状决定法线插值精度、UV 畸变和细分稳定性。标准管线以四边面为主：四边面有明确的 U、V 两个参数方向，能直接对应细分曲面的双三次插值，也支持连续的循环边（Edge Loop）选择和切分；三角面会打断边流，N-gon 在三角化或细分时容易出现不可控的对角线和着色折痕。</p>
+<p>四边面的四个点应尽量共面。严重扭曲的四边面在渲染器里被拆成两个三角形时，对角线怎么划会让明暗跳变或轮廓出现伪影。理想四边面的内角接近 90°，相邻边长比接近 1:1；内角接近 180° 或 0° 就成了退化面或狭长三角面，顶点法线权重失衡、纹理拉伸，光线求交时还会出浮点精度问题。密度方面，相邻面的面积过渡要平缓：平坦处面片大，高曲率处（倒角、折痕、关节）加密，不要无意义地局部堆密（重新划分见 <a href="remesh.html">重新划分网格</a>）。</p>
+<h2 id="好拓扑">好拓扑</h2>
+<p>顶点价数：常规点连 4 条边；极点只用 3 价（N-pole）或 5 价（E-pole），数量受控。连 6 条以上边的星形极点细分后会出现放射状的凹凸（pinching）。</p>
+<p>边流：循环边沿曲面的主曲率方向或结构走向延伸。随机斜切或硬投影上去的网格，跨过结构线时会出锯齿状明暗带。</p>
+<p>极点位置：不可避免的 3 价、5 价极点藏在平坦区或低形变区，用来改变边流方向或减面；不要放在高光带、硬表面倒角过渡处、脸部或关节弯曲的核心区。</p>
+<p>流形完整性：每条内部边恰好被 2 个面共享，法线朝向一致，无自相交。常见问题是非流形边（一条边连 3 个以上面）、T 型顶点、重叠点、内部废面、法线翻转。</p>
+<p>支撑边：硬表面转折处要有均匀的护线（holding edges / bevel loops），在不破坏邻近曲率的前提下控制边缘锐度。布尔后留下的孤立点和斜拉边一细分就塌。</p>
+<p>形变适应：角色或柔体在关节、眼周、嘴周用同心环状循环边，骨骼旋转或混合变形时多边形沿受力方向均匀压缩拉伸，不塌体积。</p>
+<p>补充一条原页没有、但用来检查拓扑很方便的计数关系（点数 V、边数 E、面数 F）：对一个封闭、可定向、没有边界的流形网格，V − E + F = 2 − 2g，g 是洞（把手）的个数，球是 2，甜甜圈是 0；有 b 个边界圈时变成 V − E + F = 2 − 2g − b。另外封闭三角网格每条边被两个面共享，所以 2E = 3F；封闭四边网格则 2E = 4F。数字对不上，说明有裂缝、非流形边或多余的面。</p>
+<h2 id="好曲面几何连续性">好曲面：几何连续性</h2>
+<p>曲面质量用几何连续性 Gⁿ 衡量。G⁰ 位置连续：两片在边界处闭合无缝，但有折角，法线突变。G¹ 切线连续：边界处共享同一切平面，法线一致；常规圆角倒角一般满足 G¹，但曲率在接缝处阶跃，高光条纹在接缝处会折一下。G² 曲率连续：边界两侧法曲率也相等，斑马纹（zebra stripes）能平滑穿过接缝，这是消费电子和高精度硬表面的基础标准。G³ 曲率变化率连续：曲率的变化率也连续，常见于汽车外饰 A 级曲面，动态视角下反射完全没有顿挫（原文把 G³ 括注为 Torsion，挠率是曲线的扭转量，不是这里说的曲率变化率，这里去掉）。</p>
+<p>细分建模里要接近 G² 的效果，控制笼要尽量精简、点分布本身就呈光滑过渡。在未细分的控制网格上堆太多密点，微小的坐标偏差会被放大成曲率的高频起伏，表面出现波纹（lumpiness）。</p>
+<h2 id="polydoctor按流形规则检查并修网格">PolyDoctor：按流形规则检查并修网格</h2>
+<p>PolyDoctor 的任务是检测并消除违反二维流形定义的缺陷，让网格满足渲染、细分（Catmull-Clark）和碰撞计算的要求。它先遍历点、半边、面的邻接关系（见 <a href="mesh-halfedge.html">网格的半边与邻接</a>），检查三类问题。一是非流形：非流形边（一条边被 3 个及以上面共享，例如 T 形相交面、内部隔面），非流形点（两个或多个面只靠一个点相连，即领结面 bowtie，这个点周围的面不连成一圈）。二是退化图元：面的顶点数少于 3，或一个面的多个顶点引用同一个点；以及面积近零的面，点重合或共线导致面积 A &lt; ε（ε 是用户设的容差），法线没法用叉积算出来，得到零向量或 NaN。三是折叠：共用一条边的相邻面法线夹角接近 180° 且几乎贴合，面朝反方向折回去了。</p>
+<p>修复手段按轻重分几级：拆分（在领结点或非流形边处复制点，把多余的面从拓扑上切开，成为各自连续的曲面块）；剔除（删零面积面、共线面、引发非流形边的面，清理没被任何面引用的孤立点）；在容差内重新焊接断开的边缘点以消除浮点裂缝，但约束是合并后不得生成新的非流形边；对内凹、退化或平面度很差的 N-gon 重新剖分成三角形或凸多边形（原文举例耳切法或约束版的空外接圆三角剖分，这是推测的内部做法）。</p>
+<p>原文给的流程是：建立点-半边-面邻接缓存，按几何容差算面积、边长、法线有效性，标记非流形边、非流形点、自引用，再按”忽略 → 修复/拆分 → 剔除”分级执行，最后重建点表和面表。这部分是 AI 推测的内部流程，不是官方文档，理解思路即可。结论是 PolyDoctor 以拓扑有效性为先，遇到极度破碎的拓扑时，它倾向于把病态几何切开或删掉，保证剩下的网格在数据结构上绝对合规。</p>
+<blockquote>
+<p>原笔记：拓扑、polydoctor</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="mesh-halfedge.html"><span>上一篇</span>网格的半边与邻接</a><a class="n" href="vdb-tree.html"><span>下一篇</span>VDB 树结构</a></nav>
+</body>
+</html>

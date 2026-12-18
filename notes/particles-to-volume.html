@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>粒子转体积</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>运算</span></nav>
+<main>
+<h1 id="粒子转体积">粒子转体积</h1>
+<p>粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。两条线都是”对每一个体素中心，看周围的粒子”，区别只在体素里记的是距离，还是粒子属性按权重的累计。</p>
+<h2 id="主线一转成距离场">主线一：转成距离场</h2>
+<p>基于 φ(x) = minᵢ (|x − pᵢ| − rᵢ)，用最近点距离和粒子半径核构造一个 SDF：|x − pᵢ| 是体素中心到粒子中心的距离，减去半径 rᵢ 就是到这颗”球”表面的距离。</p>
+<p>每个粒子会根据它的半径生成一个局部距离场，离粒子中心越近，SDF 值越小。VDB 体素的值由周围粒子的距离场合并决定，比如取最小值或加权平均。所有粒子的局部场合并成全局场，最后按阈值提取表面。取最小值就是把所有小球做并集，和 <a href="sdf-boolean.html">SDF 与布尔</a> 里的 min 并集是同一件事。</p>
+<p>经验不等式：</p>
+<p>粒子半径 + (bandwidth × 体素尺寸) ≥ ½ × 体素尺寸</p>
+<p>意思是球加上外扩的那几层，至少要盖住半个体素，否则粒子会落在体素中心之间被漏掉。</p>
+<p>原笔记里对参数的直觉：</p>
+<p>Point Radius Scale：把粒子画成多大的球，也就是球的真正半径 r。 Interior / Exterior Bandwidth：给这颗球再套几层，决定算法往外多扩几格体素。 Weight Factor：只影响每格体素的权重，不扩大搜索半径。</p>
+<p>文档核对（H21）：外扩格数的参数叫 Half-Band Voxels，没见到 Interior / Exterior Bandwidth 和 Weight Factor。上面那几行是原笔记，具体以当前版本的节点为准。</p>
+<p>VDB From Particles 的输出。Distance VDB：每个体素记录到最近粒子的距离，可以是有符号（SDF）或无符号。Fog VDB：以 pscale 为半径的球内为 1、球外为 0，不是权重累加。Mask VDB：最大半径和最小半径两个 level set 表面做 CSG 差得到的 fog，用来约束后续平滑，防止表面细节被抹掉。Point Attributes：另外生成属性 VDB，只写粒子附近的体素。Minimum Radius in Voxels：小于这个半径的粒子被忽略，文档建议不要低于 1.5，否则容易锯齿。</p>
+<p>DOP 里对应的是 Gas Particle to SDF：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>体素的值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Average Position</td>
+<td>半径覆盖到该位置的所有粒子的加权平均距离</td>
+</tr>
+<tr class="even">
+<td>Closest Particle</td>
+<td>到最近粒子的距离</td>
+</tr>
+<tr class="odd">
+<td>Closest Particle Uniform Radius</td>
+<td>同上，但假设半径一致，换用更快的空间查询，能扩展到数百万点</td>
+</tr>
+</tbody>
+</table></div>
+<p>Surface Index：Closest 两种模式下，记录每个体素用的是哪个点的点号，Gas Particle to Field 的 Extrapolation Index 可以直接用它。Rebuild SDF：默认输出是到最近点的距离，开启后重建成有效 SDF，只在 Closest Particle Uniform Radius 下有效。</p>
+<p>所以这条线的共同点是存距离，不全是取 min：Average Position 是加权平均距离。“找半径内的粒子”这一步本身就是邻域查询，见 <a href="pc-query.html">点云半径查询</a>；半径一致时可以用固定格子的哈希，见 <a href="spatial-hash.html">空间哈希</a>。Rebuild 这一步在 FLIP 流程中的位置，见另一页《Rebuild（Gas Particle to SDF）&amp; Advect（Gas Advect Field）》，不在本库。</p>
+<h2 id="主线二转成密度和属性场">主线二：转成密度和属性场</h2>
+<p>对每一个体素中心，累加周围粒子对它的贡献。Volume Rasterization 和 Gas Particle to Field 本质上都是：插值函数 + 权重累计，把粒子上的离散属性映射到体素网格（field / volume / VDB）上。</p>
+<p>两种写法，wᵢₚ 是粒子 p 对体素 i 的权重：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>写法</th>
+<th>计算</th>
+<th>用在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>累加</td>
+<td>qᵢ = Σₚ wᵢₚ qₚ</td>
+<td>广延量（质量、体积）：粒子变密时总量应该变大</td>
+</tr>
+<tr class="even">
+<td>归一化平均</td>
+<td>qᵢ = Σₚ wᵢₚ qₚ / Σₚ wᵢₚ</td>
+<td>强度量（速度、温度）：粒子变密时值不应变大</td>
+</tr>
+</tbody>
+</table></div>
+<p>节点对照：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Volume Rasterize Attributes</th>
+<th>Gas Particle to Field</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>用途</td>
+<td>把点云的 float / vector 属性烘焙成 VDB，内部用 Volume Rasterize Particles</td>
+<td>每个子步把粒子转到网格上</td>
+</tr>
+<tr class="even">
+<td>输出</td>
+<td>稀疏 OpenVDB</td>
+<td>DOP 场；FLIP 速度场为稠密 MAC 格</td>
+</tr>
+<tr class="odd">
+<td>邻域与权重</td>
+<td>Filter 选 Gaussian 或 Box。Gaussian 边缘平滑，粒子大时有用；粒子小于体素时 Box 更快，结果相近</td>
+<td>默认按粒子半径取邻域；Accumulated 只写最近 8 个体素，权重是三线性</td>
+</tr>
+<tr class="even">
+<td>写法</td>
+<td>Weighted Average / Covered Average / Accumulated / Stochastic</td>
+<td>默认归一化平均；Accumulated 配 Add 累加</td>
+</tr>
+<tr class="odd">
+<td>总量</td>
+<td>Accumulated 是简单相加；Coverage Attribute 总是用 Accumulated 写入</td>
+<td>Accumulated + Add 保住总和；默认的归一化平均不保总和</td>
+</tr>
+</tbody>
+</table></div>
+<p>VDB From Particles 的 Fog 输出虽然也是”密度”，但它是球内 1、球外 0 的顶帽核，不做权重累加；要按粒子多少出密度，走这条线。Gas Particle to Field 的完整参数和 PIC / FLIP / APIC 见另一页《Gas Particle to Field &amp; Gas Field to Particle（P2G / G2P）》，不在本库。各节点背后是哪种核，见 <a href="vdb-nodes.html">VDB 节点一览</a>。</p>
+<blockquote>
+<p>原笔记：VDB From Particles &amp; Gas Particle to SDF（距离场）、Volume Rasterization &amp; Particle to Field（权重插值）（溅射）</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="connectivity.html"><span>上一篇</span>连通分量与分岛</a><a class="n" href="uv.html"><span>下一篇</span>UV 投影</a></nav>
+</body>
+</html>

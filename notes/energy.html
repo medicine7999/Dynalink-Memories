@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>几何节点背后的能量最小化</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>总纲</span></nav>
+<main>
+<h1 id="几何节点背后的能量最小化">几何节点背后的能量最小化</h1>
+<p>很多几何节点（Smooth、Remesh、UV Flatten、Find Shortest Path、PolyReduce）背后都是”在曲面上写一个积分能量，离散成按面片求和，再去最小化它”；而 Bend、Twist、Transform 只是显式坐标变换，不属于这一类。这给”pointdeform 和 bend 等怎么原理化思考”一个回答：先问节点是在最小化能量、在插值捕获的形变，还是在套一个公式。</p>
+<p>原标题叫”黎曼积分”，是因为这些能量都是曲面上的积分，离散时变成把曲面切成小面片、逐块相加的分块求和。整体结构是两支：</p>
+<pre><code>连续模型
+├── 向量分析 / PDE（Volume）
+│   └── 连续场 → 规则采样 → 有限差分
+└── 微分几何 / 流形（Geometry）
+    └── 积分泛函 → 离散化 → 能量最小化</code></pre>
+<h2 id="曲面上的拉普拉斯与曲率">曲面上的拉普拉斯与曲率</h2>
+<p>Smooth / Attribute Blur 的数学本质是梯度平方能量 min_f ∫_M |∇f|² dA，离散化后就是曲面上的拉普拉斯：Lap(f)ᵢ = Σⱼ wᵢⱼ (fⱼ − fᵢ)，权重可以是均匀的、按边长的，或结合邻接角度和面积的余切权重。对应节点 Smooth SOP、Attribute Blur SOP。节点做的是迭代几次”每点向邻居平均靠拢”，每一次相当于沿能量下降方向走一步，迭代次数决定平滑程度；真走到能量最小，属性会被抹成常数。（原文写作”在流形上全局最小化能量”，并把 Peak SOP 列为对应节点，这里改正：节点只走有限步，不是求全局最小；Peak 只是沿法线等量位移，不做平滑。）</p>
+<p>Measure（面积 / 周长 / 曲率）的本质就是积分本身：面积 ∫<em>M 1 dA，周长 ∫</em>∂M ds，平均曲率总量 ∫_M H dA。离散化是对多边形面片面积求和、对顶点曲率求和，正是分块求和。对应节点 Measure SOP（Area、Perimeter、Curvature 里的 Gaussian / Mean 两种：两主曲率之积和两主曲率的平均）。</p>
+<h2 id="变分方法几何能量最小化">变分方法：几何能量最小化</h2>
+<p>Remesh 可以理解为最小化 E = ∫_M (|∇x|² + λ·distortion) dA：边长均匀、三角形质量好、局部面积守恒，寻找能量最低的顶点分布。不过 Houdini 的 Remesh 实际做的是一轮轮局部操作（切分过长的边、合并过短的边、翻边、沿切平面松弛点），每一轮让这个能量下降，而不是直接解一个全局最小化。（原文写作”通过最小化全局能量实现”，这里改正为逐步局部操作。）</p>
+<p>位置上的平滑（Smooth 作用在 P 上）是同一个梯度平方能量写在位置上：E(X) = Σ_(i,j) wᵢⱼ |xᵢ − xⱼ|²，这已经是离散形式，等效于曲面上拉普拉斯的弱形式。（原文在求和外又套了一层 ∫ dA，这里改正：离散后只剩求和。）Relax SOP 原文也归在这里，但它实际是让点在半径内互相推开、使间距均匀，更接近点之间的排斥能量，而不是拉普拉斯平滑。（原文把 Relax 和 Point Deform 都列为这一能量的对应节点，这里改正，Point Deform 见下文。）</p>
+<h2 id="几何偏微分方程的离散化">几何偏微分方程的离散化</h2>
+<p>曲率流是几何热方程：∂x/∂t = Δ_M x = −2H·n，H 是平均曲率，点沿法线以与曲率成正比的速度移动（正负号随法线朝向的约定而定），离散上就是一步步做显式时间积分。（原文写作 ∂x/∂t = H·n，少了系数和符号，这里改正。）在节点上可以用 Measure SOP 算曲率，再按曲率乘法线去推点（Peak SOP 本身只做等量位移，按曲率缩放需要在 wrangle 里乘上曲率属性）。</p>
+<p>PolyReduce 用的是二次误差度量（QEM）：本质是 ∫_M distance² dA，即点到原曲面各平面的平方距离。每个顶点把相邻面的平面方程累成一个 4×4 二次型矩阵，每次合并一条边时选误差最小的那条，把误差积分化成了离散的矩阵运算。</p>
+<h2 id="测地线与路径">测地线与路径</h2>
+<p>Find Shortest Path 的本质是 min_γ ∫_γ ds，即曲面上的最短路径（测地线）。离散层面用按距离逐个确定的最短路径（Dijkstra）在网格边上求，或用波前推进法（Fast Marching）求连续意义下的测地距离。沿网格边走的路径会比真正的测地线略长。算法本身见 <a href="graph.html">图与数组</a>。</p>
+<h2 id="流形映射与参数化">流形映射与参数化</h2>
+<p>UV Flatten / UV Unwrap / UV Relax 的本质是 min ∫_M (|∇u|² + |∇v|²) dA：在三维曲面和二维平面之间建立映射，最小化角度失真（共形能量）或面积失真。纯梯度平方能量配上固定边界得到的是调和映射；共形能量是它减去映射后的面积。</p>
+<h2 id="vex-里的离散积分工具">VEX 里的离散积分工具</h2>
+<p><code>neighbours()</code> 取拓扑邻居，拉普拉斯通常就是用它取邻居后自己求和；<code>primintrinsic(0, "measuredarea", @primnum)</code> 取图元面积；<code>dihedral(a, b)</code> 返回把向量 a 转到 b 的旋转矩阵，两面法线的夹角可以用 <code>acos(dot(n1, n2))</code> 求，是离散曲率的基础。（原文还列了 <code>laplacian()</code> 和 <code>polyarea()</code>，在 VEX 函数表里没有确认到这两个函数，这里改为用 <code>neighbours()</code> 求和与 measuredarea intrinsic；原文说 <code>dihedral()</code> 直接给面法线夹角，这里改正为它返回的是旋转矩阵。）</p>
+<h2 id="pointdeform-和-bend-等怎么原理化思考">pointdeform 和 bend 等怎么原理化思考</h2>
+<p>按”每个点的新位置靠什么得到”可以把形变节点分成三类。</p>
+<p>第一类是显式映射：Transform、Bend、Twist。新位置是一个写死的公式 x’ = F(x)，比如 Bend 按点沿轴向的位置算出一个弯曲角，再绕弯曲中心旋转；每个点独立计算，不需要邻居，也没有能量。Transform 是仿射映射，Bend、Twist 是显式坐标系里的空间变换。</p>
+<p>第二类是捕获插值：Point Deform（以及 Lattice）。先把每个点捕获到源几何上附近的若干点，记下权重；源几何动了，就用这些邻居的变化加权插值出新位置，x’ = Σ wₖ Tₖ(x)。它需要邻居，但一次算完，不迭代。原文汇总表把 Point Deform 归为尽量刚性能量（ARAP）；更准确地说，它开启刚性投影时，对每个点用邻居拟合一个最佳刚体变换，相当于尽量刚性方法里的”局部一步”，没有全局求解那一步。（原文写作”Point Deform 属于 ARAP 能量最小化”，这里改正。）捕获与形变的细节见 <a href="deform.html">形变与捕获</a>。</p>
+<p>第三类是能量最小化：Smooth、Remesh、UV Flatten、PolyReduce。需要邻居，而且要迭代，结果由一个曲面上的积分能量决定。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>节点</th>
+<th>数学结构</th>
+<th>是否属于积分能量视角</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Smooth</td>
+<td>梯度平方能量最小化</td>
+<td>是</td>
+</tr>
+<tr class="even">
+<td>Remesh</td>
+<td>网格质量 / 失真能量最小化</td>
+<td>是</td>
+</tr>
+<tr class="odd">
+<td>UV Flatten</td>
+<td>流形映射 / 参数化能量最小化</td>
+<td>是</td>
+</tr>
+<tr class="even">
+<td>Point Deform</td>
+<td>捕获插值，刚性投影时做局部最佳刚体拟合</td>
+<td>部分（只有局部一步）</td>
+</tr>
+<tr class="odd">
+<td>Bend</td>
+<td>显式坐标系空间变换</td>
+<td>否</td>
+</tr>
+<tr class="even">
+<td>Twist</td>
+<td>显式坐标系空间变换</td>
+<td>否</td>
+</tr>
+<tr class="odd">
+<td>Transform</td>
+<td>仿射 / 线性映射</td>
+<td>否</td>
+</tr>
+</tbody>
+</table></div>
+<p>判断标准是：算子是否通过局部邻域依赖，迭代地实现全局平滑或能量下降。是，就属于这里说的积分能量视角；只是对每个点套公式，就不是。和三种语境的关系见 <a href="context.html">语境分析</a>，拉普拉斯本身见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<blockquote>
+<p>原笔记：黎曼积分、pointdeform和bend等怎么原理化思考</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="context.html"><span>上一篇</span>语境分析</a><a class="n" href="automaton.html"><span>下一篇</span>局部规则到全局秩序</a></nav>
+</body>
+</html>

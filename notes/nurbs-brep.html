@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NURBS 与 B-Rep</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>曲线</span></nav>
+<main>
+<h1 id="nurbs-与-b-rep">NURBS 与 B-Rep</h1>
+<p>在 CAD 内核里，B-Rep 负责拓扑（谁和谁相连），NURBS 负责几何（每块面、每条边弯成什么形状），两者合起来才能精确定义一个封闭的工业实体。这正是 CAD 和 Houdini 这类多边形软件的根本分界：一边是精确的解析几何，一边是离散的近似几何。</p>
+<h2 id="b-rep-是拓扑骨架nurbs-是几何载体">B-Rep 是拓扑骨架，NURBS 是几何载体</h2>
+<p>工业 CAD 内核把一个三维模型严格拆成两套相互引用的数据。B-Rep（边界表示）本身不包含任何空间弯曲的方程，它只是一张逻辑图，记录哪个面（Face）与哪个面相邻、哪条边（Edge）由哪两个面共享、边由哪两个顶点（Vertex）界定，以及法线朝哪边代表实体内部。拓扑图中的每个面和每条边，都必须挂上具体的空间方程才能在三维坐标里具象化，这个方程就由 NURBS 提供。NURBS 用一套统一的公式，既能表达自由曲面，也能无损、精确地表达平面、圆柱面、球面、圆锥面这些标准解析面，所以 CAD 内核直接以 NURBS（配合基础解析方程）作为 B-Rep 拓扑节点的几何载荷。</p>
+<p>NURBS 曲面就是 <a href="curve.html">曲线</a> 的二维版本：一条曲线是参数 u 上的映射，一张 NURBS 曲面是 (u, v) 两个参数上的映射，由控制点网格、两个方向的节点矢量、次数和权重决定。</p>
+<h2 id="nurbs-的矩形域局限要靠-b-rep-修剪">NURBS 的矩形域局限，要靠 B-Rep 修剪</h2>
+<p>从数学定义上看，一张标准的 NURBS 曲面由 U、V 两个方向的参数网格构成，拓扑上永远是一块四边矩形面片。只用纯 NURBS，要在曲面上挖一个圆孔，或者让两个圆柱垂直相交，单靠调矩形网格的控制点（CV）是做不到的。引入 B-Rep 之后，内核先通过曲面求交算出交线，把这条交线映射到 NURBS 的 UV 参数空间里，形成一个闭合的拓扑环（Loop），然后 B-Rep 的 Face 节点记录”只保留这个环内部的 NURBS 区域，裁掉外部”。这种被拓扑环修剪过的 NURBS（Trimmed NURBS）是现代 CAD 能构造任意复杂机械零件的核心机制。</p>
+<h2 id="数据交换nurbs-作为通用底座">数据交换：NURBS 作为通用底座</h2>
+<p>做布尔运算或导出 STEP、IGES 这类工业格式时，如果不同类型的面各用各的方程，求交算法会极其繁琐。NURBS 在数学上是超集，既能统一表达二次解析曲面，又能表达高阶自由曲面，所以 CAD 内核把它设为默认的通用几何底座：两个特殊曲面发生复杂相交、变形或跨软件转换时，先统一转成 NURBS 方程求交线，再把求出的边界写回 B-Rep 的拓扑树。</p>
+<p>简而言之，没有 NURBS，B-Rep 只是一张没有空间形状的抽象连通图；没有 B-Rep 的修剪与缝合，NURBS 只是一堆拼不成闭合实体的四边面片。</p>
+<h2 id="解析几何与插值几何cad-内核对-polygon-类几何">解析几何与插值几何：CAD 内核对 polygon 类几何</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>CAD 内核</th>
+<th>polygon 类几何</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>数学底层</td>
+<td>精确解析几何：NURBS、解析曲面（圆柱、圆锥等）、严格的 B-Rep 拓扑关系</td>
+<td>离散近似几何：多边形网格（Polygon Mesh）、细分曲面（Subdiv）</td>
+</tr>
+<tr class="even">
+<td>核心算法</td>
+<td>严格容差控制的实体布尔运算、连续性倒角（G1/G2/G3）、拔模、薄壁抽壳、参数化特征树回溯</td>
+<td>几何细分（Tessellation）、网格轻量化/减面（Decimation）、法线计算、网格缝合（Stitching）与 UV 映射</td>
+</tr>
+<tr class="odd">
+<td>下游用途</td>
+<td>精密机械加工（CNC/CAM）、模具设计、装配间隙验证、注塑分析</td>
+<td>实时渲染（RTX）、物理引擎碰撞与刚体仿真（PhysX）、机器人具身智能训练（Isaac Sim）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="rhino-和-houdini-的分界">Rhino 和 Houdini 的分界</h2>
+<p>（原页标题是”claude对比”，指这是 Claude 给出的 Rhino 与 Houdini 对比。）Rhino 的本质是 NURBS / B-rep 精确曲面。Houdini 做不好的正是 Rhino 的核心：一是精确曲面建模，倒角和圆角曲面（Fillet、Blend）、G1/G2 连续性控制、曲面延伸；Houdini 虽有 NURBS primitive，但没有完整的 B-rep 体系，裁剪曲面和 NURBS 布尔都很弱。二是公差与尺寸，Rhino 以绝对公差工作，可以精确到 0.01 mm，而 Houdini 的布尔、细分本质上都是 mesh 近似。三是制造与工程输出，STEP/IGES 实体、2D 出图、标注、展开这些面向 CNC、模具、建筑施工图的流程，Houdini 基本不具备。</p>
+<p>反过来，Houdini 能替代甚至更强的是 Grasshopper 那一块，也就是参数化、生成式设计：VEX、for-each 循环、属性体系都比 Grasshopper 的数据树好维护，大数据量下性能也好很多；以及最终输出是网格的场景，影视、游戏、可视化、概念造型、VDB 体积建模、mesh 修复与重拓扑。</p>
+<blockquote>
+<p>原笔记：B-Rep与参数化 NURBS、claude对比、解析几何与插值几何</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="curve.html"><span>上一篇</span>曲线：参数 u 上的结构与运算</a><a class="n" href="channel.html"><span>下一篇</span>时间曲线 channel</a></nav>
+</body>
+</html>

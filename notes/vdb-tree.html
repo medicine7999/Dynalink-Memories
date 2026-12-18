@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VDB 树结构</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>体积</span></nav>
+<main>
+<h1 id="vdb-树结构">VDB 树结构</h1>
+<p>VDB 是一棵深度固定、每层很宽的树：最底层的 LeafNode 装 8×8×8 个真体素，上面两层 InternalNode 只负责”这块空间有没有东西”，最顶上的 RootNode 用哈希表记录哪些大块存在。稀疏靠的是”没东西的地方不分配子节点”，而不是体素有大有小。</p>
+<h2 id="四层结构">四层结构</h2>
+<p>原笔记把它概括成四点：分层树、块状存储、哈希加层级索引、稀疏存储。分层树借鉴了八叉树的多层空间细分，但并不是一层只能分 8 个子节点的规则八叉树；OpenVDB 会把空间划分成 8³ 或其他大小的 leaf node，每层一次分出很多个子节点。访问一个体素时，先通过哈希找到它所在的大块，再往下一层层精细查找；块内部又有各自的存储和压缩方式，空区直接跳过。</p>
+<p>原文说”每一层都有不同的分辨率，越靠近根节点体素块越大”，又把这叫”非均匀分辨率”（原文写作”非均匀分辨率”，VDB 的体素尺寸其实是统一的，只有一种 voxel size；层级不同的只是一个节点覆盖的范围，上层可以用一个常量代表一整块，这里改正）。</p>
+<p>最常用的配置写作 (5,4,3)，从叶往上读，每个数字是”这一层每个轴方向分 2 的几次方份”：</p>
+<pre><code>RootNode            哈希表 map&lt;坐标, 子节点&gt;，子节点个数不受限，可以有 tile
+ │
+ ├─ InternalNode    (5)  每轴 2⁵ = 32 份，共 32³ 个槽位
+ │   │                    每个槽位：要么指向下一层子节点，要么是一个 tile（常量）
+ │   │                    覆盖范围：每轴 32 × 16 × 8 = 4096 个体素
+ │   │
+ │   ├─ InternalNode (4)  每轴 2⁴ = 16 份，共 16³ 个槽位
+ │   │   │                 覆盖范围：每轴 16 × 8 = 128 个体素
+ │   │   │
+ │   │   ├─ LeafNode (3)  每轴 2³ = 8，共 8×8×8 = 512 个体素，真正存数值
+ │   │   ├─ LeafNode
+ │   │   └─ tile          这 8³ 的范围是同一个值，不分配 LeafNode
+ │   └─ tile              这 128³ 的范围是同一个值
+ └─ tile                  这 4096³ 的范围是同一个值</code></pre>
+<p>一个体素坐标 (x, y, z) 往下找的过程就是把坐标的二进制位切成几段：最低 3 位定位叶子里的体素，接下来 4 位定位第二层的槽位，再接下来 5 位定位第一层的槽位，剩下的高位交给 RootNode 去哈希。所以除了根之外，每一层的查找都是纯位运算，不需要比较。</p>
+<h2 id="术语要严格">术语要严格</h2>
+<p>LeafNode 在 OpenVDB 里是精确定义的专有名词：它是树深度固定的第 0 层，每个 LeafNode 装 8×8×8 = 512 个体素，配置 (5,4,3) 从叶往上读，上层的 InternalNode 分别索引 16³ 和 32³，RootNode 用 hash map、子节点数不受限。</p>
+<p>LeafNode 只有 ValueMask，InternalNode 有 ChildMask + ValueMask 两套掩码。这是一整套有严格语义的东西。ValueMask 每一位标记一个体素或槽位是不是 active；ChildMask 每一位标记这个槽位挂的是子节点还是 tile。</p>
+<p>tile 也一样是 OpenVDB 的术语——tile value 指内部节点上不分配子节点、直接存一个常量来代表整个子块。比如 SDF 的深处全是”内部”，就可以用一个负常量 tile 代表，不用真的分配体素。</p>
+<p>和别的稀疏网格怎么比，见 <a href="spgrid.html">稀疏网格对比</a>；Houdini 里操作 VDB 的节点见 <a href="vdb-nodes.html">VDB 节点一览</a>；RootNode 的哈希定位和普通空间哈希是同一个思路，见 <a href="spatial-hash.html">空间哈希</a>。</p>
+<blockquote>
+<p>原笔记：VDB Data Structure（配图重写）、leaf node</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="mesh-topology.html"><span>上一篇</span>拓扑与网格合法性</a><a class="n" href="spgrid.html"><span>下一篇</span>稀疏网格对比</a></nav>
+</body>
+</html>

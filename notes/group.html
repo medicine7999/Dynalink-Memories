@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>组就是属性</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>属性层</span></nav>
+<main>
+<h1 id="组就是属性">组就是属性</h1>
+<p>group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。所以组能用 VEX 读写、能用表达式生成，和别的属性没有本质区别。</p>
+<p>输入 group1，在 VEX 里就用 <span class="citation" data-cites="group_group1">@group_group1</span> 读写它（原文写作”属性名字就是 group_group1”，更准确地说组名仍是 group1，group_ 是 VEX 访问组时加的前缀），在 Wrangle 里写 <span class="citation" data-cites="group_group1">@group_group1</span> = 1 就把当前元素加进组。</p>
+<p>Group 节点提供多种框选方式，Group Expression 和 Group 节点都带了预设表达式，Group Delete 用来删组。视口里的选择快捷键：loop selection 是选中一个 prim/edge/point 后 shift+a+鼠标中键；growth selection 是 shift+g；shrink selection 是 shift+s。</p>
+<p>两种给线的首尾端点打组的写法：</p>
+<pre class="c"><code>@ptnum == 0 || @ptnum == @numpt-1;   // 线首尾端点打组，基于点序号
+len(neighbours(0, @ptnum)) &lt; 2;      // 线首尾端点打组，基于连接点的数量</code></pre>
+<p>第一种靠点序号，只对单条线成立，几何里有多条线时中间那些线的端点就漏了。第二种靠连接关系，端点只有一个邻居，多条线也都对，孤立点（邻居数 0）也会被选进来；邻居怎么查见 <a href="mesh-halfedge.html">网格的半边与邻接</a>。</p>
+<blockquote>
+<p>原笔记：Group</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="random.html"><span>上一篇</span>随机分布与种子</a><a class="n" href="curve.html"><span>下一篇</span>曲线：参数 u 上的结构与运算</a></nav>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语境分析</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
+.top a{color:var(--ink);text-decoration:none;font-weight:600}
+.top span{color:var(--mute)}
+main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
+h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
+h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
+.tw{overflow-x:auto;margin:1em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane)}
+blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+blockquote p{margin:0}
+.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
+.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
+.pn a span{display:block;color:var(--mute);font-size:13px}
+.pn .n{text-align:end}
+
+</style>
+</head>
+<body>
+<nav class="top"><a href="../index.html">几何笔记库</a><span>总纲</span></nav>
+<main>
+<h1 id="语境分析">语境分析</h1>
+<p>Houdini 的几何节点可以按”语境”分成三类：线性代数语境算的是属性数值，图论语境看的是连接关系，离散微分几何语境近似的是连续的几何形状。先认出一个节点属于哪个语境，就知道该用哪套数学去理解它。</p>
+<h2 id="线性代数语境attribute-属性数值计算-向量空间">线性代数语境（Attribute / 属性数值计算 / 向量空间）</h2>
+<p>核心概念是向量、矩阵、点 / 顶点属性操作、加权平均、插值等。典型节点有 <code>Attribute Wrangle</code>、<code>Attribute VOP</code>、<code>Attribute Promote</code>、<code>Point SOP</code>。它处理的是数据层面的数值操作，本质上是对几何信息的向量化处理，几乎所有”算属性”的节点都落在这个语境里。特点是完全局部计算或邻域加权计算，多依赖线性代数运算。</p>
+<h2 id="图论-connectivity-语境拓扑-连接关系-结构关系分析">图论 / Connectivity 语境（拓扑 / 连接关系 / 结构关系分析）</h2>
+<p>核心概念是节点、边、连通性、路径、邻接关系等。典型节点有 <code>Connectivity SOP</code>、<code>Group by Range</code>、<code>Find Shortest Path</code>、<code>Graph SOP</code> 系列。它关注的是点与点、面与面的关系结构，而非属性本身的数值。特点是更偏向离散结构分析，常用于拓扑、分组、连通分量处理。见 <a href="graph.html">图与数组</a>、<a href="connectivity.html">连通分量与分岛</a>。</p>
+<h2 id="离散微分几何语境curvature-subdivision-测量-几何形状-曲率测量">离散微分几何语境（Curvature / Subdivision / 测量 / 几何形状 / 曲率测量）</h2>
+<p>核心概念是曲率、法线、面积、体积、离散拉普拉斯、Subdivision Surface 等。典型节点有 <code>Measure SOP</code>、<code>PolyFrame SOP</code>、<code>Subdivision SOP</code>、<code>PolyReduce</code>。它处理的是几何形状的连续性质在离散网格上的近似，属于几何分析层面。特点是更数学化，依赖微分几何或曲面分析的离散近似方法。这类节点背后大多是在曲面上做积分或最小化一个能量，见 <a href="energy.html">几何节点背后的能量最小化</a>。</p>
+<p>三个语境和数据结构视角是交叉的：同一个网格，算属性时在线性代数语境，看边和连通时在图论语境，算曲率时在离散微分几何语境。数据结构本身的分类见 <a href="structures.html">几何体的三类数据结构</a>。</p>
+<blockquote>
+<p>原笔记：语境分析</p>
+</blockquote>
+</main>
+<nav class="pn"><a href="structures.html"><span>上一篇</span>几何体的三类数据结构</a><a class="n" href="energy.html"><span>下一篇</span>几何节点背后的能量最小化</a></nav>
+</body>
+</html>

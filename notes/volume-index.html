@@ -131,7 +131,9 @@ f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
 .af{margin:2.2em 0;padding:34px 20px 18px}
 .af svg{width:100%;height:auto;display:block}
 .af .a-gr{stroke:var(--line);stroke-width:1;fill:none}
-.af .a-st{fill:none;stroke:var(--faint);stroke-width:1;opacity:.6}
+.af .a-st{fill:none;stroke:var(--acc);stroke-width:1;opacity:.45;stroke-dasharray:6 5;animation:a-flow 1.2s linear infinite}
+@keyframes a-flow{to{stroke-dashoffset:-11}}
+@media (prefers-reduced-motion:reduce){.af .a-st{animation:none}}
 .af .a-cell{fill:var(--hov)}
 .af .a-ar{stroke:var(--faint);stroke-width:1;opacity:.8}.af .a-ah{fill:var(--faint);opacity:.8}
 .af .a-nd{fill:var(--mute);cursor:pointer}.af .a-nd.g{fill:var(--acc);filter:drop-shadow(0 0 6px var(--glow))}
@@ -153,7 +155,7 @@ f@lap = (xp + xm + yp + ym + zp + zm - 6.0 * c) / (dx * dx);</code></pre>
 <svg viewBox="0 0 540 386" id="asvg" role="img" aria-label="规则网格上的速度场：从格点 x_G 沿速度往回追到 x_P，再用 x_P 所在格子四个角的旧值插值"><path class="a-gr" d="M60 46 V346"/><path class="a-gr" d="M120 46 V346"/><path class="a-gr" d="M180 46 V346"/><path class="a-gr" d="M240 46 V346"/><path class="a-gr" d="M300 46 V346"/><path class="a-gr" d="M360 46 V346"/><path class="a-gr" d="M420 46 V346"/><path class="a-gr" d="M480 46 V346"/><path class="a-gr" d="M60 46 H480"/><path class="a-gr" d="M60 106 H480"/><path class="a-gr" d="M60 166 H480"/><path class="a-gr" d="M60 226 H480"/><path class="a-gr" d="M60 286 H480"/><path class="a-gr" d="M60 346 H480"/><rect id="acell" class="a-cell" width="60" height="60"/><g id="ast"></g><g id="aarr"></g><g id="anodes"></g><g id="aw"></g><path id="apath" class="a-path"/><g id="atk"></g><circle class="a-nb" r="4"><animateMotion id="amov" dur="2.4s" repeatCount="indefinite" path="M0 0"/></circle><g id="atags"></g></svg>
 <div class="ctl"><label for="adt">dt</label><input type="range" id="adt" min="0.6" max="3" step="0.1" value="2"><span id="adtv"></span></div>
 <p class="ro" id="aro"></p>
-<figcaption>小箭头是格点上存的速度，细弧线是顺着它画出的流线。紫色曲线是流体在一个时间步里真正走过的路，小点是中间每一小步的位置，终点是格点 x_G，起点 x_P 是往回追出来的位置。x_P 不在格点上，所以 x_G 的新值取自 x_P 所在格子（浅色）四个角的旧值，按距离加权，数字是各角的权重，加起来是 1。点别的格点换一个 x_G，拖 dt 看追得越远路径弯得越厉害。</figcaption>
+<figcaption>小箭头是格点上存的速度，紫色虚线是顺着它画出的流线，虚线往流动方向移动。紫色曲线是流体在一个时间步里真正走过的路，小点是中间每一小步的位置，终点是格点 x_G，起点 x_P 是往回追出来的位置。x_P 不在格点上，所以 x_G 的新值取自 x_P 所在格子（浅色）四个角的旧值，按距离加权，数字是各角的权重，加起来是 1。点别的格点换一个 x_G，拖 dt 看追得越远路径弯得越厉害。</figcaption>
 <script>
 {
 const S=60,GX=60,GY=46,NX=7,NY=5,svg=document.getElementById('asvg'),NS='http://www.w3.org/2000/svg';

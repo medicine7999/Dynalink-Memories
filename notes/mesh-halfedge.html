@@ -100,7 +100,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 .hf .ro{margin:12px 0 0;font:13px/1.7 MONO;color:var(--ink)}
 .hf .ro span{display:block;color:var(--mute);font-family:inherit}
 </style>
-<svg viewBox="0 0 440 320" id="hfsvg" role="img" aria-label="一小块网格：七个点、五个面，每条内部边画成一对方向相反的半边"></svg>
+<svg viewBox="0 0 440 320" id="hfsvg" role="img" aria-label="一小块网格：七个点、一个四边形和三个三角形，每条内部边画成一对方向相反的半边"></svg>
 <div class="ctl">
 <button type="button" class="main" data-op="rot">绕起点转：prev 再 twin</button>
 <button type="button" data-op="next">next</button>
@@ -109,11 +109,11 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <button type="button" data-op="rand">随机起点</button>
 </div>
 <p class="ro" id="hfro"></p>
-<figcaption>每个面把自己的边按同一个方向绕一圈，一条边就成了两条方向相反的半边，分属两侧的面。紫色是当前半边，实心点是它的起点。按“绕起点转”会一直绕着这个起点走，沿途经过的就是它的全部邻居。Houdini 只给属于面的半边编号，边界外侧没有半边，所以走到边界上 twin 会停在原地。</figcaption>
+<figcaption>每个面把自己的边按同一个方向绕一圈，一条边就成了两条方向相反的半边，分属两侧的面。紫色是当前半边，实心点是它的起点。按“绕起点转”会一直绕着这个起点走，依次指向 p5、p0、p1、p4。Houdini 只给属于面的半边编号，边界外侧没有半边，所以 p3 转到边界就停，twin 也会停在原地；p3 下方没有面，最后一个邻居 p6 只能从面里的半边 p6 → p3 找到。</figcaption>
 <script>
 {
 const P=[[150,40],[290,40],[80,160],[220,160],[360,160],[150,280],[290,280]];
-let F=[[0,2,5,3],[0,3,1],[1,3,4],[3,5,6],[3,6,4]];
+let F=[[0,2,5,3],[0,3,1],[1,3,4],[3,6,4]];
 const area=f=>{let a=0;for(let i=0;i<f.length;i++){const p=P[f[i]],q=P[f[(i+1)%f.length]];a+=p[0]*q[1]-q[0]*p[1]}return a};
 F=F.map(f=>area(f)<0?f.slice().reverse():f);
 const H=[];F.forEach((f,fi)=>{const b=H.length;f.forEach((v,i)=>H.push({a:v,b:f[(i+1)%f.length],f:fi,next:b+(i+1)%f.length,prev:b+(i+f.length-1)%f.length}))});
@@ -130,7 +130,7 @@ const G=H.map(h=>{const a=P[h.a],b=P[h.b],c=cen[h.f];let dx=b[0]-a[0],dy=b[1]-a[
  el('path',{class:'ah',d:`M${x2.toFixed(1)} ${y2.toFixed(1)} L${(x2-dx*8+nx*3.5).toFixed(1)} ${(y2-dy*8+ny*3.5).toFixed(1)} L${(x2-dx*8-nx*3.5).toFixed(1)} ${(y2-dy*8-ny*3.5).toFixed(1)} Z`},g);return g});
 const FL=cen.map((c,i)=>{const t=el('text',{class:'fl',x:c[0],y:c[1]+4,'text-anchor':'middle'});t.textContent='f'+i;return t});
 const PT=P.map((p,i)=>{const r=el('circle',{class:'pt',cx:p[0],cy:p[1],r:4.5});const t=el('text',{class:'pl',x:p[0]+(p[0]<220?-10:10),y:p[1]-10,'text-anchor':p[0]<220?'end':'start'});if(p[0]===220)t.setAttribute('x',p[0]+10),t.setAttribute('text-anchor','start');t.textContent='p'+i;return r});
-let cur=M[key(3,4)]!==undefined?M[key(3,4)]:0,msg='起点';
+let cur=M[key(3,5)]!==undefined?M[key(3,5)]:0,msg='起点';
 function draw(){G.forEach((g,i)=>g.classList.toggle('on',i===cur));const h=H[cur];
  FC.forEach((f,i)=>f.classList.toggle('on',i===h.f));FL.forEach((t,i)=>t.classList.toggle('on',i===h.f));PT.forEach((r,i)=>r.classList.toggle('src',i===h.a));
  RO.innerHTML=`半边 ${cur}：p${h.a} → p${h.b}，属于面 f${h.f}<span>${msg}</span>`}

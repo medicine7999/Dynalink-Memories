@@ -4,132 +4,188 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>几何笔记库</title>
-<meta name="claude:search" content="几何笔记库的总览页：按数据结构和运算两个视角整理的 Houdini 几何学习笔记。首页是一张运算乘数据结构的对照表，每一格链到对应的笔记，下面按总纲、结构、运算、VEX 分组列出全部笔记并可筛选。黑白灰配黄色强调，像一份目录或索引页。">
+<meta name="claude:search" content="几何笔记库的首页，做成技术制图的样子：细灰网格纸、刻度尺、带四角标记的标注框和引线。顶部是标题栏和一张图，用网格、体积、点云三个面板说明邻居从哪里来；中间是运算乘数据结构的对照表，格子有 A1 这样的坐标，空格子打斜线；下面是全部 36 篇笔记的图纸目录，可按分组和关键词筛选。">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root{color-scheme:light dark;
+--paper:light-dark(#f6f6f3,#121211);--sheet:light-dark(#ffffff,#1b1b1a);--ink:light-dark(#141414,#e9e9e5);
+--mute:light-dark(#62625d,#a3a39c);--faint:light-dark(#9a9a94,#6d6d67);--line:light-dark(#cfcfc9,#383834);
+--g1:light-dark(rgba(0,0,0,.045),rgba(255,255,255,.04));--g2:light-dark(rgba(0,0,0,.085),rgba(255,255,255,.075));
+--plane:light-dark(#efefeb,#242422);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+body{margin:0;color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;background-color:var(--paper);
+background-image:linear-gradient(var(--g2) 1px,transparent 1px),linear-gradient(90deg,var(--g2) 1px,transparent 1px),linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);
+background-size:120px 120px,120px 120px,24px 24px,24px 24px}
 a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
-a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
-pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.88em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.5;border-left:2px solid var(--ink)}
 pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+mark{background:var(--acc);color:var(--accink);padding:0 .15em}
+.mono,.lbl{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.02em}
+.lbl{font-size:12px;color:var(--mute);text-transform:uppercase}
+/* 标注框：四角折线 */
+.box{position:relative;padding:18px 20px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(var(--ink),var(--ink)) top left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top left/1.5px 14px,
+linear-gradient(var(--ink),var(--ink)) top right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top right/1.5px 14px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--ink),var(--ink)) bottom left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom left/1.5px 14px,
+linear-gradient(var(--ink),var(--ink)) bottom right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom right/1.5px 14px;background-repeat:no-repeat}
+.box>.tag{position:absolute;top:-9px;left:22px;background:var(--sheet);padding:0 6px;font:12px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+/* 刻度尺 */
+.ruler{height:12px;border-bottom:1px solid var(--ink);
+background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 8px) bottom/100% 4px no-repeat,
+repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 40px) bottom/100% 9px no-repeat}
 
 body{font-size:16px;line-height:1.6}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1240px;margin:0 auto}
-header.band{padding-bottom:16px}
-.kick{font-size:15px;color:var(--mute);margin:0 0 6px}
-h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:700}
-.lead{font-size:clamp(18px,2.2vw,22px);line-height:1.45;max-width:46em;margin:0}
-.lead mark{background:var(--acc);color:var(--accink);padding:0 .15em}
-figure{margin:22px 0 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.bar{border-bottom:1px solid var(--ink);background:var(--paper)}
+.bar .wrap{display:flex;gap:6px 24px;flex-wrap:wrap;align-items:center;padding-top:10px;padding-bottom:10px;font-size:14px}
+.bar b{font-weight:700}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{background:var(--acc);color:var(--accink)}
+.bar .sp{flex:1}
+header{padding:40px 0 10px}
+.tb{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--ink);background:var(--sheet)}
+@media (min-width:860px){.tb{grid-template-columns:minmax(0,1fr) 340px}}
+.tb .main{padding:24px 26px 26px}
+h1{font-size:clamp(34px,5.4vw,60px);line-height:1.04;margin:6px 0 14px;font-weight:800;letter-spacing:-.01em}
+.lead{font-size:clamp(17px,2vw,20px);line-height:1.55;margin:0;max-width:40em}
+.spec{border-top:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr}
+@media (min-width:860px){.spec{border-top:0;border-left:1px solid var(--ink)}}
+.spec div{padding:12px 16px;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+.spec div:nth-child(2n){border-right:0}
+.spec b{display:block;font:700 30px/1.1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.spec span{font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+figure{margin:28px 0 0;padding:22px 22px 12px;border:1px solid var(--ink);background:var(--sheet);position:relative}
+figure .tag{position:absolute;top:-10px;left:18px;background:var(--paper);padding:0 6px;font:12px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
 svg{width:100%;height:auto;display:block}
-svg .pan rect{fill:var(--plane)}
-svg .ln path{fill:none;stroke:var(--mute);stroke-width:2}
-svg .hl path{fill:none;stroke:var(--ink);stroke-width:4}
-svg .pt circle,svg .pt2{fill:var(--mute)}
-svg .me{fill:var(--acc);stroke:var(--ink);stroke-width:2.5}
-svg .cell{fill:none;stroke:var(--line);stroke-width:1.5}
+svg .pan{fill:none;stroke:var(--line)}
+svg .cm{stroke:var(--ink);stroke-width:1.5;fill:none}
+svg .fn{font:600 13px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--ink)}
+svg .ln{fill:none;stroke:var(--faint);stroke-width:1.5}
+svg .hl{fill:none;stroke:var(--ink);stroke-width:2.5}
+svg .pt{fill:var(--sheet);stroke:var(--ink);stroke-width:1.5}
+svg .me{fill:var(--acc);stroke:var(--ink);stroke-width:2}
+svg .cell{fill:none;stroke:var(--line);stroke-width:1}
 svg .nb{fill:var(--ink)}
-svg .ring{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:6 5}
-svg .hp{fill:var(--ink)}
-svg text{fill:var(--ink);font:600 20px -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif}
-svg text.s{font-weight:400;font-size:16px;fill:var(--mute)}
-.stats{display:flex;flex-wrap:wrap;gap:8px 36px;margin:22px 0 0;font-size:15px;color:var(--mute)}
-.stats b{display:block;font-size:34px;line-height:1.1;color:var(--ink)}
-.mx{background:var(--ink);color:var(--bg)}
-.mx h2{color:var(--bg)}
-.mx .desc{color:light-dark(#c9c9c4,#55554f)}
-.tw{overflow-x:auto;margin-top:18px}
-table{border-collapse:collapse;width:100%;min-width:760px;font-size:15px;line-height:1.45}
-thead th{font-size:17px;text-align:start;padding:10px 12px;border-bottom:3px solid var(--acc)}
-tbody th{text-align:start;padding:12px;width:17%;vertical-align:top}
-tbody th b{display:block;font-size:16px}
-tbody th span{font-weight:400;font-size:13px;opacity:.7}
-td{padding:12px;vertical-align:top;border-top:1px solid light-dark(#3a3a37,#cfcfca);width:20.75%}
-tbody th{border-top:1px solid light-dark(#3a3a37,#cfcfca)}
-td div+div{margin-top:6px}
-.mx a{color:var(--bg);text-decoration-color:var(--acc);text-decoration-thickness:2px}
-.mx a:hover{background:var(--acc);color:var(--accink)}
-td i{font-style:normal;font-size:12px;margin-inline-start:6px;padding:0 5px;border:1px solid currentColor;border-radius:3px;opacity:.75}
-td.gap{opacity:.55;font-size:14px}
-.note{font-size:14px;margin-top:12px;opacity:.75}
-h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 6px}
-.desc{color:var(--mute);margin:0 0 18px;max-width:46em}
-.judg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px 40px;max-width:1240px;margin:0 auto}
-.judg h3{font-size:20px;margin:0 0 6px}
+svg .ix{font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+svg .dim{stroke:var(--ink);stroke-width:1;fill:none}
+svg .ld{stroke:var(--ink);stroke-width:1;fill:none;stroke-dasharray:0}
+svg .an{font:13px -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;fill:var(--ink)}
+svg .ring{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:5 4}
+svg .hp{stroke:var(--ink);stroke-width:2}
+svg .pt2{stroke:var(--faint);stroke-width:1.5}
+svg .eq{font:13px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+@media (max-width:700px){figure{overflow-x:auto}figure svg{min-width:640px}figure .tag{position:static;display:block;background:none;padding:0 0 6px}}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+section{padding:44px 0 8px}
+.sh{display:flex;align-items:baseline;gap:14px;margin:0 0 6px;border-bottom:1px solid var(--ink);padding-bottom:8px}
+.sh .no{font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.2;margin:0}
+.desc{color:var(--mute);margin:8px 0 18px;max-width:52em}
+.tw{overflow-x:auto;border:1px solid var(--ink);background:var(--sheet)}
+table.mx{border-collapse:collapse;width:100%;min-width:860px;font-size:14.5px;line-height:1.4}
+.mx th,.mx td{border:1px solid var(--line);vertical-align:top;text-align:start;padding:10px 12px;position:relative}
+.mx thead th{font-size:16px;font-weight:700;border-bottom:1.5px solid var(--ink);background:var(--plane);width:21%}
+.mx thead th.corner{width:16%}
+.mx tbody th{background:var(--plane);border-right:1.5px solid var(--ink)}
+.mx tbody th b{display:block;font-size:15.5px}
+.mx .sub{display:block;font-weight:400;font-size:12.5px;color:var(--mute);margin-top:2px}
+.cc{display:inline-block;font:11px/16px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);border:1px solid var(--line);padding:0 4px;margin:0 6px 6px 0}
+td .cc{position:absolute;top:6px;right:6px;margin:0;border-color:transparent}
+.mx td a{display:block;padding:3px 0;color:var(--ink);text-decoration:none;padding-right:26px}
+.mx td a em{font:normal 11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);margin-right:6px}
+.mx td a:hover{background:var(--acc);color:var(--accink)}
+.mx td a:hover em{color:var(--accink)}
+.mx td i{font-style:normal;font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;margin-inline-start:6px;padding:0 4px;border:1px solid currentColor;color:var(--mute)}
+.mx td.gap{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--line) 7px 8px)}
+.mx td.gap .g{display:inline;background:var(--sheet);color:var(--mute);font-size:13px;padding:1px 4px}
+.mx .x{background-color:light-dark(rgba(255,230,0,.16),rgba(255,230,0,.08))}
+.mx .xx{outline:2px solid var(--ink);outline-offset:-2px}
+.mx td:target{outline:3px solid var(--acc);outline-offset:-3px}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.judg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:28px 32px}
+.judg .box{background:var(--sheet)}
+.judg .box>.tag{background:var(--paper)}
+.judg h3{font-size:19px;margin:2px 0 8px}
 .judg p{margin:0}
-.filter{display:flex;gap:10px;align-items:center;margin:0 0 6px}
-.filter input{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;width:min(100%,420px);border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink)}
-.filter input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
-section.band:nth-of-type(odd):not(.mx){background:var(--plane)}
-section.band > *{max-width:1240px;margin-left:auto;margin-right:auto}
-ul.notes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:2px 28px}
-ul.notes li{padding:10px 0;border-top:1px solid var(--line)}
-ul.notes a{font-weight:600;font-size:17px}
-ul.notes span{display:block;color:var(--mute);font-size:14px;line-height:1.5}
-.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px 28px}
-.subs ul.notes{grid-template-columns:1fr}
-.sub h3{font-size:18px;margin:8px 0 4px}
-.hide{display:none}
-footer{padding:28px max(5vw,16px) 40px;color:var(--mute);font-size:14px}
-footer p{max-width:1240px;margin:0 auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 14px}
+.ctl input{font:inherit;font-size:16px;padding:10px 12px;min-height:44px;width:min(100%,400px);border:1px solid var(--ink);background:var(--sheet);color:var(--ink);border-radius:0}
+.ctl button{font:13px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);cursor:pointer;border-radius:0}
+.ctl button[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.reg{border:1px solid var(--ink);background:var(--sheet)}
+.reg h3{margin:0;font:600 13px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;padding:10px 14px;background:var(--plane);border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:12px}
+.reg h3 span{color:var(--mute);font-weight:400}
+.reg .grp+.grp h3{border-top:1px solid var(--ink)}
+.reg ol{list-style:none;margin:0;padding:0}
+.reg li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;padding:10px 14px;border-top:1px solid var(--line)}
+.reg li:first-child{border-top:0}
+.reg li>b{font:12px/24px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+.reg li a{font-weight:600;font-size:16.5px}
+.reg li span{display:block;color:var(--mute);font-size:14px;line-height:1.5}
+@media (min-width:860px){.reg li{grid-template-columns:44px minmax(0,320px) minmax(0,1fr)}.reg li span{display:block;padding-top:2px}}
+.hide{display:none!important}
+.empty{padding:14px;color:var(--mute)}
+footer{padding:40px 0 48px;color:var(--mute);font-size:14px}
+footer .wrap{border-top:1px solid var(--ink);padding-top:14px}
 
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-<p class="kick">几何笔记库 · 36 篇</p>
+<nav class="bar"><div class="wrap"><b>几何笔记库</b><a href="#对照表">对照表</a><a href="#两个判断">两个判断</a><a href="#目录">目录</a><span class="sp"></span><span class="lbl">36 篇 · 3 类结构 · 7 种运算</span></div></nav>
+<header><div class="wrap">
+<div class="tb">
+<div class="main"><div class="lbl">Houdini 几何 · 学习笔记</div>
 <h1>三类结构，七种运算</h1>
-<p class="lead">几何体只有点云、网格、体积三种存法，曲线存储上是网格、运算上自成一体。同一种运算换一种结构，<mark>变的只是邻居从哪里来</mark>。</p>
-<figure><svg viewBox="0 0 960 230" role="img" aria-label="三类结构的邻居来源示意">
-<g class="pan"><rect x="0" y="0" width="300" height="230" rx="6"/></g>
-<g class="pan"><rect x="330" y="0" width="300" height="230" rx="6"/></g>
-<g class="pan"><rect x="660" y="0" width="300" height="230" rx="6"/></g>
-<g class="ln">
-<path d="M70 120 L150 60 L230 110 L190 185 L100 190 Z M150 60 L150 130 M70 120 L150 130 L230 110 M150 130 L190 185 M150 130 L100 190"/>
-</g>
-<g class="hl"><path d="M150 130 L150 60 M150 130 L70 120 M150 130 L230 110 M150 130 L190 185 M150 130 L100 190"/></g>
-<g class="pt"><circle cx="70" cy="120" r="6"/><circle cx="150" cy="60" r="6"/><circle cx="230" cy="110" r="6"/><circle cx="190" cy="185" r="6"/><circle cx="100" cy="190" r="6"/></g>
-<circle class="me" cx="150" cy="130" r="9"/>
-<g class="gr"><rect class="cell" x="410" y="62" width="32" height="32" rx="2"/><rect class="cell" x="410" y="98" width="32" height="32" rx="2"/><rect class="cell" x="410" y="134" width="32" height="32" rx="2"/><rect class="cell" x="410" y="170" width="32" height="32" rx="2"/><rect class="cell" x="446" y="62" width="32" height="32" rx="2"/><rect class="nb" x="446" y="98" width="32" height="32" rx="2"/><rect class="cell" x="446" y="134" width="32" height="32" rx="2"/><rect class="cell" x="446" y="170" width="32" height="32" rx="2"/><rect class="nb" x="482" y="62" width="32" height="32" rx="2"/><rect class="me" x="482" y="98" width="32" height="32" rx="2"/><rect class="nb" x="482" y="134" width="32" height="32" rx="2"/><rect class="cell" x="482" y="170" width="32" height="32" rx="2"/><rect class="cell" x="518" y="62" width="32" height="32" rx="2"/><rect class="nb" x="518" y="98" width="32" height="32" rx="2"/><rect class="cell" x="518" y="134" width="32" height="32" rx="2"/><rect class="cell" x="518" y="170" width="32" height="32" rx="2"/><rect class="cell" x="554" y="62" width="32" height="32" rx="2"/><rect class="cell" x="554" y="98" width="32" height="32" rx="2"/><rect class="cell" x="554" y="134" width="32" height="32" rx="2"/><rect class="cell" x="554" y="170" width="32" height="32" rx="2"/></g>
-<g class="pc"><circle class="ring" cx="810" cy="122" r="58"/><circle class="pt2" cx="769" cy="73" r="5"/><circle class="pt2" cx="849" cy="62" r="5"/><circle class="hp" cx="821" cy="103" r="5"/><circle class="pt2" cx="704" cy="123" r="5"/><circle class="pt2" cx="699" cy="113" r="5"/><circle class="pt2" cx="707" cy="65" r="5"/><circle class="hp" cx="794" cy="168" r="5"/><circle class="pt2" cx="720" cy="83" r="5"/><circle class="pt2" cx="844" cy="185" r="5"/><circle class="hp" cx="831" cy="108" r="5"/><circle class="pt2" cx="929" cy="59" r="5"/><circle class="pt2" cx="900" cy="93" r="5"/><circle class="pt2" cx="725" cy="68" r="5"/><circle class="pt2" cx="766" cy="166" r="5"/><circle class="pt2" cx="734" cy="133" r="5"/><circle class="hp" cx="847" cy="104" r="5"/><circle class="pt2" cx="824" cy="61" r="5"/><circle class="pt2" cx="705" cy="81" r="5"/><circle class="hp" cx="857" cy="112" r="5"/><circle class="hp" cx="767" cy="134" r="5"/><circle class="hp" cx="801" cy="94" r="5"/><circle class="pt2" cx="885" cy="150" r="5"/><circle class="pt2" cx="750" cy="132" r="5"/><circle class="hp" cx="819" cy="175" r="5"/><circle class="pt2" cx="869" cy="92" r="5"/><circle class="pt2" cx="930" cy="69" r="5"/><circle class="hp" cx="792" cy="158" r="5"/><circle class="pt2" cx="727" cy="120" r="5"/><circle class="pt2" cx="700" cy="146" r="5"/><circle class="pt2" cx="877" cy="132" r="5"/><circle class="pt2" cx="904" cy="96" r="5"/><circle class="hp" cx="860" cy="135" r="5"/><circle class="hp" cx="832" cy="116" r="5"/><circle class="pt2" cx="896" cy="184" r="5"/><circle class="me" cx="810" cy="122" r="9"/></g>
-<text x="24" y="34">网格</text><text x="354" y="34">体积</text><text x="684" y="34">点云</text>
-<text class="s" x="24" y="214">边是存下来的</text><text class="s" x="354" y="214">邻居由索引算出 i±1</text><text class="s" x="684" y="214">邻居要临时查询</text>
-</svg></figure>
+<p class="lead">几何体只有点云、网格、体积三种存法，曲线存储上是网格、运算上自成一体。同一种运算换一种结构，<mark>变的只是邻居从哪里来</mark>。</p></div>
+<div class="spec">
+<div><b>36</b><span>篇笔记</span></div><div><b>3</b><span>类结构</span></div>
+<div><b>22</b><span>格有内容</span></div><div><b>6</b><span>格还空着</span></div>
+<div><b>4</b><span>格是补写的</span></div><div><b>63</b><span>页原笔记并入</span></div>
+</div>
+</div>
+<figure><span class="tag">图 1</span><svg viewBox="0 0 960 300" role="img" aria-label="图 1：网格、体积、点云三类结构的邻居来源"><rect class="pan" x="0" y="28" width="300" height="230"/><path class="cm" d="M0 28 h12 M0 28 v12"/><path class="cm" d="M300 28 h-12 M300 28 v12"/><path class="cm" d="M0 258 h12 M0 258 v-12"/><path class="cm" d="M300 258 h-12 M300 258 v-12"/><text class="fn" x="0" y="18">A  网格</text><rect class="pan" x="330" y="28" width="300" height="230"/><path class="cm" d="M330 28 h12 M330 28 v12"/><path class="cm" d="M630 28 h-12 M630 28 v12"/><path class="cm" d="M330 258 h12 M330 258 v-12"/><path class="cm" d="M630 258 h-12 M630 258 v-12"/><text class="fn" x="330" y="18">B  体积</text><rect class="pan" x="660" y="28" width="300" height="230"/><path class="cm" d="M660 28 h12 M660 28 v12"/><path class="cm" d="M960 28 h-12 M960 28 v12"/><path class="cm" d="M660 258 h12 M660 258 v-12"/><path class="cm" d="M960 258 h-12 M960 258 v-12"/><text class="fn" x="660" y="18">C  点云</text><path class="ln" d="M70 140 L150 80 L230 130 L190 205 L100 210 Z"/><path class="hl" d="M150 150 L70 140 M150 150 L150 80 M150 150 L230 130 M150 150 L190 205 M150 150 L100 210"/><rect class="pt" x="65" y="135" width="9" height="9"/><rect class="pt" x="145" y="75" width="9" height="9"/><rect class="pt" x="225" y="125" width="9" height="9"/><rect class="pt" x="185" y="200" width="9" height="9"/><rect class="pt" x="95" y="205" width="9" height="9"/><rect class="me" x="143" y="143" width="14" height="14"/><path class="ld" d="M190 112 L236 72 H286"/><text class="an" x="240" y="66">存下的边</text><path class="ld" d="M143 157 L60 236 H16"/><text class="an" x="16" y="230">当前点</text><rect class="cell" x="403" y="69" width="34" height="34"/><rect class="cell" x="403" y="109" width="34" height="34"/><rect class="cell" x="403" y="149" width="34" height="34"/><rect class="cell" x="403" y="189" width="34" height="34"/><rect class="cell" x="443" y="69" width="34" height="34"/><rect class="nb" x="443" y="109" width="34" height="34"/><rect class="cell" x="443" y="149" width="34" height="34"/><rect class="cell" x="443" y="189" width="34" height="34"/><rect class="nb" x="483" y="69" width="34" height="34"/><rect class="me" x="483" y="109" width="34" height="34"/><rect class="nb" x="483" y="149" width="34" height="34"/><rect class="cell" x="483" y="189" width="34" height="34"/><rect class="cell" x="523" y="69" width="34" height="34"/><rect class="nb" x="523" y="109" width="34" height="34"/><rect class="cell" x="523" y="149" width="34" height="34"/><rect class="cell" x="523" y="189" width="34" height="34"/><rect class="cell" x="563" y="69" width="34" height="34"/><rect class="cell" x="563" y="109" width="34" height="34"/><rect class="cell" x="563" y="149" width="34" height="34"/><rect class="cell" x="563" y="189" width="34" height="34"/><text class="ix" x="495" y="132">i</text><text class="ix" x="448" y="132">i−1</text><text class="ix" x="528" y="132">i+1</text><path class="dim" d="M400 234 V246 M440 234 V246 M400 240 H440"/><text class="an" x="448" y="245">h</text><path class="ld" d="M550 116 L578 50 H627"/><text class="an" x="536" y="44">邻居由索引算出</text><path class="ring" d="M867.0 173.7 L830.7 210.0 L779.3 210.0 L743.0 173.7 L743.0 122.3 L779.3 86.0 L830.7 86.0 L867.0 122.3 Z"/><path class="pt2" d="M763 77 h8 M767 73 v8"/><path class="pt2" d="M849 62 h8 M853 58 v8"/><path class="hp" d="M819 118 h8 M823 114 v8"/><path class="pt2" d="M693 145 h8 M697 141 v8"/><path class="pt2" d="M688 131 h8 M692 127 v8"/><path class="pt2" d="M696 65 h8 M700 61 v8"/><path class="hp" d="M790 207 h8 M794 203 v8"/><path class="pt2" d="M711 91 h8 M715 87 v8"/><path class="pt2" d="M843 230 h8 M847 226 v8"/><path class="hp" d="M830 124 h8 M834 120 v8"/><path class="pt2" d="M935 57 h8 M939 53 v8"/><path class="pt2" d="M904 104 h8 M908 100 v8"/><path class="pt2" d="M716 71 h8 M720 67 v8"/><path class="pt2" d="M759 205 h8 M763 201 v8"/><path class="pt2" d="M726 160 h8 M730 156 v8"/><path class="hp" d="M846 120 h8 M850 116 v8"/><path class="pt2" d="M822 60 h8 M826 56 v8"/><path class="pt2" d="M694 88 h8 M698 84 v8"/><path class="hp" d="M857 130 h8 M861 126 v8"/><path class="hp" d="M761 160 h8 M765 156 v8"/><path class="hp" d="M797 106 h8 M801 102 v8"/><path class="pt2" d="M887 182 h8 M891 178 v8"/><path class="hp" d="M742 158 h8 M746 154 v8"/><path class="pt2" d="M816 216 h8 M820 212 v8"/><path class="pt2" d="M870 103 h8 M874 99 v8"/><path class="pt2" d="M936 71 h8 M940 67 v8"/><path class="hp" d="M788 193 h8 M792 189 v8"/><path class="pt2" d="M718 142 h8 M722 138 v8"/><path class="pt2" d="M688 176 h8 M692 172 v8"/><path class="pt2" d="M879 158 h8 M883 154 v8"/><path class="pt2" d="M908 108 h8 M912 104 v8"/><path class="hp" d="M861 162 h8 M865 158 v8"/><path class="hp" d="M831 136 h8 M835 132 v8"/><path class="pt2" d="M899 229 h8 M903 225 v8"/><path class="hp" d="M803 176 h8 M807 172 v8"/><path class="pt2" d="M694 183 h8 M698 179 v8"/><path class="pt2" d="M848 239 h8 M852 235 v8"/><path class="pt2" d="M894 103 h8 M898 99 v8"/><path class="hp" d="M779 176 h8 M783 172 v8"/><path class="pt2" d="M684 137 h8 M688 133 v8"/><rect class="me" x="798" y="141" width="14" height="14"/><path class="dim" d="M805 148 H867 M867 142 V154"/><text class="an" x="833" y="140">r</text><path class="ld" d="M855 198 L875 248 H950"/><text class="an" x="880" y="242">临时查询</text><text class="eq" x="480" y="290" text-anchor="middle">Lap(f) = Σ wᵢ (fᵢ − f)　三格里公式相同，只是 i 从哪里来不同</text></svg><figcaption>A 的边存在数据里，B 的邻居靠 i±1 算出，C 的邻居要在半径 r 内临时查。三种边：显式、索引隐含、查询算出。</figcaption></figure>
 </div></header>
 
-<section class="band mx" id="对照表">
-<h2>运算 × 数据结构</h2>
-<p class="desc">从这张表进。每一格链到那种运算在那类结构上的写法；标"补"的格子是原笔记没有、这次补写的，灰字是还空着的格子。</p>
-<div class="tw"><table>
-<thead><tr><th>运算</th><th>点云</th><th>网格</th><th>曲线</th><th>体积</th></tr></thead>
-<tbody><tr><th scope="row"><b>邻域查询</b><span>谁是我的邻居</span></th><td><div><a href="notes/pc-query.html">点云半径查询</a></div><div><a href="notes/spatial-hash.html">空间哈希</a></div></td><td><div><a href="notes/mesh-halfedge.html">半边与邻接</a></div><div><a href="notes/accel-ray.html">加速结构与射线求交</a></div></td><td><div><a href="notes/curve.html#曲线上的邻居前后-vertex">前后 vertex</a></div></td><td><div><a href="notes/volume-index.html">索引坐标与 VEX</a></div><div><a href="notes/vdb-tree.html">VDB 树结构</a></div><div><a href="notes/spgrid.html">稀疏网格对比</a></div></td></tr><tr><th scope="row"><b>扩散与拉普拉斯</b><span>邻居的加权平均减去自己</span></th><td><div><a href="notes/diffusion.html#点云">点云上的拉普拉斯</a><i>补</i></div></td><td><div><a href="notes/diffusion.html#网格">曲面上的拉普拉斯</a></div><div><a href="notes/energy.html">Smooth 与 Relax</a></div></td><td><div><a href="notes/diffusion.html#曲线">曲线平滑</a><i>补</i></div></td><td><div><a href="notes/diffusion.html#体积">卷积与核函数</a></div><div><a href="notes/vdb-nodes.html">VDB 节点一览</a></div></td></tr><tr><th scope="row"><b>梯度与法线</b><span>往哪个方向变得最快</span></th><td class="gap">原笔记缺：点云法线估计</td><td><div><a href="notes/gradient-normal.html#网格">面法线、点法线、绕向</a></div></td><td><div><a href="notes/curve.html#切线与标架polyframe">切线与标架</a></div></td><td><div><a href="notes/gradient-normal.html#体积">SDF 梯度</a></div><div><a href="notes/exterior.html">外微分与旋度</a></div></td></tr><tr><th scope="row"><b>距离与内外</b><span>离表面多远、在里还是在外</span></th><td><div><a href="notes/particles-to-volume.html">粒子转距离场</a></div></td><td><div><a href="notes/gradient-normal.html#网格">winding number</a></div><div><a href="notes/diffusion.html#测地线与热方法">热方法测地线</a><i>补</i></div></td><td class="gap">原笔记缺：点到曲线的距离</td><td><div><a href="notes/sdf-boolean.html">SDF 与布尔</a></div></td></tr><tr><th scope="row"><b>连通与路径</b><span>哪些连在一起、怎么走过去</span></th><td class="gap">原笔记缺</td><td><div><a href="notes/connectivity.html">连通分量与分岛</a></div><div><a href="notes/graph.html">最短路径</a></div></td><td class="gap">原笔记缺</td><td><div><a href="notes/connectivity.html#体积上的连通">体积上的连通</a><i>补</i></div></td></tr><tr><th scope="row"><b>结构之间的转换</b><span>从一种存法换到另一种</span></th><td><div><a href="notes/particles-to-volume.html">点云 → 体积</a></div></td><td><div><a href="notes/uv.html">网格 → 平面 UV</a></div><div><a href="notes/remesh.html">重新划分网格</a></div><div><a href="notes/sdf-boolean.html#网格转-sdf-的三步">网格 → SDF</a></div></td><td><div><a href="notes/curve.html#从曲线到曲面curve-曲面建模polybridge">曲线 → 曲面</a></div><div><a href="notes/nurbs-brep.html">NURBS 与 B-Rep</a></div></td><td class="gap">原笔记缺：体积 → 网格</td></tr><tr><th scope="row"><b>形变与插值权重</b><span>点跟着什么动、按什么比例</span></th><td class="gap">原笔记缺</td><td><div><a href="notes/deform.html">形变与捕获</a></div><div><a href="notes/energy.html">能量最小化</a></div></td><td><div><a href="notes/curve.html#rampu-当查表输入">Ramp</a></div><div><a href="notes/channel.html">时间曲线 channel</a></div></td><td><div><a href="notes/deform.html">晶格形变</a></div></td></tr></tbody>
-</table></div>
-<p class="note">变换单元（packed、instance）和属性层不在表里：前者是"引用 + 变换矩阵"，说的是放在哪里、放几份；后者是三类共用的。它们在下面"按结构读"里。</p>
-</section>
+<main>
+<section id="对照表"><div class="wrap">
+<div class="sh"><span class="no">01</span><h2>运算 × 数据结构</h2></div>
+<p class="desc">从这张表进。行是运算，列是结构，格子编号像图纸坐标（B2 是扩散与拉普拉斯在网格上）。链接前的数字是笔记编号；标"补"的是原笔记没有、这次补写的；打斜线的格子还空着。</p>
+<div class="tw"><table class="mx"><thead><tr><th class="corner"><span class="lbl">运算 ↓ / 结构 →</span></th><th scope="col" data-c="0"><span class="cc">A</span>点云</th><th scope="col" data-c="1"><span class="cc">B</span>网格</th><th scope="col" data-c="2"><span class="cc">C</span>曲线</th><th scope="col" data-c="3"><span class="cc">D</span>体积</th></tr></thead><tbody><tr><th scope="row" data-r="0"><span class="cc">1</span><b>邻域查询</b><span class="sub">谁是我的邻居</span></th><td id="c-A1" data-c="0" data-r="0"><span class="cc">A1</span><a href="notes/pc-query.html"><em>20</em>点云半径查询</a><a href="notes/spatial-hash.html"><em>21</em>空间哈希</a></td><td id="c-B1" data-c="1" data-r="0"><span class="cc">B1</span><a href="notes/mesh-halfedge.html"><em>07</em>半边与邻接</a><a href="notes/accel-ray.html"><em>22</em>加速结构与射线求交</a></td><td id="c-C1" data-c="2" data-r="0"><span class="cc">C1</span><a href="notes/curve.html#曲线上的邻居前后-vertex"><em>17</em>前后 vertex</a></td><td id="c-D1" data-c="3" data-r="0"><span class="cc">D1</span><a href="notes/volume-index.html"><em>12</em>索引坐标与 VEX</a><a href="notes/vdb-tree.html"><em>09</em>VDB 树结构</a><a href="notes/spgrid.html"><em>10</em>稀疏网格对比</a></td></tr><tr><th scope="row" data-r="1"><span class="cc">2</span><b>扩散与拉普拉斯</b><span class="sub">邻居的加权平均减去自己</span></th><td id="c-A2" data-c="0" data-r="1"><span class="cc">A2</span><a href="notes/diffusion.html#点云"><em>23</em>点云上的拉普拉斯<i>补</i></a></td><td id="c-B2" data-c="1" data-r="1"><span class="cc">B2</span><a href="notes/diffusion.html#网格"><em>23</em>曲面上的拉普拉斯</a><a href="notes/energy.html"><em>04</em>Smooth 与 Relax</a></td><td id="c-C2" data-c="2" data-r="1"><span class="cc">C2</span><a href="notes/diffusion.html#曲线"><em>23</em>曲线平滑<i>补</i></a></td><td id="c-D2" data-c="3" data-r="1"><span class="cc">D2</span><a href="notes/diffusion.html#体积"><em>23</em>卷积与核函数</a><a href="notes/vdb-nodes.html"><em>11</em>VDB 节点一览</a></td></tr><tr><th scope="row" data-r="2"><span class="cc">3</span><b>梯度与法线</b><span class="sub">往哪个方向变得最快</span></th><td id="c-A3" class="gap" data-c="0" data-r="2"><span class="cc">A3</span><span class="g">原笔记缺：点云法线估计</span></td><td id="c-B3" data-c="1" data-r="2"><span class="cc">B3</span><a href="notes/gradient-normal.html#网格"><em>24</em>面法线、点法线、绕向</a></td><td id="c-C3" data-c="2" data-r="2"><span class="cc">C3</span><a href="notes/curve.html#切线与标架polyframe"><em>17</em>切线与标架</a></td><td id="c-D3" data-c="3" data-r="2"><span class="cc">D3</span><a href="notes/gradient-normal.html#体积"><em>24</em>SDF 梯度</a><a href="notes/exterior.html"><em>25</em>外微分与旋度</a></td></tr><tr><th scope="row" data-r="3"><span class="cc">4</span><b>距离与内外</b><span class="sub">离表面多远、在里还是在外</span></th><td id="c-A4" data-c="0" data-r="3"><span class="cc">A4</span><a href="notes/particles-to-volume.html"><em>28</em>粒子转距离场</a></td><td id="c-B4" data-c="1" data-r="3"><span class="cc">B4</span><a href="notes/gradient-normal.html#网格"><em>24</em>winding number</a><a href="notes/diffusion.html#测地线与热方法"><em>23</em>热方法测地线<i>补</i></a></td><td id="c-C4" class="gap" data-c="2" data-r="3"><span class="cc">C4</span><span class="g">原笔记缺：点到曲线的距离</span></td><td id="c-D4" data-c="3" data-r="3"><span class="cc">D4</span><a href="notes/sdf-boolean.html"><em>26</em>SDF 与布尔</a></td></tr><tr><th scope="row" data-r="4"><span class="cc">5</span><b>连通与路径</b><span class="sub">哪些连在一起、怎么走过去</span></th><td id="c-A5" class="gap" data-c="0" data-r="4"><span class="cc">A5</span><span class="g">原笔记缺</span></td><td id="c-B5" data-c="1" data-r="4"><span class="cc">B5</span><a href="notes/connectivity.html"><em>27</em>连通分量与分岛</a><a href="notes/graph.html"><em>06</em>最短路径</a></td><td id="c-C5" class="gap" data-c="2" data-r="4"><span class="cc">C5</span><span class="g">原笔记缺</span></td><td id="c-D5" data-c="3" data-r="4"><span class="cc">D5</span><a href="notes/connectivity.html#体积上的连通"><em>27</em>体积上的连通<i>补</i></a></td></tr><tr><th scope="row" data-r="5"><span class="cc">6</span><b>结构之间的转换</b><span class="sub">从一种存法换到另一种</span></th><td id="c-A6" data-c="0" data-r="5"><span class="cc">A6</span><a href="notes/particles-to-volume.html"><em>28</em>点云 → 体积</a></td><td id="c-B6" data-c="1" data-r="5"><span class="cc">B6</span><a href="notes/uv.html"><em>29</em>网格 → 平面 UV</a><a href="notes/remesh.html"><em>30</em>重新划分网格</a><a href="notes/sdf-boolean.html#网格转-sdf-的三步"><em>26</em>网格 → SDF</a></td><td id="c-C6" data-c="2" data-r="5"><span class="cc">C6</span><a href="notes/curve.html#从曲线到曲面curve-曲面建模polybridge"><em>17</em>曲线 → 曲面</a><a href="notes/nurbs-brep.html"><em>18</em>NURBS 与 B-Rep</a></td><td id="c-D6" class="gap" data-c="3" data-r="5"><span class="cc">D6</span><span class="g">原笔记缺：体积 → 网格</span></td></tr><tr><th scope="row" data-r="6"><span class="cc">7</span><b>形变与插值权重</b><span class="sub">点跟着什么动、按什么比例</span></th><td id="c-A7" class="gap" data-c="0" data-r="6"><span class="cc">A7</span><span class="g">原笔记缺</span></td><td id="c-B7" data-c="1" data-r="6"><span class="cc">B7</span><a href="notes/deform.html"><em>31</em>形变与捕获</a><a href="notes/energy.html"><em>04</em>能量最小化</a></td><td id="c-C7" data-c="2" data-r="6"><span class="cc">C7</span><a href="notes/curve.html#rampu-当查表输入"><em>17</em>Ramp</a><a href="notes/channel.html"><em>19</em>时间曲线 channel</a></td><td id="c-D7" data-c="3" data-r="6"><span class="cc">D7</span><a href="notes/deform.html"><em>31</em>晶格形变</a></td></tr></tbody></table></div>
+<p class="note">变换单元（packed、instance）和属性层不在表里：前者是"引用 + 变换矩阵"，说的是放在哪里、放几份；后者三类共用。它们在下面的目录里。</p>
+</div></section>
 
-<section class="band" id="两个判断">
-<div class="judg">
-<div><h3>分三类，不是四类</h3><p>点云不存边，网格存下边和面，体积是规则格子上的值。变换单元包在这三类外面，不是第四种长相。属性层三类共用，也不算一类。理由写在<a href="notes/structures.html">《几何体的三类数据结构》</a>。</p></div>
-<div><h3>数组不算图，但走的是隐式的图</h3><p>图要存边，数组不存。用 i−1、i+1 访问邻居时，边由索引规则给出。于是有三种边：网格是显式的，体积和数组由索引隐含，点云靠查询临时算出。见<a href="notes/graph.html">《图与数组》</a>。</p></div>
+<section id="两个判断"><div class="wrap">
+<div class="sh"><span class="no">02</span><h2>两个判断</h2></div>
+<div class="judg" style="margin-top:22px">
+<div class="box"><span class="tag">注 1</span><h3>分三类，不是四类</h3><p>点云不存边，网格存下边和面，体积是规则格子上的值。变换单元包在这三类外面，不是第四种长相；属性层三类共用，也不算一类。理由在<a href="notes/structures.html">《几何体的三类数据结构》</a>。</p></div>
+<div class="box"><span class="tag">注 2</span><h3>数组不算图，但走的是隐式的图</h3><p>图要存边，数组不存。用 i−1、i+1 访问邻居时，边由索引规则给出。于是有三种边：网格是显式的，体积和数组由索引隐含，点云靠查询临时算出。见<a href="notes/graph.html">《图与数组》</a>。</p></div>
 </div>
-</section>
+</div></section>
 
-<section class="band" id="全部笔记">
-<h2>全部笔记</h2>
-<div class="filter"><input id="q" type="search" placeholder="筛选标题或内容，例如 SDF、拉普拉斯" aria-label="筛选笔记"></div>
-</section>
-<section class="band" id="总纲"><h2>总纲</h2><p class="desc">先读这几篇：为什么分三类，两个视角从哪里来。</p><ul class="notes"><li data-q="引言学习原理是为了重新获得对 houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。"><a href="notes/intro.html">引言</a><span>学习原理是为了重新获得对 Houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。</span></li><li data-q="几何体的三类数据结构几何体的&quot;长相&quot;只有三种存法：点云、网格、体积；它们最关键的区别是&quot;邻居从哪里来&quot;。"><a href="notes/structures.html">几何体的三类数据结构</a><span>几何体的&quot;长相&quot;只有三种存法：点云、网格、体积；它们最关键的区别是&quot;邻居从哪里来&quot;。</span></li><li data-q="语境分析houdini 的几何节点可以按&quot;语境&quot;分成三类：线性代数语境算的是属性数值，图论语境看的是连接关系，离散微分几何语境近似的是连续的几何…"><a href="notes/context.html">语境分析</a><span>Houdini 的几何节点可以按&quot;语境&quot;分成三类：线性代数语境算的是属性数值，图论语境看的是连接关系，离散微分几何语境近似的是连续的几何…</span></li><li data-q="几何节点背后的能量最小化很多几何节点（smooth、remesh、uv flatten、find shortest path、polyreduce）背后都是&quot;在…"><a href="notes/energy.html">几何节点背后的能量最小化</a><span>很多几何节点（Smooth、Remesh、UV Flatten、Find Shortest Path、PolyReduce）背后都是&quot;在…</span></li><li data-q="局部规则到全局秩序局部规则 → 全局秩序，这个结构到处都在。"><a href="notes/automaton.html">局部规则到全局秩序</a><span>局部规则 → 全局秩序，这个结构到处都在。</span></li><li data-q="图与数组图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。"><a href="notes/graph.html">图与数组</a><span>图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。</span></li></ul></section><section class="band" id="按结构读"><h2>按结构读</h2><p class="desc">每一类自己的存法。曲线存储上是网格，运算上自成一体，所以单列。</p><div class="subs"><div class="sub"><h3>网格</h3><ul class="notes"><li data-q="网格的半边与邻接网格的邻居不是搜出来的，而是显式存下来的：两个点之间有没有一条边，写在点、顶点、图元的连接关系里。"><a href="notes/mesh-halfedge.html">网格的半边与邻接</a><span>网格的邻居不是搜出来的，而是显式存下来的：两个点之间有没有一条边，写在点、顶点、图元的连接关系里。</span></li><li data-q="拓扑与网格合法性拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定网格能不能正确细分、绑定形变、拆 uv。"><a href="notes/mesh-topology.html">拓扑与网格合法性</a><span>拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定网格能不能正确细分、绑定形变、拆 UV。</span></li></ul></div><div class="sub"><h3>体积</h3><ul class="notes"><li data-q="vdb 树结构vdb 是一棵深度固定、每层很宽的树：最底层的 leafnode 装 8×8×8 个真体素，上面两层 internalnode 只负责&quot;…"><a href="notes/vdb-tree.html">VDB 树结构</a><span>VDB 是一棵深度固定、每层很宽的树：最底层的 LeafNode 装 8×8×8 个真体素，上面两层 InternalNode 只负责&quot;…</span></li><li data-q="稀疏网格对比在 houdini 没有任何模块使用 spgrid。"><a href="notes/spgrid.html">稀疏网格对比</a><span>在 Houdini 没有任何模块使用 SPGrid。</span></li><li data-q="vdb 节点一览这是 houdini 里 vdb 节点的索引，按用途分组；后半是一张&quot;每个节点背后是哪种核或算子&quot;的对照表，帮你从运算的角度认节点：生成…"><a href="notes/vdb-nodes.html">VDB 节点一览</a><span>这是 Houdini 里 VDB 节点的索引，按用途分组；后半是一张&quot;每个节点背后是哪种核或算子&quot;的对照表，帮你从运算的角度认节点：生成…</span></li><li data-q="体积的索引坐标与 vex体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @p，两者之间只差一个仿射变换。"><a href="notes/volume-index.html">体积的索引坐标与 VEX</a><span>体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。</span></li></ul></div><div class="sub"><h3>曲线</h3><ul class="notes"><li data-q="曲线：参数 u 上的结构与运算曲线在存储上只是一种&quot;只有边的网格&quot;：点、顶点、图元三层，一个图元按顺序引用一串点。"><a href="notes/curve.html">曲线：参数 u 上的结构与运算</a><span>曲线在存储上只是一种&quot;只有边的网格&quot;：点、顶点、图元三层，一个图元按顺序引用一串点。</span></li><li data-q="nurbs 与 b-rep在 cad 内核里，b-rep 负责拓扑（谁和谁相连），nurbs 负责几何（每块面、每条边弯成什么形状），两者合起来才能精确定义一个封…"><a href="notes/nurbs-brep.html">NURBS 与 B-Rep</a><span>在 CAD 内核里，B-Rep 负责拓扑（谁和谁相连），NURBS 负责几何（每块面、每条边弯成什么形状），两者合起来才能精确定义一个封…</span></li><li data-q="时间曲线 channelchannel 就是把参数 u 当成时间的曲线：一条通道是一串随时间采样的 float，chop 一次拿到整段时间的数据，所以能像处理曲…"><a href="notes/channel.html">时间曲线 channel</a><span>channel 就是把参数 u 当成时间的曲线：一条通道是一串随时间采样的 float，CHOP 一次拿到整段时间的数据，所以能像处理曲…</span></li></ul></div><div class="sub"><h3>变换单元</h3><ul class="notes"><li data-q="实例与复制变换单元是&quot;引用 + 变换矩阵&quot;：它说的是一份几何体放在哪里、放几份，本身不是第四种几何体。"><a href="notes/instance.html">实例与复制</a><span>变换单元是&quot;引用 + 变换矩阵&quot;：它说的是一份几何体放在哪里、放几份，本身不是第四种几何体。</span></li></ul></div><div class="sub"><h3>属性层</h3><ul class="notes"><li data-q="属性存储精度attribute cast 改的是属性的存储宽度，不是算法：fp16 和 fp32 做同一件事的步骤数一样，差别在于每个值占多宽、一次…"><a href="notes/attr-cast.html">属性存储精度</a><span>Attribute Cast 改的是属性的存储宽度，不是算法：FP16 和 FP32 做同一件事的步骤数一样，差别在于每个值占多宽、一次…</span></li><li data-q="随机分布与种子随机有两件事要分开想：分布决定&quot;值落在哪儿的概率是什么形状&quot;，种子决定&quot;哪个点拿到哪个随机值&quot;。"><a href="notes/random.html">随机分布与种子</a><span>随机有两件事要分开想：分布决定&quot;值落在哪儿的概率是什么形状&quot;，种子决定&quot;哪个点拿到哪个随机值&quot;。</span></li><li data-q="组就是属性group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。"><a href="notes/group.html">组就是属性</a><span>group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。</span></li></ul></div></div></section><section class="band" id="按运算读"><h2>按运算读</h2><p class="desc">同一种运算，在不同结构上只是邻居和权重换了来源。</p><ul class="notes"><li data-q="点云半径查询点云不存边，一个点的&quot;邻居&quot;不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加…"><a href="notes/pc-query.html">点云半径查询</a><span>点云不存边，一个点的&quot;邻居&quot;不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加…</span></li><li data-q="空间哈希空间哈希就是：把空间切成大小相同的格子，用格子坐标 (i, j, k) 当键，存进一张哈希表，每个格子只记一串落在里面的元素编号。"><a href="notes/spatial-hash.html">空间哈希</a><span>空间哈希就是：把空间切成大小相同的格子，用格子坐标 (i, j, k) 当键，存进一张哈希表，每个格子只记一串落在里面的元素编号。</span></li><li data-q="加速结构与射线求交做空间查询的软件，底下的加速结构业界就那几种：kd-tree/bvh、均匀网格/空间哈希、拓扑邻接表。"><a href="notes/accel-ray.html">加速结构与射线求交</a><span>做空间查询的软件，底下的加速结构业界就那几种：kd-tree/BVH、均匀网格/空间哈希、拓扑邻接表。</span></li><li data-q="扩散与拉普拉斯拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，lap(f) = σ wᵢ (fᵢ − f)；扩散一步就是 f ← f +…"><a href="notes/diffusion.html">扩散与拉普拉斯</a><span>拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，Lap(f) = Σ wᵢ (fᵢ − f)；扩散一步就是 f ← f +…</span></li><li data-q="梯度与法线梯度回答的是&quot;值往哪个方向变得最快&quot;。"><a href="notes/gradient-normal.html">梯度与法线</a><span>梯度回答的是&quot;值往哪个方向变得最快&quot;。</span></li><li data-q="外微分与旋度梯度、旋度、散度在离散网格上是同一个算子 d：按&quot;点 → 边 → 面 → 体&quot;逐级往上，每一级都是&quot;沿边界做带符号的求和&quot;。"><a href="notes/exterior.html">外微分与旋度</a><span>梯度、旋度、散度在离散网格上是同一个算子 d：按&quot;点 → 边 → 面 → 体&quot;逐级往上，每一级都是&quot;沿边界做带符号的求和&quot;。</span></li><li data-q="sdf 与布尔vdb 格式的 sdf 其实是 sdf 的离散的网格表达：实际上用网格存了一组标量场。"><a href="notes/sdf-boolean.html">SDF 与布尔</a><span>VDB 格式的 SDF 其实是 SDF 的离散的网格表达：实际上用网格存了一组标量场。</span></li><li data-q="连通分量与分岛用户的原话：&quot;判断几何的拓扑连通性，本质上就是把几何看作一个图，然后在这个图里做连通分量搜索。"><a href="notes/connectivity.html">连通分量与分岛</a><span>用户的原话：&quot;判断几何的拓扑连通性，本质上就是把几何看作一个图，然后在这个图里做连通分量搜索。</span></li><li data-q="粒子转体积粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。"><a href="notes/particles-to-volume.html">粒子转体积</a><span>粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。</span></li><li data-q="uv 投影uv 投影是一次&quot;网格 → 平面&quot;的结构转换：把三维网格上每个点的位置，按某种简单形状（平面、圆、圆柱、环面）展开的规则，换算成二维坐标…"><a href="notes/uv.html">UV 投影</a><span>UV 投影是一次&quot;网格 → 平面&quot;的结构转换：把三维网格上每个点的位置，按某种简单形状（平面、圆、圆柱、环面）展开的规则，换算成二维坐标…</span></li><li data-q="重新划分网格remesh 的目标是把网格变成&quot;大小接近、角度接近正三角形、边长约等于目标长度 h&quot;的三角形网格，做法是反复跑四个局部小操作：太长的边…"><a href="notes/remesh.html">重新划分网格</a><span>Remesh 的目标是把网格变成&quot;大小接近、角度接近正三角形、边长约等于目标长度 h&quot;的三角形网格，做法是反复跑四个局部小操作：太长的边…</span></li><li data-q="形变与捕获驱动类形变都分两步：先&quot;捕获&quot;，给模型上每个点记下它相对一个简单控制物（规则格子，或一个低模/点笼）的位置；控制物动了以后，再按记下的相…"><a href="notes/deform.html">形变与捕获</a><span>驱动类形变都分两步：先&quot;捕获&quot;，给模型上每个点记下它相对一个简单控制物（规则格子，或一个低模/点笼）的位置；控制物动了以后，再按记下的相…</span></li></ul></section><section class="band" id="VEX"><h2>VEX</h2><p class="desc">查找表和代码片段。</p><ul class="notes"><li data-q="vex 与 vop 按语义查找先问&quot;我要做什么&quot;，再去找函数名：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。"><a href="notes/vex-lookup.html">VEX 与 VOP 按语义查找</a><span>先问&quot;我要做什么&quot;，再去找函数名：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。</span></li><li data-q="vex 片段这里收的是零散的实用 vex 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。"><a href="notes/vex-snippets.html">VEX 片段</a><span>这里收的是零散的实用 VEX 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。</span></li></ul></section><section class="band" id="迁出"><h2>迁出</h2><p class="desc">项目笔记，不属于几何的两个视角，单独放着。</p><ul class="notes"><li data-q="交错之地把 dop 的概念完全剥掉，只用 sop 里已有的节点、数据结构和 vex 来描述，vellum 和 bullet 本质上都是包在 so…"><a href="notes/out-jiaocuo.html">交错之地</a><span>把 DOP 的概念完全剥掉，只用 SOP 里已有的节点、数据结构和 VEX 来描述，Vellum 和 Bullet 本质上都是包在 So…</span></li><li data-q="detangledetangle 是一个能量最小化问题。"><a href="notes/out-detangle.html">Detangle</a><span>Detangle 是一个能量最小化问题。</span></li><li data-q="岩石建模与河曲侵蚀做岩石和地貌时，先按三个尺度拆参考图（大形、中频结构、细节风化），每个尺度提炼出能直接变成程序化参数的量。"><a href="notes/out-rock.html">岩石建模与河曲侵蚀</a><span>做岩石和地貌时，先按三个尺度拆参考图（大形、中频结构、细节风化），每个尺度提炼出能直接变成程序化参数的量。</span></li></ul></section>
-<footer><p>Metadata &amp; Attributes、互斥锁、rebelway 房屋建模笔记、Viewport&amp;Interface、正则图，这 5 页没有收入。Geometry Nodes 目录里有用的几行已经并进相关笔记，pointdeform 那页只有标题，问题在《几何节点背后的能量最小化》里回答了。其余 63 页并成了这 36 篇。 每篇有一份 Markdown 源文件和一份单文件 HTML，都在 notes 文件夹里，不依赖任何外部服务。</p></footer>
+<section id="目录"><div class="wrap">
+<div class="sh"><span class="no">03</span><h2>目录</h2></div>
+<div class="ctl"><input id="q" type="search" placeholder="筛选标题或内容，例如 SDF、拉普拉斯" aria-label="筛选笔记"><button type="button" data-f="" aria-pressed="true">全部</button><button type="button" data-f="总纲" aria-pressed="false">总纲</button><button type="button" data-f="网格" aria-pressed="false">网格</button><button type="button" data-f="体积" aria-pressed="false">体积</button><button type="button" data-f="曲线" aria-pressed="false">曲线</button><button type="button" data-f="变换单元" aria-pressed="false">变换单元</button><button type="button" data-f="属性层" aria-pressed="false">属性层</button><button type="button" data-f="运算" aria-pressed="false">运算</button><button type="button" data-f="VEX" aria-pressed="false">VEX</button><button type="button" data-f="迁出" aria-pressed="false">迁出</button></div>
+<div class="reg" id="reg"><div class="grp" data-g="总纲"><h3>总纲 <span>先读这几篇：为什么分三类，两个视角从哪里来。 · 6 篇</span></h3><ol><li data-q="引言学习原理是为了重新获得对 houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。总纲"><b>01</b><a href="notes/intro.html">引言</a><span>学习原理是为了重新获得对 Houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。</span></li><li data-q="几何体的三类数据结构几何体的&quot;长相&quot;只有三种存法：点云、网格、体积；它们最关键的区别是&quot;邻居从哪里来&quot;。总纲"><b>02</b><a href="notes/structures.html">几何体的三类数据结构</a><span>几何体的&quot;长相&quot;只有三种存法：点云、网格、体积；它们最关键的区别是&quot;邻居从哪里来&quot;。</span></li><li data-q="语境分析houdini 的几何节点可以按&quot;语境&quot;分成三类：线性代数语境算的是属性数值，图论语境看的是连接关系，离散微分几何语境近似的是连续的几何…总纲"><b>03</b><a href="notes/context.html">语境分析</a><span>Houdini 的几何节点可以按&quot;语境&quot;分成三类：线性代数语境算的是属性数值，图论语境看的是连接关系，离散微分几何语境近似的是连续的几何…</span></li><li data-q="几何节点背后的能量最小化很多几何节点（smooth、remesh、uv flatten、find shortest path、polyreduce）背后都是&quot;在…总纲"><b>04</b><a href="notes/energy.html">几何节点背后的能量最小化</a><span>很多几何节点（Smooth、Remesh、UV Flatten、Find Shortest Path、PolyReduce）背后都是&quot;在…</span></li><li data-q="局部规则到全局秩序局部规则 → 全局秩序，这个结构到处都在。总纲"><b>05</b><a href="notes/automaton.html">局部规则到全局秩序</a><span>局部规则 → 全局秩序，这个结构到处都在。</span></li><li data-q="图与数组图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。总纲"><b>06</b><a href="notes/graph.html">图与数组</a><span>图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。</span></li></ol></div><div class="grp" data-g="网格"><h3>网格 <span>存下点、边、面的结构。 · 2 篇</span></h3><ol><li data-q="网格的半边与邻接网格的邻居不是搜出来的，而是显式存下来的：两个点之间有没有一条边，写在点、顶点、图元的连接关系里。网格"><b>07</b><a href="notes/mesh-halfedge.html">网格的半边与邻接</a><span>网格的邻居不是搜出来的，而是显式存下来的：两个点之间有没有一条边，写在点、顶点、图元的连接关系里。</span></li><li data-q="拓扑与网格合法性拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定网格能不能正确细分、绑定形变、拆 uv。网格"><b>08</b><a href="notes/mesh-topology.html">拓扑与网格合法性</a><span>拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定网格能不能正确细分、绑定形变、拆 UV。</span></li></ol></div><div class="grp" data-g="体积"><h3>体积 <span>规则格子上的值，邻居由索引算出。 · 4 篇</span></h3><ol><li data-q="vdb 树结构vdb 是一棵深度固定、每层很宽的树：最底层的 leafnode 装 8×8×8 个真体素，上面两层 internalnode 只负责&quot;…体积"><b>09</b><a href="notes/vdb-tree.html">VDB 树结构</a><span>VDB 是一棵深度固定、每层很宽的树：最底层的 LeafNode 装 8×8×8 个真体素，上面两层 InternalNode 只负责&quot;…</span></li><li data-q="稀疏网格对比在 houdini 没有任何模块使用 spgrid。体积"><b>10</b><a href="notes/spgrid.html">稀疏网格对比</a><span>在 Houdini 没有任何模块使用 SPGrid。</span></li><li data-q="vdb 节点一览这是 houdini 里 vdb 节点的索引，按用途分组；后半是一张&quot;每个节点背后是哪种核或算子&quot;的对照表，帮你从运算的角度认节点：生成…体积"><b>11</b><a href="notes/vdb-nodes.html">VDB 节点一览</a><span>这是 Houdini 里 VDB 节点的索引，按用途分组；后半是一张&quot;每个节点背后是哪种核或算子&quot;的对照表，帮你从运算的角度认节点：生成…</span></li><li data-q="体积的索引坐标与 vex体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @p，两者之间只差一个仿射变换。体积"><b>12</b><a href="notes/volume-index.html">体积的索引坐标与 VEX</a><span>体积的每个体素有两套坐标：整数索引 (i, j, k) 和空间位置 @P，两者之间只差一个仿射变换。</span></li></ol></div><div class="grp" data-g="曲线"><h3>曲线 <span>存储上是网格，运算上围绕参数 u 自成一体。 · 3 篇</span></h3><ol><li data-q="曲线：参数 u 上的结构与运算曲线在存储上只是一种&quot;只有边的网格&quot;：点、顶点、图元三层，一个图元按顺序引用一串点。曲线"><b>17</b><a href="notes/curve.html">曲线：参数 u 上的结构与运算</a><span>曲线在存储上只是一种&quot;只有边的网格&quot;：点、顶点、图元三层，一个图元按顺序引用一串点。</span></li><li data-q="nurbs 与 b-rep在 cad 内核里，b-rep 负责拓扑（谁和谁相连），nurbs 负责几何（每块面、每条边弯成什么形状），两者合起来才能精确定义一个封…曲线"><b>18</b><a href="notes/nurbs-brep.html">NURBS 与 B-Rep</a><span>在 CAD 内核里，B-Rep 负责拓扑（谁和谁相连），NURBS 负责几何（每块面、每条边弯成什么形状），两者合起来才能精确定义一个封…</span></li><li data-q="时间曲线 channelchannel 就是把参数 u 当成时间的曲线：一条通道是一串随时间采样的 float，chop 一次拿到整段时间的数据，所以能像处理曲…曲线"><b>19</b><a href="notes/channel.html">时间曲线 channel</a><span>channel 就是把参数 u 当成时间的曲线：一条通道是一串随时间采样的 float，CHOP 一次拿到整段时间的数据，所以能像处理曲…</span></li></ol></div><div class="grp" data-g="变换单元"><h3>变换单元 <span>引用加变换矩阵，说的是放在哪里、放几份。 · 1 篇</span></h3><ol><li data-q="实例与复制变换单元是&quot;引用 + 变换矩阵&quot;：它说的是一份几何体放在哪里、放几份，本身不是第四种几何体。变换单元"><b>13</b><a href="notes/instance.html">实例与复制</a><span>变换单元是&quot;引用 + 变换矩阵&quot;：它说的是一份几何体放在哪里、放几份，本身不是第四种几何体。</span></li></ol></div><div class="grp" data-g="属性层"><h3>属性层 <span>三类结构共用的一层。 · 3 篇</span></h3><ol><li data-q="属性存储精度attribute cast 改的是属性的存储宽度，不是算法：fp16 和 fp32 做同一件事的步骤数一样，差别在于每个值占多宽、一次…属性层"><b>14</b><a href="notes/attr-cast.html">属性存储精度</a><span>Attribute Cast 改的是属性的存储宽度，不是算法：FP16 和 FP32 做同一件事的步骤数一样，差别在于每个值占多宽、一次…</span></li><li data-q="随机分布与种子随机有两件事要分开想：分布决定&quot;值落在哪儿的概率是什么形状&quot;，种子决定&quot;哪个点拿到哪个随机值&quot;。属性层"><b>15</b><a href="notes/random.html">随机分布与种子</a><span>随机有两件事要分开想：分布决定&quot;值落在哪儿的概率是什么形状&quot;，种子决定&quot;哪个点拿到哪个随机值&quot;。</span></li><li data-q="组就是属性group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。属性层"><b>16</b><a href="notes/group.html">组就是属性</a><span>group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。</span></li></ol></div><div class="grp" data-g="运算"><h3>运算 <span>同一种运算在不同结构上，只换邻居和权重的来源。 · 12 篇</span></h3><ol><li data-q="点云半径查询点云不存边，一个点的&quot;邻居&quot;不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加…运算"><b>20</b><a href="notes/pc-query.html">点云半径查询</a><span>点云不存边，一个点的&quot;邻居&quot;不是存好的，而是每次用 pcfind() / pcopen() 在半径内临时查出来的；查询的快慢全靠底层的加…</span></li><li data-q="空间哈希空间哈希就是：把空间切成大小相同的格子，用格子坐标 (i, j, k) 当键，存进一张哈希表，每个格子只记一串落在里面的元素编号。运算"><b>21</b><a href="notes/spatial-hash.html">空间哈希</a><span>空间哈希就是：把空间切成大小相同的格子，用格子坐标 (i, j, k) 当键，存进一张哈希表，每个格子只记一串落在里面的元素编号。</span></li><li data-q="加速结构与射线求交做空间查询的软件，底下的加速结构业界就那几种：kd-tree/bvh、均匀网格/空间哈希、拓扑邻接表。运算"><b>22</b><a href="notes/accel-ray.html">加速结构与射线求交</a><span>做空间查询的软件，底下的加速结构业界就那几种：kd-tree/BVH、均匀网格/空间哈希、拓扑邻接表。</span></li><li data-q="扩散与拉普拉斯拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，lap(f) = σ wᵢ (fᵢ − f)；扩散一步就是 f ← f +…运算"><b>23</b><a href="notes/diffusion.html">扩散与拉普拉斯</a><span>拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，Lap(f) = Σ wᵢ (fᵢ − f)；扩散一步就是 f ← f +…</span></li><li data-q="梯度与法线梯度回答的是&quot;值往哪个方向变得最快&quot;。运算"><b>24</b><a href="notes/gradient-normal.html">梯度与法线</a><span>梯度回答的是&quot;值往哪个方向变得最快&quot;。</span></li><li data-q="外微分与旋度梯度、旋度、散度在离散网格上是同一个算子 d：按&quot;点 → 边 → 面 → 体&quot;逐级往上，每一级都是&quot;沿边界做带符号的求和&quot;。运算"><b>25</b><a href="notes/exterior.html">外微分与旋度</a><span>梯度、旋度、散度在离散网格上是同一个算子 d：按&quot;点 → 边 → 面 → 体&quot;逐级往上，每一级都是&quot;沿边界做带符号的求和&quot;。</span></li><li data-q="sdf 与布尔vdb 格式的 sdf 其实是 sdf 的离散的网格表达：实际上用网格存了一组标量场。运算"><b>26</b><a href="notes/sdf-boolean.html">SDF 与布尔</a><span>VDB 格式的 SDF 其实是 SDF 的离散的网格表达：实际上用网格存了一组标量场。</span></li><li data-q="连通分量与分岛用户的原话：&quot;判断几何的拓扑连通性，本质上就是把几何看作一个图，然后在这个图里做连通分量搜索。运算"><b>27</b><a href="notes/connectivity.html">连通分量与分岛</a><span>用户的原话：&quot;判断几何的拓扑连通性，本质上就是把几何看作一个图，然后在这个图里做连通分量搜索。</span></li><li data-q="粒子转体积粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。运算"><b>28</b><a href="notes/particles-to-volume.html">粒子转体积</a><span>粒子到体积有两条主线：一条是体素里存到粒子的距离，用它定义表面（距离场）；另一条是体素里存属性值或总量（密度、速度、温度等属性场）。</span></li><li data-q="uv 投影uv 投影是一次&quot;网格 → 平面&quot;的结构转换：把三维网格上每个点的位置，按某种简单形状（平面、圆、圆柱、环面）展开的规则，换算成二维坐标…运算"><b>29</b><a href="notes/uv.html">UV 投影</a><span>UV 投影是一次&quot;网格 → 平面&quot;的结构转换：把三维网格上每个点的位置，按某种简单形状（平面、圆、圆柱、环面）展开的规则，换算成二维坐标…</span></li><li data-q="重新划分网格remesh 的目标是把网格变成&quot;大小接近、角度接近正三角形、边长约等于目标长度 h&quot;的三角形网格，做法是反复跑四个局部小操作：太长的边…运算"><b>30</b><a href="notes/remesh.html">重新划分网格</a><span>Remesh 的目标是把网格变成&quot;大小接近、角度接近正三角形、边长约等于目标长度 h&quot;的三角形网格，做法是反复跑四个局部小操作：太长的边…</span></li><li data-q="形变与捕获驱动类形变都分两步：先&quot;捕获&quot;，给模型上每个点记下它相对一个简单控制物（规则格子，或一个低模/点笼）的位置；控制物动了以后，再按记下的相…运算"><b>31</b><a href="notes/deform.html">形变与捕获</a><span>驱动类形变都分两步：先&quot;捕获&quot;，给模型上每个点记下它相对一个简单控制物（规则格子，或一个低模/点笼）的位置；控制物动了以后，再按记下的相…</span></li></ol></div><div class="grp" data-g="VEX"><h3>VEX <span>查找表和代码片段。 · 2 篇</span></h3><ol><li data-q="vex 与 vop 按语义查找先问&quot;我要做什么&quot;，再去找函数名：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。vex"><b>32</b><a href="notes/vex-lookup.html">VEX 与 VOP 按语义查找</a><span>先问&quot;我要做什么&quot;，再去找函数名：读写属性、空间查询、拓扑邻接、数学映射、分组筛选、数据结构、几何修改，各有一组常用函数。</span></li><li data-q="vex 片段这里收的是零散的实用 vex 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。vex"><b>33</b><a href="notes/vex-snippets.html">VEX 片段</a><span>这里收的是零散的实用 VEX 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。</span></li></ol></div><div class="grp" data-g="迁出"><h3>迁出 <span>项目笔记，不属于两个视角，单独放着。 · 3 篇</span></h3><ol><li data-q="交错之地把 dop 的概念完全剥掉，只用 sop 里已有的节点、数据结构和 vex 来描述，vellum 和 bullet 本质上都是包在 so…迁出"><b>34</b><a href="notes/out-jiaocuo.html">交错之地</a><span>把 DOP 的概念完全剥掉，只用 SOP 里已有的节点、数据结构和 VEX 来描述，Vellum 和 Bullet 本质上都是包在 So…</span></li><li data-q="detangledetangle 是一个能量最小化问题。迁出"><b>35</b><a href="notes/out-detangle.html">Detangle</a><span>Detangle 是一个能量最小化问题。</span></li><li data-q="岩石建模与河曲侵蚀做岩石和地貌时，先按三个尺度拆参考图（大形、中频结构、细节风化），每个尺度提炼出能直接变成程序化参数的量。迁出"><b>36</b><a href="notes/out-rock.html">岩石建模与河曲侵蚀</a><span>做岩石和地貌时，先按三个尺度拆参考图（大形、中频结构、细节风化），每个尺度提炼出能直接变成程序化参数的量。</span></li></ol></div><p class="empty hide" id="none">没有匹配的笔记。</p></div>
+</div></section>
+</main>
+<footer><div class="wrap"><p>Metadata &amp; Attributes、互斥锁、rebelway 房屋建模笔记、Viewport&amp;Interface、正则图，这 5 页没有收入。Geometry Nodes 目录里有用的几行已经并进相关笔记，pointdeform 那页只有标题，问题在《几何节点背后的能量最小化》里回答了。其余 63 页并成了这 36 篇。</p><p>每篇有一份 Markdown 源文件和一份单文件 HTML，都在 notes 文件夹里，不依赖任何外部服务。</p></div></footer>
 <script>
 {
-const q=document.getElementById('q');
-const items=[...document.querySelectorAll('ul.notes li')];
-q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();for(const li of items)li.classList.toggle('hide',!!v&&!li.dataset.q.includes(v));});
+const q=document.getElementById('q'),bs=[...document.querySelectorAll('.ctl button')],gs=[...document.querySelectorAll('.grp')],none=document.getElementById('none');
+let f='';
+function run(){const v=q.value.trim().toLowerCase();let any=0;for(const g of gs){let n=0;const on=!f||g.dataset.g===f;for(const li of g.querySelectorAll('li')){const ok=on&&(!v||li.dataset.q.includes(v));li.classList.toggle('hide',!ok);n+=ok}g.classList.toggle('hide',!n);any+=n}none.classList.toggle('hide',!!any)}
+q.addEventListener('input',run);
+bs.forEach(b=>b.addEventListener('click',()=>{f=b.dataset.f;bs.forEach(x=>x.setAttribute('aria-pressed',x===b));run()}));
+const t=document.querySelector('table.mx');
+function mark(c,r){t.querySelectorAll('.x,.xx').forEach(e=>e.classList.remove('x','xx'));if(c==null)return;
+t.querySelectorAll('[data-c="'+c+'"],[data-r="'+r+'"]').forEach(e=>e.classList.add('x'));const me=t.querySelector('td[data-c="'+c+'"][data-r="'+r+'"]');if(me)me.classList.add('xx')}
+t.addEventListener('mouseover',e=>{const d=e.target.closest('td');if(d)mark(d.dataset.c,d.dataset.r)});
+t.addEventListener('mouseleave',()=>mark(null));
+t.addEventListener('focusin',e=>{const d=e.target.closest('td');if(d)mark(d.dataset.c,d.dataset.r)});
 }
 </script>
 </body>

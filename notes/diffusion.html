@@ -3,43 +3,111 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>扩散与拉普拉斯</title>
+<title>扩散与拉普拉斯 · 几何笔记库</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ececea);--mute:light-dark(#5c5c58,#a6a6a0);--plane:light-dark(#ececea,#262624);--line:light-dark(#d8d8d4,#3a3a37);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
+:root{color-scheme:light dark;
+--paper:light-dark(#f6f6f3,#121211);--sheet:light-dark(#ffffff,#1b1b1a);--ink:light-dark(#141414,#e9e9e5);
+--mute:light-dark(#62625d,#a3a39c);--faint:light-dark(#9a9a94,#6d6d67);--line:light-dark(#cfcfc9,#383834);
+--g1:light-dark(rgba(0,0,0,.045),rgba(255,255,255,.04));--g2:light-dark(rgba(0,0,0,.085),rgba(255,255,255,.075));
+--plane:light-dark(#efefeb,#242422);--acc:#ffe600;--accink:#111;--link:light-dark(#0b4f8a,#8fc4ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+body{margin:0;color:var(--ink);font:17px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;background-color:var(--paper);
+background-image:linear-gradient(var(--g2) 1px,transparent 1px),linear-gradient(90deg,var(--g2) 1px,transparent 1px),linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);
+background-size:120px 120px,120px 120px,24px 24px,24px 24px}
 a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
-a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.9em;background:var(--plane);padding:.1em .3em;border-radius:3px;overflow-wrap:anywhere}
-pre{overflow-x:auto;background:var(--plane);padding:14px 16px;border-radius:4px;line-height:1.5}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.88em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.5;border-left:2px solid var(--ink)}
 pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+mark{background:var(--acc);color:var(--accink);padding:0 .15em}
+.mono,.lbl{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.02em}
+.lbl{font-size:12px;color:var(--mute);text-transform:uppercase}
+/* 标注框：四角折线 */
+.box{position:relative;padding:18px 20px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(var(--ink),var(--ink)) top left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top left/1.5px 14px,
+linear-gradient(var(--ink),var(--ink)) top right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) top right/1.5px 14px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--ink),var(--ink)) bottom left/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom left/1.5px 14px,
+linear-gradient(var(--ink),var(--ink)) bottom right/14px 1.5px,linear-gradient(var(--ink),var(--ink)) bottom right/1.5px 14px;background-repeat:no-repeat}
+.box>.tag{position:absolute;top:-9px;left:22px;background:var(--sheet);padding:0 6px;font:12px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+/* 刻度尺 */
+.ruler{height:12px;border-bottom:1px solid var(--ink);
+background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 8px) bottom/100% 4px no-repeat,
+repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 40px) bottom/100% 9px no-repeat}
 
-.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);font-size:15px}
-.top a{color:var(--ink);text-decoration:none;font-weight:600}
-.top span{color:var(--mute)}
-main{max-width:760px;margin:0 auto;padding:28px max(5vw,16px) 40px}
-h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:.2em 0 .6em;font-weight:700}
-h1+p{font-size:19px;border-left:6px solid var(--acc);padding-left:14px}
-h2{font-size:23px;line-height:1.3;margin:2em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
-table{border-collapse:collapse;font-size:15px;line-height:1.5;width:100%}
-.tw{overflow-x:auto;margin:1em 0}
-th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
-th{background:var(--plane)}
-blockquote{margin:2.5em 0 0;padding:12px 16px;background:var(--plane);color:var(--mute);font-size:15px}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding:10px max(4vw,16px);
+background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--ink);font-size:14px}
+.bar a{color:var(--ink);text-decoration:none;font-weight:600}
+.bar a:hover{background:var(--acc);color:var(--accink)}
+.bar .sp{flex:1}
+.bar .mono{color:var(--mute);font-size:12px}
+.layout{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 24px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media (min-width:1000px){.layout{grid-template-columns:240px minmax(0,1fr)}.rail{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 80px);overflow:auto}}
+.sheet{background:var(--sheet);border:1px solid var(--ink);max-width:800px}
+.sheet .ruler{margin:0}
+.title{display:grid;grid-template-columns:minmax(0,1fr) auto;border-bottom:1px solid var(--ink)}
+.title .t{padding:18px 24px 20px}
+.title .no{border-left:1px solid var(--ink);padding:14px 18px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.title .no b{font:700 34px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.title .no span{font:11px/1.6 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
+h1{font-size:clamp(28px,4.4vw,40px);line-height:1.15;margin:4px 0 0;font-weight:700}
+article{padding:8px 24px 28px;counter-reset:sec}
+article>p:first-child{font-size:18.5px;line-height:1.7;margin:24px 0 8px;padding:16px 20px;position:relative;background:light-dark(#fffbd6,#2a2814)}
+article>p:first-child::before{content:"要点";position:absolute;top:-9px;left:14px;font:12px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;background:var(--ink);color:var(--sheet);padding:0 6px}
+h2{counter-increment:sec;font-size:22px;line-height:1.3;margin:2.2em 0 .7em;padding-top:12px;position:relative}
+h2::before{content:"§" counter(sec,decimal-leading-zero);display:block;font:12px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);margin-bottom:6px;padding-top:6px;
+background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 8px) top/100% 4px no-repeat,linear-gradient(var(--ink),var(--ink)) top/100% 1px no-repeat}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.5;width:100%;border:1px solid var(--ink)}
+.tw{overflow-x:auto;margin:1.2em 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--plane);font-weight:600;border-bottom:1px solid var(--ink)}
+blockquote{margin:2.6em 0 0;padding:12px 16px;border:1px dashed var(--faint);color:var(--mute);font-size:14px}
 blockquote p{margin:0}
-.pn{max-width:760px;margin:0 auto 48px;padding:0 max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px}
-.pn a{display:block;padding:12px 14px;background:var(--plane);color:var(--ink);text-decoration:none;border-radius:4px;min-height:44px}
-.pn a span{display:block;color:var(--mute);font-size:13px}
+blockquote::before{content:"出处";font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;display:block;color:var(--faint);margin-bottom:2px}
+.rail{font-size:14px;line-height:1.5;order:2}
+@media (min-width:1000px){.rail{order:0}}
+.rail h4{font:12px/1 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute);margin:0 0 10px;text-transform:uppercase;letter-spacing:.04em;padding-bottom:6px;border-bottom:1px solid var(--ink)}
+.rail ul{list-style:none;margin:0 0 26px;padding:0}
+.rail li{margin:0}
+.rail .toc a{display:block;padding:5px 0 5px 10px;border-left:1px solid var(--line);color:var(--ink);text-decoration:none}
+.rail .toc a:hover,.rail .toc a.on{border-left:3px solid var(--ink);padding-left:8px;background:var(--plane)}
+.rail .toc ul ul{margin:0 0 0 10px}
+.rail .cells a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;padding:6px 0;color:var(--ink);text-decoration:none;border-bottom:1px dotted var(--line)}
+.rail .cells a:hover{background:var(--acc);color:var(--accink)}
+.rail .cells b{font:600 12px/20px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;border:1px solid currentColor;padding:0 4px;align-self:start}
+.rail .none{color:var(--faint)}
+.pn{max-width:800px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;font-size:15px;margin-top:18px}
+.pn a{display:block;padding:12px 14px;border:1px solid var(--ink);background:var(--sheet);color:var(--ink);text-decoration:none;min-height:44px}
+.pn a:hover{background:var(--acc);color:var(--accink)}
+.pn a span{display:block;font:12px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;color:var(--mute)}
 .pn .n{text-align:end}
+@media (max-width:560px){article{padding:6px 16px 22px}.title .t{padding:14px 16px}.title .no{padding:10px 12px}.title .no b{font-size:26px}}
 
 </style>
 </head>
 <body>
-<nav class="top"><a href="../index.html">几何笔记库</a><span>运算</span></nav>
-<main>
-<h1 id="扩散与拉普拉斯">扩散与拉普拉斯</h1>
+<nav class="bar"><a href="../index.html">几何笔记库</a><span class="mono">运算</span><span class="sp"></span><a href="accel-ray.html" aria-label="上一篇">←</a><span class="mono">23 / 36</span><a href="gradient-normal.html" aria-label="下一篇">→</a></nav>
+<div class="layout">
+<aside class="rail">
+<h4>本页</h4>
+<nav class="toc"><ul>
+<li><a href="#网格" id="toc-网格">网格</a></li>
+<li><a href="#体积" id="toc-体积">体积</a></li>
+<li><a href="#点云" id="toc-点云">点云</a></li>
+<li><a href="#曲线" id="toc-曲线">曲线</a></li>
+<li><a href="#测地线与热方法" id="toc-测地线与热方法">测地线与热方法</a></li>
+</ul></nav>
+<h4>在对照表里</h4>
+<ul class="cells"><li><a href="../index.html#c-A2"><b>A2</b><span>扩散与拉普拉斯 × 点云</span></a></li><li><a href="../index.html#c-B2"><b>B2</b><span>扩散与拉普拉斯 × 网格</span></a></li><li><a href="../index.html#c-C2"><b>C2</b><span>扩散与拉普拉斯 × 曲线</span></a></li><li><a href="../index.html#c-D2"><b>D2</b><span>扩散与拉普拉斯 × 体积</span></a></li><li><a href="../index.html#c-B4"><b>B4</b><span>距离与内外 × 网格</span></a></li></ul>
+</aside>
+<div>
+<div class="sheet">
+<div class="ruler"></div>
+<div class="title"><div class="t"><div class="lbl">运算</div><h1>扩散与拉普拉斯</h1></div><div class="no"><b>23</b><span>/ 36</span></div></div>
+<article>
 <p>拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，Lap(f) = Σ wᵢ (fᵢ − f)；扩散一步就是 f ← f + dt·Lap(f)。网格、体积、点云、曲线的区别只在”谁是邻居”和”权重从哪来”，被扩散的 f 可以是温度、密度这种标量，也可以是顶点坐标本身（那就是平滑）。</p>
 <p>用户自己的直觉是：“用雕刻软件对着mesh划一下，其实就是算了一个DDG中的扩散”。在 ZBrush、Blender、Maya 里按住 Shift 用平滑笔刷划过表面，确实就是对那一片顶点的坐标做了几步扩散：∂x/∂t = λ·Lap(x)，λ 是笔刷强度，刷的时间就是迭代步数。Houdini 里 Gas Blur 抹平流体数值、雕刻软件里平滑笔刷抹平顶点坐标，做的是同一件事：消掉高频突变，让场归于平滑。看到这一点之后，用户的另一句感悟也就顺了：“怪不得attribute blur有volume和surface选项”，因为同一个”邻居平均”可以让邻居沿着皮找，也可以穿过体内找。</p>
 <p>对拉普拉斯的拓扑差别，有一个好记的比喻：曲面上的拉普拉斯，拓扑是一张渔网，每个结只拉扯网面上的邻居，主要用来平滑模型、算曲率；体积里的拉普拉斯，拓扑是一个脚手架（晶格），每个结和三维空间里上下左右前后的邻居相连，主要用来传递压力、热量、内部应力。流体充满空间，所以压力求解必须用脚手架拓扑（体素网格），不能用渔网拓扑。数据结构本身的分类见 <a href="structures.html">几何体的三类数据结构</a>。</p>
@@ -146,7 +214,14 @@ if (len(nb) == 2) {
 <blockquote>
 <p>原笔记：几何体中的 扩散项、Laplace-Beltrami 算子、Volume Convolve、VDB 一览</p>
 </blockquote>
-</main>
-<nav class="pn"><a href="accel-ray.html"><span>上一篇</span>加速结构与射线求交</a><a class="n" href="gradient-normal.html"><span>下一篇</span>梯度与法线</a></nav>
+</article>
+</div>
+<nav class="pn"><a href="accel-ray.html"><span>← 22</span>加速结构与射线求交</a><a class="n" href="gradient-normal.html"><span>24 →</span>梯度与法线</a></nav>
+</div>
+</div>
+<script>
+{const ls=[...document.querySelectorAll('.toc a')],hs=ls.map(a=>document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean);
+const f=()=>{let k=-1;hs.forEach((h,i)=>{if(h.getBoundingClientRect().top<120)k=i});ls.forEach((a,i)=>a.classList.toggle('on',i===k))};addEventListener('scroll',f,{passive:true});f();}
+</script>
 </body>
 </html>

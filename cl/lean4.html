@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lean 4：形式化证明与极限唯一性 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="physics.html" aria-label="上一篇">←</a><span class="dim mono">21 / 25</span><a href="transformer.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>21</b>　方法论　·　引用 1 篇笔记</div><h1>Lean 4：形式化证明与极限唯一性</h1></div>
+<article>
+<p>Lean 4 是一个按形式逻辑推演规则（依赖类型理论）工作的类型检查器：数学对象都是精确的符号定义，证明就是构造一条逻辑链，检查器逐步核对每一环是否合法。它不代入任何数字、不碰浮点，所以和数值计算是两种确定性：“数值计算是用有限的算力去无限逼近真理，而形式化证明是直接在逻辑规则的层面锁定真理。”</p>
+<h2 id="案例收敛数列的极限是唯一的">案例：收敛数列的极限是唯一的</h2>
+<p>数值计算里，我们不断加大 n，看 u(n) 往哪儿靠；Lean 4 里不看数，直接拿极限的 ε–N 定义，用反证加三角不等式推出：如果数列 u 同时收敛到 a 和 b，那 a = b。</p>
+<p>先把证明写成一步一步的流水线，每一步的输出是下一步的输入（补写，按原页代码的顺序整理）：</p>
+<pre class="txt"><code>反设 a ≠ b
+  → |a − b| &gt; 0                         两个极限之间有正距离
+  → 取 ε = |a − b| / 2 &gt; 0               误差带半宽取距离的一半（精确的符号实数）
+  → 由 a 的定义得 N₁：n ≥ N₁ 时 |u(n) − a| &lt; ε
+  → 由 b 的定义得 N₂：n ≥ N₂ 时 |u(n) − b| &lt; ε
+  → 取 N = max(N₁, N₂)，u(N) 同时满足两条
+  → |a − b| ≤ |u(N) − a| + |u(N) − b| &lt; ε + ε = |a − b|
+  → |a − b| &lt; |a − b|，矛盾，所以 a = b</code></pre>
+<p>几何上就是：以 a、b 为中心各画一条半宽 ε 的带，ε 取 |a − b| 的一半时两条带刚好不相交；而收敛要求数列从某一项以后同时待在两条带里，第 N 项无处可落。节末的图可以拖动 ε 和 b 看这件事。</p>
+<p>原页的 Lean 4 代码（代码块语言原来误标为 javascript，这里改成 lean；注释照原样）：</p>
+<pre class="lean"><code>import Mathlib.Data.Real.Basic
+
+-- 1. 形式化定义：什么是&quot;数列 u 收敛于极限 a&quot;
+-- (即对于任意大于 0 的误差界 ε，都存在自然数 N，使得当 n ≥ N 时，|u(n) - a| &lt; ε)
+def ConvergesTo (u : ℕ → ℝ) (a : ℝ) : Prop :=
+  ∀ ε &gt; 0, ∃ N : ℕ, ∀ n ≥ N, |u n - a| &lt; ε
+
+-- 2. 核心定理：如果数列 u 同时收敛于 a 和 b，那么 a 必然等于 b
+theorem limit_unique (u : ℕ → ℝ) (a b : ℝ)
+    (ha : ConvergesTo u a) (hb : ConvergesTo u b) : a = b := by
+  -- 采用反证法：假设 a ≠ b
+  by_contra h_neq
+
+  -- 既然 a ≠ b，它们之间的距离 |a - b| 必然严格大于 0
+  have h_dist : |a - b| &gt; 0 := abs_sub_pos.mpr h_neq
+
+  -- 设定一个精确的符号误差界 ε = |a - b| / 2（注意：这是精确的符号实数，无浮点截断）
+  let ε := |a - b| / 2
+  have h_eps : ε &gt; 0 := half_pos h_dist
+
+  -- 根据极限定义，分别提取满足误差界 ε 的阈值 N₁ 和 N₂
+  obtain ⟨N₁, hN₁⟩ := ha ε h_eps
+  obtain ⟨N₂, hN₂⟩ := hb ε h_eps
+
+  -- 取 N 为 N₁ 和 N₂ 中的较大者，确保两个条件同时满足
+  let N := max N₁ N₂
+  have h1 : |u N - a| &lt; ε := hN₁ N (le_max_left N₁ N₂)
+  have h2 : |u N - b| &lt; ε := hN₂ N (le_max_right N₁ N₂)
+
+  -- 运用三角不等式进行纯代数逻辑推演：
+  -- |a - b| = |(a - u N) + (u N - b)| ≤ |u N - a| + |u N - b| &lt; ε + ε = |a - b|
+  have h_contra : |a - b| &lt; |a - b| := by
+    calc
+      |a - b| = |(a - u N) + (u N - b)| := by ring_nf
+      _       ≤ |a - u N| + |u N - b|   := abs_add (a - u N) (u N - b)
+      _       = |u N - a| + |u N - b|   := by rw [abs_sub_comm]
+      _       &lt; ε + ε                   := add_lt_add h1 h2
+      _       = |a - b|                 := add_halves |a - b|
+
+  -- 得出 |a - b| &lt; |a - b| 的逻辑矛盾，证毕（a 必须等于 b）
+  exact lt_irrefl |a - b| h_contra</code></pre>
+<p>这段代码没有在 Lean 里实际编译过（这里没有 Lean 环境），有三处在当前 Mathlib 下可能编不过（待查）：calc 第一步 <code>by ring_nf</code> 要在绝对值里面化简，不一定能把两边化成同一个式子，稳妥的写法是 <code>by rw [sub_add_sub_cancel]</code>（a − c + (c − b) = a − b 这条现成引理）；<code>abs_add</code> 在较新的 Mathlib 里可能已改名为 <code>abs_add_le</code>；<code>add_halves</code> 的参数在不同版本里有显式、隐式之分，可能要写成 <code>add_halves _</code> 或 <code>by ring</code>。其余几步（<code>abs_sub_pos.mpr</code>、<code>half_pos</code>、<code>le_max_left</code>、<code>add_lt_add</code>、<code>lt_irrefl</code>）的用法是对的。</p>
+<figure class="f-cl-lean4 box"><span class="tag">图 · 两条 ε 带</span>
+<style>
+.f-cl-lean4{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-lean4 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-lean4 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-lean4 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-lean4 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-lean4 button.main,.f-cl-lean4 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-lean4 input[type=range]{accent-color:var(--acc);width:150px}
+.f-cl-lean4 label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;gap:8px;align-items:center}
+.f-cl-lean4 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:6.8em}
+.f-cl-lean4 .ro span{display:block;color:var(--mute)}
+.f-cl-lean4 .ro b{color:var(--acc);font-weight:600}
+.f-cl-lean4 .ax{stroke:var(--rule);stroke-width:1}
+.f-cl-lean4 .tk{stroke:var(--line);stroke-width:1}
+.f-cl-lean4 .bdA{fill:var(--acc);fill-opacity:.13}
+.f-cl-lean4 .bdB{fill:var(--hin);fill-opacity:.13}
+.f-cl-lean4 .edA{stroke:var(--acc);stroke-width:1;stroke-dasharray:4 3}
+.f-cl-lean4 .edB{stroke:var(--hin);stroke-width:1;stroke-dasharray:4 3}
+.f-cl-lean4 .mid{stroke-width:1}
+.f-cl-lean4 .ov{fill:var(--acc);fill-opacity:.35}
+.f-cl-lean4 .pt{fill:var(--mute)}
+.f-cl-lean4 .pt.in{fill:var(--acc)}
+.f-cl-lean4 .pN{fill:none;stroke:var(--acc);stroke-width:1.2}
+.f-cl-lean4 .nl{stroke:var(--acc);stroke-width:1;stroke-dasharray:2 3;opacity:.8}
+.f-cl-lean4 .dim{stroke:var(--mute);stroke-width:1}
+.f-cl-lean4 .hd{fill:var(--hin);stroke:var(--hin);fill-opacity:.25;cursor:ns-resize;touch-action:none}
+.f-cl-lean4 .hz{fill:transparent;cursor:ns-resize;touch-action:none}
+.f-cl-lean4 .tg{fill:var(--accfill)}
+.f-cl-lean4 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-lean4 .ma{font:italic 13px Georgia,serif;fill:var(--ink)}
+.f-cl-lean4 .mb{font:italic 13px Georgia,serif;fill:var(--hin)}
+.f-cl-lean4 .mm{font:italic 12px Georgia,serif;fill:var(--mute)}
+.f-cl-lean4 .cap{font:12px sans-serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 300" role="img" aria-label="一个收敛到 a 的数列，a 和假设的第二个极限 b 周围各画一条半宽 epsilon 的带；epsilon 小于等于 a 与 b 距离的一半时两条带分开，第 N 项无处可落">
+<g class="f-cl-lean4-st"></g>
+<g class="f-cl-lean4-dy"></g>
+<rect class="hz" x="496" y="30" width="44" height="240"/>
+</svg>
+<div class="ctl">
+<label>ε <input type="range" min="0.05" max="0.8" step="0.01" value="0.42"> <span class="f-cl-lean4-ev">0.42</span></label>
+<button type="button" class="main" data-op="half">取 ε = |a − b| / 2</button>
+<button type="button" data-op="reset">重来</button>
+</div>
+<p class="ro" id="f-cl-lean4-ro"></p>
+<figcaption>圆点是一条真的收敛到 a 的数列 u(n)，紫色带是 a 周围半宽 ε 的带，蓝色带是"假设的第二个极限" b 周围的带（拖右边的蓝色圆点改 b）。证明里取 ε = |a − b| / 2：两条带刚好分开，可收敛要求第 N 项同时待在两条带里，于是无处可落；ε 再大，两带重叠，就推不出矛盾。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-lean4');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-cl-lean4-st'), dy = root.querySelector('.f-cl-lean4-dy');
+const ro = root.querySelector('#f-cl-lean4-ro');
+const slider = root.querySelector('input[type=range]'), ev = root.querySelector('.f-cl-lean4-ev');
+const X0 = 50, X1 = 490, YT = 36, YB = 256, VMAX = 2.4, NN = 40, A = 1.0;
+const yv = v => YB - v / VMAX * (YB - YT);
+const xn = n => X0 + 8 + n * ((X1 - X0 - 16) / (NN - 1));
+const u = n => A + 1.1 * ((n % 2) ? -1 : 1) / Math.pow(n + 1, 0.9);
+let b = 1.6, eps = 0.42;
+
+function firstN(e) {
+  // 振幅 1.1/(n+1)^0.9 单调减，所以从第一个满足的 n 起之后都满足
+  for (let n = 0; n < NN; n++) if (Math.abs(u(n) - A) < e) { let ok = true; for (let m = n; m < NN; m++) if (Math.abs(u(m) - A) >= e) { ok = false; break; } if (ok) return n; }
+  return -1;
+}
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = `<line class="ax" x1="${X0}" x2="${X1}" y1="${YB}" y2="${YB}"/><line class="ax" x1="${X0}" x2="${X0}" y1="${YT - 6}" y2="${YB}"/>`;
+  for (let n = 0; n < NN; n += 5) s += `<line class="tk" x1="${xn(n)}" x2="${xn(n)}" y1="${YB}" y2="${YB + 4}"/><text class="cap" x="${xn(n)}" y="${YB + 17}" text-anchor="middle">${n}</text>`;
+  s += `<text class="mm" x="${X1 + 2}" y="${YB + 17}">n</text><text class="mm" x="10" y="${YT + 8}">u(n)</text>`;
+  st.innerHTML = s;
+}
+
+function draw() {
+  const d = Math.abs(b - A), lo = Math.min(A, b), hi = Math.max(A, b);
+  const N1 = firstN(eps);
+  let s = '';
+  s += `<rect class="bdA" x="${X0}" y="${yv(A + eps)}" width="${X1 - X0}" height="${yv(A - eps) - yv(A + eps)}"/>`;
+  s += `<rect class="bdB" x="${X0}" y="${yv(b + eps)}" width="${X1 - X0}" height="${yv(b - eps) - yv(b + eps)}"/>`;
+  [A + eps, A - eps].forEach(v => { s += `<line class="edA" x1="${X0}" x2="${X1}" y1="${yv(v)}" y2="${yv(v)}"/>`; });
+  [b + eps, b - eps].forEach(v => { s += `<line class="edB" x1="${X0}" x2="${X1}" y1="${yv(v)}" y2="${yv(v)}"/>`; });
+  s += `<line class="edA mid" style="stroke-dasharray:none;opacity:.6" x1="${X0}" x2="${X1}" y1="${yv(A)}" y2="${yv(A)}"/>`;
+  s += `<line class="edB mid" style="stroke-dasharray:none;opacity:.6" x1="${X0}" x2="${X1}" y1="${yv(b)}" y2="${yv(b)}"/>`;
+  const ovLo = hi - eps, ovHi = lo + eps, overlap = ovHi - ovLo;
+  const xd = 420;
+  if (overlap > 1e-9) {
+    s += `<rect class="ov" x="${X0}" y="${yv(ovHi)}" width="${X1 - X0}" height="${yv(ovLo) - yv(ovHi)}"/>`;
+    s += tag(X0 + 8, yv((ovHi + ovLo) / 2) - 9, '重叠区');
+  } else {
+    const g0 = lo + eps, g1 = hi - eps;
+    s += `<line class="dim" x1="${xd}" x2="${xd}" y1="${yv(g1)}" y2="${yv(g0)}"/>`;
+    s += `<line class="dim" x1="${xd - 4}" x2="${xd + 4}" y1="${yv(g1)}" y2="${yv(g1)}"/><line class="dim" x1="${xd - 4}" x2="${xd + 4}" y1="${yv(g0)}" y2="${yv(g0)}"/>`;
+    s += tag(X0 + 8, yv((g0 + g1) / 2) - 9, overlap > -1e-9 ? '刚好分开' : '空隙');
+  }
+  // ε 尺寸线
+  const xe = 466;
+  s += `<line class="dim" x1="${xe}" x2="${xe}" y1="${yv(A)}" y2="${yv(A - eps)}"/><line class="dim" x1="${xe - 4}" x2="${xe + 4}" y1="${yv(A - eps)}" y2="${yv(A - eps)}"/>`;
+  s += `<text class="mm" x="${xe - 12}" y="${(yv(A) + yv(A - eps)) / 2 + 4}" text-anchor="end">ε</text>`;
+  if (N1 >= 0) {
+    s += `<line class="nl" x1="${xn(N1)}" x2="${xn(N1)}" y1="${YT}" y2="${YB}"/>`;
+    s += tag(xn(N1) - 12, YT - 22, 'N');
+  }
+  for (let n = 0; n < NN; n++) {
+    const inA = N1 >= 0 && n >= N1;
+    s += `<circle class="pt${inA ? ' in' : ''}" cx="${xn(n).toFixed(1)}" cy="${yv(u(n)).toFixed(1)}" r="${inA ? 3 : 2.6}"/>`;
+  }
+  if (N1 >= 0) s += `<circle class="pN" cx="${xn(N1).toFixed(1)}" cy="${yv(u(N1)).toFixed(1)}" r="7"/>`;
+  s += `<text class="ma" x="${X1 + 8}" y="${yv(A) + 4}">a</text>`;
+  s += `<text class="mb" x="${X1 + 8}" y="${yv(b) + 4}">b</text>`;
+  s += `<circle class="hd" cx="522" cy="${yv(b)}" r="7"/>`;
+  dy.innerHTML = s;
+  readout(d, overlap, N1);
+}
+
+function readout(d, overlap, N1) {
+  const f = v => v.toFixed(2);
+  const sep = overlap <= 1e-9;
+  ro.innerHTML = `|a − b| = ${f(d)}　ε = ${f(eps)}　2ε = ${f(2 * eps)}` +
+    (sep ? `<span><b>两条带不相交</b>（带是开的，只算 &lt; ε）：u(N) 不可能同时落进两条带 → 矛盾，所以 a = b</span>`
+         : `<span>两条带重叠，宽 ${f(overlap)}：这个 ε 推不出矛盾，要取更小的 ε</span>`) +
+    `<span>三角不等式：|a − b| ≤ |u(N) − a| + |u(N) − b| &lt; 2ε，即 ${f(d)} &lt; ${f(2 * eps)}　${sep ? '不成立 → 矛盾' : '成立，没矛盾'}</span>` +
+    `<span>${N1 >= 0 ? `N₁ = ${N1}：从第 ${N1} 项起 |u(n) − a| &lt; ε；N = max(N₁, N₂) 取这一项之后` : 'ε 太小，前 40 项里还没进带（数列仍会进来，只是更晚）'}</span>`;
+}
+
+function setEps(v) { eps = Math.max(0.01, v); slider.value = String(eps); ev.textContent = eps.toFixed(2); draw(); }
+slider.addEventListener('input', () => setEps(+slider.value || 0.42));
+root.querySelector('.ctl').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.op === 'half') setEps(Math.abs(b - A) / 2);
+  else if (t.dataset.op === 'reset') { b = 1.6; setEps(0.42); }
+});
+let drag = false;
+function yFromEvent(e) { const r = svg.getBoundingClientRect(); return (e.clientY - r.top) * 300 / (r.height || 300); }
+function moveB(e) { const y = yFromEvent(e); const v = (YB - y) / (YB - YT) * VMAX; b = Math.max(1.1, Math.min(2.2, v)); draw(); }
+svg.addEventListener('pointerdown', e => { const t = e.target; if (!t || !t.classList || !(t.classList.contains('hd') || t.classList.contains('hz'))) return; drag = true; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); moveB(e); e.preventDefault(); });
+svg.addEventListener('pointermove', e => { if (drag) moveB(e); });
+svg.addEventListener('pointerup', () => { drag = false; });
+svg.addEventListener('pointercancel', () => { drag = false; });
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="这段代码揭示的机制">这段代码揭示的机制</h2>
+<p>第一，符号实数没有精度问题。<code>ε := |a - b| / 2</code> 不是一个近似的小数（比如 1e-16），而是一个抽象的代数对象。即使 |a − b| 小到 10^-10000，<code>half_pos</code>（正数的一半仍为正数）照样成立，不存在浮点的下溢。</p>
+<p>第二，每一步都是引用一条定理。右边的 <code>abs_sub_pos.mpr</code>、<code>le_max_left</code>、<code>abs_add</code>、<code>lt_irrefl</code> 都是数学库（Mathlib）里已经证明过的定理，整段证明像咬合的齿轮，每一步变形都必须给出合法依据，缺一环检查器就报错。</p>
+<p>第三，检查器就是裁判。运行这段代码时，Lean 不代入任何具体数（比如令 u(n) = 1/n）去试，只检查构造出的逻辑链是否符合类型推导规则。最后一行 <code>exact lt_irrefl ...</code> 消掉了所有待证目标（goals），这个定理就对所有实数成立，前提是 Lean 的内核和所用的公理本身可信（原文写作”获得了 100% 的数学确定性”“绝对成立”，这里改成带前提的说法）。</p>
+<p>这正是形式化证明和数值计算的根本区别。放在方法论里，它最直接的用处是当”验证器”的现成例子：<a href="ai-essence.html">AI 的本质</a>那页说，模型只负责猜候选步骤，靠一个低成本、严格的验证器筛掉错的，Lean 的检查器就是这种验证器（这是分拣时的判断）。<a href="physics.html">物理理论层级</a>里”物理靠假设写出方程、数学要从公理证明极限”，说的也是同一种区分。</p>
+<blockquote class="src"><p>原笔记（1 篇）：Lean 4：形式化证明与极限唯一性</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="physics.html"><span>← 20</span>物理理论层级：从粒子到场到有效理论</a><a class="n" href="transformer.html"><span>22 →</span>Transformer与还原论</a></nav>
+</main>
+</body>
+</html>

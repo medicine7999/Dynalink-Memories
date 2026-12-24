@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扩散与拉普拉斯 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="accel-ray.html" aria-label="上一篇">←</a><span class="dim mono">23 / 36</span><a href="gradient-normal.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>23</b>　运算</div><h1>扩散与拉普拉斯</h1></div>
+<article>
+<p>拉普拉斯在所有几何结构上都是同一件事：邻居的加权平均减去自己，Lap(f) = Σ wᵢ (fᵢ − f)；扩散一步就是 f ← f + dt·Lap(f)。mesh、Volume、Point Cloud、曲线的区别只在”谁是邻居”和”权重从哪来”，被扩散的 f 可以是温度、密度这种标量，也可以是顶点坐标本身（那就是平滑）。</p>
+<p>用户自己的直觉是：“用雕刻软件对着mesh划一下，其实就是算了一个DDG中的扩散”。在 ZBrush、Blender、Maya 里按住 Shift 用平滑笔刷划过表面，确实就是对那一片顶点的坐标做了几步扩散：∂x/∂t = λ·Lap(x)，λ 是笔刷强度，刷的时间就是迭代步数。Houdini 里 Gas Blur 抹平流体数值、雕刻软件里平滑笔刷抹平顶点坐标，做的是同一件事：消掉高频突变，让场归于平滑。看到这一点之后，用户的另一句感悟也就顺了：“怪不得attribute blur有volume和surface选项”，因为同一个”邻居平均”可以让邻居沿着皮找，也可以穿过体内找。</p>
+<p>对拉普拉斯的拓扑差别，有一个好记的比喻：曲面上的拉普拉斯，拓扑是一张渔网，每个结只拉扯网面上的邻居，主要用来平滑模型、算曲率；Volume 里的拉普拉斯，拓扑是一个脚手架（晶格），每个结和三维空间里上下左右前后的邻居相连，主要用来传递压力、热量、内部应力。流体充满空间，所以压力求解必须用脚手架拓扑（体素网格），不能用渔网拓扑。数据结构本身的分类见 <a href="structures.html">几何体的三类数据结构</a>。</p>
+<h2 id="mesh">mesh</h2>
+<p>mesh 上的邻居是和这个点共享一条边的点（一环邻域），曲面上的拉普拉斯只在”皮”上定义，没有”肉”。最简单的权重是伞形算子（拓扑拉普拉斯）：所有邻居权重相同，Lap(x)ᵢ = (1/N) Σⱼ (xⱼ − xᵢ)，也就是把点拉向邻居的几何中心。它只看连接关系，不看真实距离和角度，所以在疏密不均的 mesh 上会让点沿表面滑动。它和图论里的图拉普拉斯 L = D − A 是同一个东西，差一个符号和归一化：(1/N) Σ (xⱼ − xᵢ) = −(D⁻¹ L x)ᵢ（原文写作”就是 L = D − A 作用在坐标上的结果”，这里补上符号和除以度数）。</p>
+<p>更讲究的是余切权重：wᵢⱼ = (cot α + cot β)/2，α、β 是共享边 ij 的两个三角形里对着这条边的两个角，Lap(x)ᵢ = (1/Aᵢ) Σⱼ wᵢⱼ (xⱼ − xᵢ)，Aᵢ 是分给这个点的面积（常取一环三角形面积的 1/3）。它考虑了真实的形状，能在不规则三角网上逼近连续曲面上的扩散，高级平滑笔刷用它来减少畸变和收缩。</p>
+<p>坐标的曲面拉普拉斯有一个很漂亮的几何意义：Lap(x) = −2H·n，H 是平均曲率，n 是单位外法线。翻成大白话：对坐标做扩散（平滑）时，点沿法线方向移动，移动量正比于这里有多尖。尖刺处曲率高，点快速往里缩，刺就被抹平；已经平坦的地方曲率为零，点不动。所以划一下平滑笔刷，就是在局部做了一次平均曲率流，它正好是让表面积下降最快的流动，和”几何节点在最小化能量”是同一个视角，见 <a href="energy.html">几何节点背后的能量最小化</a>。</p>
+<p>当 mesh 换成四面体 mesh，拉普拉斯就变成真正的三维算子，算的是”内部”。一个例子是自动蒙皮权重（Houdini 的 Bone Capture Biharmonic 一类）：把角色转成四面体 mesh，解 Lap(w) = 0，骨头上的点 w = 1，其他骨头上的点 w = 0，求解器在整个身体内部把权重扩散开。可以想成骨头是热源，热量在实心身体里传导，所以权重在体内平滑过渡，而不是只贴在皮上。另一个例子是 FEM 或 Vellum 四面体软体：最简单的线性有限元可以看成一个加权拉普拉斯系统，刚度矩阵按四面体的连接建立，它回答的是”如果我这个内部的点动了，我如何拉动我内部的邻居”。</p>
+<h2 id="volume">Volume</h2>
+<p>Volume 上的邻居是 6 个索引邻居（±x、±y、±z），权重都是 1/h²，h 是体素边长：Lap(f)[i,j,k] = (f[i+1,j,k] + f[i−1,j,k] + f[i,j+1,k] + f[i,j−1,k] + f[i,j,k+1] + f[i,j,k−1] − 6·f[i,j,k]) / h²。这就是三维的七点模板（二维时是五点）。在 Volume 上，这种”邻居加权”天然写成卷积：V_out(x,y,z) = Σᵢⱼₖ V_in(x+i, y+j, z+k)·K(i,j,k)。拉普拉斯就是一个 3×3×3 的核，中心是 −6/h²，六个面邻居是 1/h²，其余为 0；扩散一步 f + dt·Lap(f) 也是一个核，中心 1 − 6dt/h²，六个邻居 dt/h²，所以模糊就是扩散。显式扩散要稳定，需要 dt ≤ h²/6。Volume Blur 用的是内置的高斯核，相当于一次做完很多步扩散（热扩散的解本来就是高斯形）；Volume Convolve 更通用，可以自己写核做模糊、锐化、边缘检测。它的参数里 Kernel Size 控制核的大小，Kernel Values 是权重，Normalization 决定是否把权重归一化以免数值爆炸，也可以只对指定的 volume（比如只对 density）做卷积。</p>
+<p>VDB 节点背后的核函数和算子类型可以对照下表（取自 VDB 一览页）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>功能节点</th>
+<th>核函数 / 结构元</th>
+<th>语义</th>
+<th>数学类型</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDB From Particles</td>
+<td>Top-hat（单位球）</td>
+<td>生成型核</td>
+<td>积分算子（支持域卷积）</td>
+<td>Point Cloud 转 Volume（Fog 或 SDF）</td>
+</tr>
+<tr class="even">
+<td>VDB Smooth（Mean / Gaussian）</td>
+<td>Box / Gaussian</td>
+<td>平滑核（低通卷积）</td>
+<td>线性卷积算子</td>
+<td>去噪、模糊、预滤波</td>
+</tr>
+<tr class="odd">
+<td>VDB Smooth SDF</td>
+<td>可选均值、高斯、中值、平均曲率流、拉普拉斯流</td>
+<td>几何扩散</td>
+<td>平均曲率流时为非线性偏微分算子</td>
+<td>SDF 重建、形态保真</td>
+</tr>
+<tr class="even">
+<td>VDB Analysis（Laplacian）</td>
+<td>二阶差分核</td>
+<td>高通、边缘</td>
+<td>拉普拉斯算子</td>
+<td>特征提取、锐化</td>
+</tr>
+<tr class="odd">
+<td>VDB Dilate / Erode / Reshape SDF</td>
+<td>结构元（6/18/26 邻域）</td>
+<td>形态学算子</td>
+<td>非线性（邻域极值）</td>
+<td>壳层、厚度、孔洞修正</td>
+</tr>
+<tr class="even">
+<td>VDB Resample</td>
+<td>无（最近邻 / 线性插值）</td>
+<td>采样</td>
+<td>插值映射</td>
+<td>改分辨率、跨域对齐</td>
+</tr>
+</tbody>
+</table></div>
+<p>（原表把高通的拉普拉斯写成节点”VDB Filter (Laplacian / LoG)“，这里改正：Houdini 里取拉普拉斯值是 VDB Analysis 的 Laplacian 运算；VDB Smooth SDF 里的”拉普拉斯流”则是 f ← f + dt·Lap(f) 这种扩散，是低通平滑，不是锐化。原表把 VDB Smooth SDF 整体写成曲率流，这里改为它有多种可选运算，平均曲率流只是其中之一。）</p>
+<h2 id="point-cloud">Point Cloud</h2>
+<p>这一格原笔记没有，是补的。Point Cloud 没有边，邻居只能靠空间查询：半径 r 内的点（pcfind，见 <a href="pc-query.html">Point Cloud 半径查询</a>）。权重是一个随距离衰减的光滑核，比如 w = (1 − d²/r²)³ 或高斯核，离得越近权重越大，到半径处平滑地降到 0。为了不受邻居个数影响，通常用归一化形式：Lap(f)ᵢ ≈ Σⱼ wᵢⱼ (fⱼ − fᵢ) / Σⱼ wᵢⱼ，这正是”邻居的加权平均减去自己”。粒子流体（SPH 一类）里的黏性和扩散就是这样算的。</p>
+<pre class="c"><code>// Point Wrangle：Point Cloud 上对标量属性 f 做一步扩散
+float r = chf(&quot;radius&quot;);
+int pts[] = pcfind(0, &quot;P&quot;, @P, r, chi(&quot;maxpts&quot;));
+float lap = 0, sumw = 0;
+foreach (int j; pts) {
+    if (j == @ptnum) continue;
+    float d = distance(@P, point(0, &quot;P&quot;, j)) / r;
+    float w = pow(1 - d*d, 3);          // 光滑的距离核
+    lap  += w * (point(0, &quot;f&quot;, j) - f@f);
+    sumw += w;
+}
+if (sumw &gt; 0) lap /= sumw;
+f@f += chf(&quot;dt&quot;) * lap;</code></pre>
+<p>wrangle 读的是输入的旧值、写的是新值，所以一次 wrangle 就是”冻结旧态、归并修正式迭代”的一步，放进 For-Each 或 Solver 里循环就是多步扩散。</p>
+<h2 id="曲线">曲线</h2>
+<p>这一格原笔记也没有，是补的。曲线（多段线）上一个点的邻居就是前后两个点，权重 1/h²：Lap(x)ᵢ = (xᵢ₋₁ − 2xᵢ + xᵢ₊₁)/h²。对坐标做这个扩散就是曲线平滑：折角被拉直，曲线变顺，代价是整体会往里收缩，端点通常固定不动。点距不均匀时，把权重改成每段长度的倒数 1/hᵢ 会更稳。</p>
+<pre class="c"><code>// Point Wrangle（多段线）：一步曲线平滑，端点不动
+int nb[] = neighbours(0, @ptnum);
+if (len(nb) == 2) {
+    vector a = point(0, &quot;P&quot;, nb[0]);
+    vector b = point(0, &quot;P&quot;, nb[1]);
+    @P += chf(&quot;dt&quot;) * (0.5 * (a + b) - @P);
+}</code></pre>
+<p>一遍遍迭代这种局部规则，最终得到全局平滑的形状，这也是 <a href="automaton.html">局部规则到全局秩序</a> 的一个例子。</p>
+<h2 id="测地线与热方法">测地线与热方法</h2>
+<p>热传导 ∂u/∂t = k·Lap(u) 在不同结构上走的路不一样。在表面 mesh 上，热量只能沿着皮跑（曲面上的拉普拉斯）；在 Volume 或四面体 mesh 上，热量会穿过物体内部。原笔记的例子是一个实心金属球加热一边：内部的一个节点不仅受表面影响，还受它深层内部的邻居影响，这时的 Lap 处理的是体 mesh 的连接。</p>
+<p>用热扩散求曲面上的测地距离（热方法）分三步，原笔记只提到名字，下面的步骤是补的。第一步，从源点放一点热，只扩散很短的时间，通常用一步隐式求解 (I − t·Lap) u = δ。第二步，对 u 求梯度，取 X = −∇u/|∇u|：热的数值大小不可靠，但”热往哪边减少”的方向是可靠的，它就是背离源点的方向（梯度的离散写法见 <a href="gradient-normal.html">梯度与法线</a>）。第三步，找一个距离场 φ，让它的梯度尽量等于 X，也就是解由散度求势的方程 Lap(φ) = ∇·X，再整体平移让源点处 φ = 0。三步都只用到同一个拉普拉斯和梯度、散度，所以 mesh、Volume、Point Cloud 只要有各自的 Lap，就都能算测地距离。</p>
+</article>
+<nav class="pn"><a href="accel-ray.html"><span>← 22</span>加速结构与射线求交</a><a class="n" href="gradient-normal.html"><span>24 →</span>梯度与法线</a></nav>
+</main>
+</body>
+</html>

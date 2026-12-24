@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="autodiff.html" aria-label="上一篇">←</a><span class="dim mono">10 / 22</span><a href="pde.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>10</b>　局部线性化　·　引用 1 篇笔记</div><h1>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</h1></div>
+<article>
+<p>邻域不平衡算子（拉普拉斯 ∇²）量的是一点的值和它周围邻域平均值差多少。连续地看，它是局部曲率矩阵的迹，即各主方向曲率的总和；在格子或 mesh 上，它是图不平衡矩阵 L = D − A 的一行。它本身只是一个静态的空间几何工具，配上时间项才变成扩散，配上源项就是有源平衡方程。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　邻域不平衡算子的理论放哪个库；这里先按”本库讲算子本身（连续、局部曲率矩阵的迹、差分模板、图矩阵），Geometry Context 的 mesh 扩散页只讲余切权重和平滑操作，Gas Dynamics 的扩散和投影页链本库”写，你要改就说。</p>
+</blockquote>
+<h2 id="先看离散的一步">先看离散的一步</h2>
+<p>在 Houdini 里用它做平滑或属性模糊，底层就是两步，重复跑：</p>
+<pre class="txt"><code>lap = neighbor_avg(f) − f       # 阶段 A：每个点算&quot;邻居平均 − 自己&quot;，即 (1/dᵢ)·Σⱼ fⱼ − fᵢ，dᵢ 是邻居个数
+f   = f + speed · lap           # 阶段 B：放进 Solver SOP 显式走一步，speed 相当于扩散系数 k × 时间步长 Δt</code></pre>
+<p>f 是被扩散的变量，就是点上的某个属性：position、color diffuse 的红色分量、position 的 y 分量、velocity 都可以。阶段 A 里代码用的 1.0 / di 和 −1 就是公式 (1/dᵢ)·Σⱼ∈N(i) fⱼ − fᵢ 的权重。阶段 B 在 Solver SOP 里是：</p>
+<pre class="c"><code>// 显式一步解扩散方程（切线一步外推），@P 即 position
+@P += chf(&quot;speed&quot;) * laplacian_result;</code></pre>
+<p>laplacian_result 决定扩散的方向和力度，chf(“speed”) 相当于扩散系数 k 与时间步长 Δt 的乘积。对照扩散方程 ∂φ/∂t = k·∇²φ：φ 是顶点属性，∇² 是代码算出来的权重和邻居索引，它定义了信息从一个点流向另一个点的通道。所以代码构建的图结构（i[]<span class="citation" data-cites="col">@col</span> 和 f[]<span class="citation" data-cites="value">@value</span>）不是扩散方程里的变量，而是算子本身，是系统的传导规则。原页的一句话：代码计算的是网格拓扑的”传导结构”，它规定了变量分布不均匀时，每个顶点以多大权重和邻居平摊、对消这个不均匀性。</p>
+<p>几何体平滑时迭代计算的就是每个顶点的这份”邻居平均 − 自己”（mesh 处理里叫拉普拉斯坐标），本质是在模拟信息在表面上的扩散，从而抹平锐利边缘。mesh 上带余切权重的版本、雕刻笔刷和同类的平滑 VEX 例子，见 Geometry Context 的 mesh 拉普拉斯与扩散页。</p>
+<h2 id="损有余而补不足">损有余而补不足</h2>
+<p>在物理世界中，大自然总是倾向于”损有余而补不足”。如果某一点的温度、浓度或动量高于周围环境，邻域不平衡算子就会得出一个负值，指示该点应该把多余的量向外释放；反之则吸收。它精确量化了这种局部不平衡的程度，因此成为抹平差异、实现均匀化的核心驱动力。中心点高于平均值时 ∇²φ &lt; 0，该点值下降；低于平均值时该点值上升，所以扩散会消除场中的高频分量。</p>
+<p>但不能在数学和物理上把它和扩散完全等同，原因有两个。</p>
+<p>第一，静态几何和动态过程不是一回事。邻域不平衡算子是一个纯粹的静态空间微分算子，只描述此刻空间状态的不平衡度；扩散是随时间演化的过程。完整的扩散方程是 ∂u/∂t = α·∇²u，算子只是右边的一部分，没有左边的时间项，系统就”扩散”不起来。</p>
+<p>第二，它的用处远不止扩散。在波动方程 ∂²u/∂t² = c²·∇²u 里，它结合的是时间的二阶导数，驱动的是能量的传播与振荡，而不是抹平差异。在有源平衡方程和零源平衡方程（泊松方程、拉普拉斯方程）里完全没有时间项，它们描述静电场分布或无旋势流，这里它代表的是”系统已经完成所有内部妥协后，达到的全局最稳定平衡状态”。在黏性流体动量方程（Navier–Stokes）里，黏性项也由它主导，物理图像是流体层与层之间速度差异的抹平，本质就是动量在空间里的扩散，宏观表现为黏滞摩擦力。三类方程的区别见 <a href="pde.html">PDE 三类型</a>。</p>
+<p>原页的总结：“在学习和构建直觉时，直接将拉普拉斯算子视为’测量局部不均匀度并引发扩散的算子’是极其高效的。只要在推导更复杂的物理方程时，心里清楚它只是一个纯粹的空间几何工具，就能避免概念上的混淆。”</p>
+<h2 id="两种读法是同一个量">两种读法是同一个量</h2>
+<p>“和邻居平均之差”与”局部曲率的总和”不是两种互相否定的说法，而是同一个量的两种读法。原格林函数页写过”不能简单说成’某点与周围平均值的差’“，这句和本页冲突，这里统一成下面的关系（原文写作”不能简单说成……“，这里改正，详见 <a href="poisson.html">有源平衡方程与点源响应函数</a>）。</p>
+<p>离散时，二维五点模板就是 (u_E + u_W + u_N + u_S − 4u) / h² = 4 × (邻居平均 − u) / h²，一维三点模板 (u_{i−1} − 2u_i + u_{i+1}) / h² = 2 × (邻居平均 − u_i) / h²。连续时，以一点为中心取半径 r 的小球面，球面上的平均值减去中心值 ≈ (r²/6)·∇²u（三维；二维小圆周上是 (r²/4)·∇²u）。所以 ∇²u 就是”邻居平均 − 自己”除以一个只和邻域大小有关的系数（补写）。</p>
+<h2 id="局部曲率矩阵的迹">局部曲率矩阵的迹</h2>
+<p>局部曲率矩阵（黑塞）是梯度的局部拉伸矩阵：对一个函数先求梯度，再对这个梯度向量求局部拉伸矩阵，得到的就是它。它的主对角线是对各个变量的二阶偏导数 ∂²f/∂x²、∂²f/∂y²、∂²f/∂z²，迹是主对角线之和，正好就是 ∇²f = ∂²f/∂x² + ∂²f/∂y² + ∂²f/∂z²。</p>
+<p>几何上，局部曲率矩阵描述函数的局部弯曲，迹等于特征值之和，也就是各主方向曲率的总和。局部曲率矩阵保存了一点在所有方向上的完整二阶信息，求迹把这些信息浓缩成一个标量，就是邻域不平衡算子。曲率矩阵本身、主曲率方向和极值判定见 <a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>。顺带一组对应：散度 = 局部拉伸矩阵的迹，旋度 = 它的反对称部分，邻域不平衡算子 = 局部曲率矩阵的迹（补写）。</p>
+<h2 id="算子之间的关系">算子之间的关系</h2>
+<p>三维里，梯度、旋度、散度依次把形式的次数升一阶，邻域不平衡算子是先取梯度再取散度：</p>
+<pre class="txt"><code>梯度              0-form → 1-form
+旋度              1-form → 2-form
+散度              2-form → 3-form
+邻域不平衡算子    div ∘ grad，所以是二阶算子</code></pre>
+<p>你的判断：“算子之间的关系由几何、拓扑和约束决定，不是代数替换得来的。”压力和散度就是一个例子：物理量之间的关系可以写成”A 的作用 = 让某个约束成立”。“散度是几何测度，压力是使速度满足散度为 0 的约束力度系数（拉格朗日乘子）。压力是为了解散度而求出来的，散度不是由压力换算出来的。”压力投影里为什么要解这个算子，见 Gas Dynamics 的 Gas Project Non Divergent 页；扩散方程的显式和隐式解法见 Gas Dynamics 的 Gas Viscosity &amp; Gas Diffuse 页。</p>
+<figure class="f-na-laplacian box"><span class="tag">图 · 邻居平均 − 自己</span>
+<style>
+.f-na-laplacian{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-laplacian svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-laplacian .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-laplacian button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-laplacian button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-laplacian button.main,.f-na-laplacian button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-laplacian input[type=range]{accent-color:var(--acc)}
+.f-na-laplacian label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-laplacian .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-laplacian .ro span{display:block;color:var(--mute)}
+.f-na-laplacian .tg{fill:var(--accfill)}
+.f-na-laplacian .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-laplacian .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-laplacian .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-laplacian .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-laplacian .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-laplacian .ax{stroke:var(--rule);stroke-width:1}
+.f-na-laplacian .tk{stroke:var(--line);stroke-width:1}
+.f-na-laplacian .ed{stroke:var(--rule);stroke-width:1.4}
+.f-na-laplacian .stem{stroke:var(--faint);stroke-width:1}
+.f-na-laplacian .avg{stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2}
+.f-na-laplacian .gap{stroke:var(--acc);stroke-width:1.6}
+.f-na-laplacian .pt{fill:var(--ink);cursor:ns-resize;touch-action:none}
+.f-na-laplacian .pt.sel{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-laplacian .hit{fill:transparent;cursor:ns-resize;touch-action:none}
+.f-na-laplacian .bp{fill:var(--acc);opacity:.85}
+.f-na-laplacian .bn{fill:var(--hin);opacity:.85}
+.f-na-laplacian .cell{fill:none;stroke:var(--line);stroke-width:.6}
+.f-na-laplacian .row{fill:var(--hov);stroke:var(--acc);stroke-width:1}
+.f-na-laplacian .cz{fill:var(--faint)}
+.f-na-laplacian .cd{font:600 10px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-na-laplacian .co{font:10px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-laplacian .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-laplacian .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 380" role="img" aria-label="一条 10 个点的链，每点的值可以上下拖；下面的条形是每点的邻居平均减自己；右边是图不平衡矩阵 L = D − A，选中点的那一行高亮；按扩散一步看高处降、低处升">
+<g class="f-na-laplacian-st"></g>
+<g class="f-na-laplacian-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">扩散一步</button>
+<button type="button" data-op="play">自动扩散</button>
+<button type="button" data-op="reset">重置</button>
+<button type="button" data-op="sign">条形：+∇²（邻居平均 − 自己）</button>
+<label>k·Δt <input type="range" min="0.1" max="1" step="0.05" value="0.5" data-op="k"><b class="f-na-laplacian-kv">0.50</b></label>
+</div>
+<p class="ro" id="f-na-laplacian-ro"></p>
+<figcaption>左上是一条 10 个点的链（只和左右相连，两端只有一个邻居），点的高度是属性值，可以上下拖；虚线短横是该点邻居的平均，紫色竖线就是"邻居平均 − 自己"。下面的条形把这个差画出来：紫色朝上表示该点比邻居低、要吸收，蓝色朝下表示比邻居高、要释放。右边是 L = D − A，点哪个点就高亮哪一行（对角线是邻居个数，邻居处是 −1，每行和为 0）。按"扩散一步"做 f ← f − (k·Δt/2)·L·f，内部点上正好是 f + k·Δt·(邻居平均 − 自己)；总量 Σf 不变。切换条形会看到 L·f 和"邻居平均 − 自己"方向相反。</figcaption>
+<script>
+{
+/*CORE*/
+const N = 10;
+const NB = []; for (let i = 0; i < N; i++) { const a = []; if (i > 0) a.push(i - 1); if (i < N - 1) a.push(i + 1); NB.push(a); }
+const INIT = [0, 0, 0.1, 0.9, 0.2, 0, -0.5, -0.7, -0.1, 0];
+function lapAvg(f) { return f.map((v, i) => NB[i].reduce((s, j) => s + f[j], 0) / NB[i].length - v); }   // +∇² 方向：邻居平均 − 自己
+function lapL(f) { return f.map((v, i) => NB[i].length * v - NB[i].reduce((s, j) => s + f[j], 0)); }  // L = D − A 乘 f：自己 × 度 − 邻居和
+function stepL(f, k) { const L = lapL(f); return f.map((v, i) => v - 0.5 * k * L[i]); }                 // 内部点 = f + k·(平均 − 自己)
+function Lrow(i) { const r = new Array(N).fill(0); r[i] = NB[i].length; NB[i].forEach(j => r[j] = -1); return r; }
+const sum = f => f.reduce((s, v) => s + v, 0);
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-laplacian');
+const st = root.querySelector('.f-na-laplacian-st'), dy = root.querySelector('.f-na-laplacian-dy');
+const ro = root.querySelector('#f-na-laplacian-ro'), kv = root.querySelector('.f-na-laplacian-kv');
+const svg = root.querySelector('svg');
+const X0 = 42, SP = 30, Y0 = 130, AMP = 70, BY = 300, BS = 34;
+const MX = 352, MY = 96, CS = 17;
+let f, sel = 3, steps = 0, k = 0.5, useL = false, timer = null, drag = -1;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const px = i => X0 + i * SP, py = v => Y0 - v * AMP;
+
+function staticLayer() {
+  let s = '';
+  s += tag(14, 14, '链上的值 f');
+  s += `<line class="ax" x1="${X0 - 18}" x2="${px(N - 1) + 18}" y1="${Y0}" y2="${Y0}"/>`;
+  for (const v of [1, -1]) s += `<line class="tk" x1="${X0 - 18}" x2="${px(N - 1) + 18}" y1="${py(v)}" y2="${py(v)}"/><text class="lt" x="${X0 - 22}" y="${py(v) + 4}" text-anchor="end">${v > 0 ? '+1' : '−1'}</text>`;
+  s += `<line class="sep" x1="10" x2="330" y1="222" y2="222"/>`;
+  s += tag(14, 230, '每点的差');
+  s += `<line class="ax" x1="${X0 - 18}" x2="${px(N - 1) + 18}" y1="${BY}" y2="${BY}"/>`;
+  for (let i = 0; i < N; i++) s += `<text class="lt" x="${px(i)}" y="${BY + 72}" text-anchor="middle">${i}</text>`;
+  s += tag(MX, 14, 'L = D − A');
+  s += `<text class="zh" x="${MX}" y="${MY - 20}">对角 = 邻居个数</text>`;
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) s += `<rect class="cell" x="${MX + c * CS}" y="${MY + r * CS}" width="${CS}" height="${CS}"/>`;
+  st.innerHTML = s;
+}
+function reset() { f = INIT.slice(); steps = 0; draw(); }
+function draw() {
+  const A = lapAvg(f), L = lapL(f), bars = useL ? L : A;
+  let s = '';
+  for (let i = 0; i < N - 1; i++) s += `<line class="ed" x1="${px(i)}" x2="${px(i + 1)}" y1="${py(f[i]).toFixed(1)}" y2="${py(f[i + 1]).toFixed(1)}"/>`;
+  for (let i = 0; i < N; i++) {
+    const x = px(i), y = py(f[i]), ya = py(f[i] + A[i]);
+    s += `<line class="stem" x1="${x}" x2="${x}" y1="${Y0}" y2="${y.toFixed(1)}"/>`;
+    s += `<line class="avg" x1="${x - 8}" x2="${x + 8}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/>`;
+    if (Math.abs(A[i]) > 0.01) s += `<line class="gap" x1="${x}" x2="${x}" y1="${y.toFixed(1)}" y2="${ya.toFixed(1)}"/>`;
+    const h = Math.max(-48, Math.min(48, bars[i] * BS));
+    s += `<rect class="${h >= 0 ? 'bp' : 'bn'}" x="${x - 6}" y="${(h >= 0 ? BY - h : BY).toFixed(1)}" width="12" height="${Math.abs(h).toFixed(1)}"/>`;
+    s += `<circle class="hit" data-i="${i}" cx="${x}" cy="${y.toFixed(1)}" r="13"/>`;
+    s += `<circle class="pt${i === sel ? ' sel' : ''}" data-i="${i}" cx="${x}" cy="${y.toFixed(1)}" r="5.5"/>`;
+  }
+  // 选中点的标注
+  const sx = px(sel), syv = py(f[sel]);
+  const lx = sel < 5 ? sx + 22 : sx - 22, anchor = sel < 5 ? 'start' : 'end';
+  const ly = Math.max(40, Math.min(206, syv - 30));
+  s += `<path class="ldr" d="M${sx} ${syv.toFixed(1)}L${lx} ${ly}"/>`;
+  s += `<text class="mt" x="${lx + (sel < 5 ? 3 : -3)}" y="${ly - 3}" text-anchor="${anchor}">f${sub(sel)}</text>`;
+  s += `<text class="zh" x="322" y="${BY - 56}" text-anchor="end">${useL ? '(L·f)ᵢ = 自己×度 − 邻居和' : '邻居平均 − 自己'}</text>`;
+  // 矩阵
+  s += `<rect class="row" x="${MX}" y="${MY + sel * CS}" width="${N * CS}" height="${CS}"/>`;
+  for (let r = 0; r < N; r++) {
+    const row = Lrow(r);
+    for (let c = 0; c < N; c++) {
+      const cx = MX + c * CS + CS / 2, cy = MY + r * CS + CS / 2;
+      if (row[c] === 0) s += `<circle class="cz" cx="${cx}" cy="${cy}" r="1"/>`;
+      else s += `<text class="${r === c ? 'cd' : 'co'}" x="${cx}" y="${cy + 3.5}" text-anchor="middle">${row[c] > 0 ? row[c] : '−1'}</text>`;
+    }
+  }
+  s += `<text class="lt" x="${MX + N * CS + 4}" y="${MY + sel * CS + 12}">${sel}</text>`;
+  const ry = MY + N * CS + 22;
+  s += `<text class="nm" x="${MX}" y="${ry}">第 ${sel} 行 · f = (${f[sel].toFixed(2)})</text>`;
+  s += `<text class="nm" x="${MX}" y="${ry + 17}">(L·f)${sub(sel)} = ${L[sel].toFixed(3)}</text>`;
+  s += `<text class="nm" x="${MX}" y="${ry + 34}">平均 − 自己 = ${A[sel].toFixed(3)}</text>`;
+  s += `<text class="nm" x="${MX}" y="${ry + 51}">= −(L·f)${sub(sel)} / ${NB[sel].length}</text>`;
+  dy.innerHTML = s;
+  const nb = NB[sel].map(j => `f${sub(j)}=${f[j].toFixed(2)}`).join('，');
+  ro.innerHTML = `扩散 ${steps} 步　k·Δt = ${k.toFixed(2)}　总量 Σf = ${sum(f).toFixed(3)}　最大差 = ${Math.max(...A.map(Math.abs)).toFixed(3)}` +
+    `<span>选中点 ${sel}：自己 ${f[sel].toFixed(2)}，邻居 ${nb}，邻居平均 − 自己 = ${A[sel].toFixed(3)}（${A[sel] > 0.005 ? '比邻居低，下一步上升' : A[sel] < -0.005 ? '比邻居高，下一步下降' : '已和邻居持平'}）。</span>`;
+}
+function sub(n) { return String(n).split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join(''); }
+function step() { f = stepL(f, k); steps++; draw(); }
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '自动扩散'; }
+function toVal(e) {
+  const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const y = (e.clientY - r.top) / (r.height || 1) * vb.height;
+  return Math.max(-1.3, Math.min(1.3, (Y0 - y) / AMP));
+}
+svg.addEventListener('pointerdown', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const i = t.getAttribute('data-i'); if (i === null || i === undefined) return;
+  sel = +i; drag = sel; stop();
+  if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  e.preventDefault && e.preventDefault(); draw();
+});
+svg.addEventListener('pointermove', e => { if (drag < 0) return; f[drag] = toVal(e); steps = 0; draw(); });
+svg.addEventListener('pointerup', () => { drag = -1; });
+svg.addEventListener('pointercancel', () => { drag = -1; });
+root.querySelector('[data-op=k]').addEventListener('input', e => { k = +e.target.value || 0.5; kv.textContent = k.toFixed(2); draw(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); step(); }
+  else if (op === 'reset') { stop(); reset(); }
+  else if (op === 'sign') { useL = !useL; b.textContent = useL ? '条形：L·f（自己×度 − 邻居和）' : '条形：+∇²（邻居平均 − 自己）'; b.classList.toggle('on', useL); draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '暂停';
+    timer = setInterval(() => { step(); if (steps >= 400) stop(); }, 260);
+  }
+});
+staticLayer(); reset();
+void reduce;
+}
+</script>
+</figure>
+<h2 id="图不平衡矩阵-l-d-a">图不平衡矩阵 L = D − A</h2>
+<p>“差分网格就是一个无向正则图，而五点差分模板是图拉普拉斯算子在这个图上的直接应用。”图上的计算，核心是把离散的拓扑结构同构映射成矩阵，再用纯粹的矩阵运算求节点上的场变量。你的口语原话正好对应矩阵的一行：</p>
+<p>“某个dof对自己，对角线上一个”：对应主对角线上的值，也就是度矩阵 D，代表中心节点本身的权重（五点差分里的 4，七点差分里的 6）。</p>
+<p>“对其他的六个位置也有一个系数”：说的是三维七点模板，中心加上上下、左右、前后 6 个相邻面节点。</p>
+<p>“我这个dof对自己的影响因子，对其他人的影响因子”：在 Ax = b 里，一行就是局部邻域内中心与四周的相互作用（扩散或黏性）。</p>
+<p>方程里的系数矩阵并不单单是邻接矩阵。邻接矩阵 A 只记录”谁和谁相连”，加上主对角线上的度数，才构成图不平衡矩阵（图拉普拉斯）L = D − A。系数矩阵本质上就是”穿上了’物理外衣’的连接矩阵”，和底层拓扑完全同构，分三层读：</p>
+<p>非零元素的位置勾勒出连接的骨架。除主对角线外，Aᵢⱼ 不为 0 就代表节点 i 和 j 在网格中相连，为 0 就不相邻。把所有非零的非对角元素换成 1、对角线换成 0，就得到纯粹的邻接矩阵。</p>
+<p>非零元素的数值给连接赋予物理权重。连接矩阵只回答”连不连”，系数矩阵还回答”连得多紧”。均匀网格的简单扩散里这些值统一是 −1 或 −1/h²；在不均匀网格或各向异性材料里，Aᵢⱼ 变成”刚度”或”传导系数”，但只要不是 0，连接关系就在。刚度矩阵是另一种造法，同样的结构见 <a href="fem.html">有限元刚度矩阵</a>。</p>
+<p>主对角线是连接的总汇。Aᵢᵢ 对应度矩阵，表示节点连出去几条边；在物理方程里通常是所有相邻连接权重之和（满足守恒律），所以每行加起来为 0，五点差分里中心是 4、邻居是 −1。</p>
+<p>系数矩阵的非零分布（sparsity pattern）就是网格连接矩阵的直接”倒模”：计算机只要扫描哪里有非零元素，就能重建整个网格的拓扑。这一行是怎么从差分模板来的，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>；对角线等于其余之和这件事，在迭代求解里就是弱对角占优，见 <a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<p>原页这一节有一张从 Obsidian 粘过来的图和一张邻接矩阵示意图，“图结构上的传播”一节还有两张图，这次都看不到。</p>
+<h2 id="符号约定">符号约定</h2>
+<p>本页有两套符号，原页没说明，这里写清楚。矩阵那一套”中心 4、邻居 −1”是 L = D − A，乘到 f 上得到 (Lf)ᵢ = dᵢ·fᵢ − Σⱼ fⱼ，它是”自己 × 度 − 邻居和”，方向和 ∇² 相反（五点模板时 Lf = −h²·∇²f）。阶段 A 那一套 (1/dᵢ)·Σⱼ fⱼ − fᵢ 是”邻居平均 − 自己”，方向和 +∇² 一致，还除了度数。两者的关系是 (Lf)ᵢ = −dᵢ × ((1/dᵢ)·Σⱼ fⱼ − fᵢ)。所以同一个扩散一步，用矩阵写是 f ← f − k·L·f，用阶段 A 写是 f ← f + k·lap。矩阵取 −∇² 这一边，是为了让它半正定，正好接上有源平衡方程页里”−A 正定”的说法（补写）。</p>
+<h2 id="图上的传播是同一个算子">图上的传播是同一个算子</h2>
+<p>“只要涉及到图结构上的传播，无论流体模拟中的网格还是 mesh 几何体，都是同一个离散拉普拉斯。”流体里是定点视角的规则格子，几何里是 mesh 的点和边，差别只在邻居是谁、权重多大。</p>
+<p>“线性代数的计算空间和离散流体的空间没有区分：矩阵形式只是把每个格点上相同的操作写到了一起。”PCG 的计算细节、多重网格和 AMGPCG 见 Gas Dynamics 的 Gas Project Non Divergent Multigrid 页。</p>
+<blockquote class="src"><p>原笔记（1 篇）：拉普拉斯算子（连续 / 图拉普拉斯 / 黑塞迹）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="autodiff.html"><span>← 09</span>计算图、链式法则与自动微分</a><a class="n" href="pde.html"><span>11 →</span>PDE 三类型：平流、扩散、压力投影</a></nav>
+</main>
+</body>
+</html>

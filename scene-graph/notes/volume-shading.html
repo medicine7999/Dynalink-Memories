@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volume 着色：Standard Volume 与 Whitewater · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="cpu-material.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="camera.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>07</b>　材质　·　引用 4 篇笔记</div><h1>Volume 着色：Standard Volume 与 Whitewater</h1></div>
+<article>
+<p>渲染器不是把 Volume 的格子一个个画成小方块，而是把网格当成一个连续函数来采样，“格子只是存储方式，不是显示方式”。Volume 着色就是沿一条光线一路采样这个连续函数：每走一步，按吸收和散射扣掉一部分透射率，再把这一步散射进来的光和自发光乘上当前透射率加进像素。Standard Volume 的参数（吸收、散射、相函数、发光）、Pyro 的曲线映射、白水的两层叠加，都是在定义这一步里加什么、扣什么。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 的渲染页是否接收、放在哪；这里先按建议把”渲染器如何渲染烟雾体积”并进开头、“Karma Pyro Shader 的曲线映射”做成”Pyro 着色”一节，你要改就说。</p>
+</blockquote>
+<h2 id="一条光线一步一步怎么算">一条光线一步一步怎么算</h2>
+<p>先看渲染器沿一条光线实际做的事，写成流水线（补写）：</p>
+<pre class="txt"><code>T = 1, L = 0                                    # 透射率从 1 开始，像素亮度从 0 开始
+for t in 0, Δt, 2Δt, … , D:                      # 光线在 Volume 里走过的距离，走几十到几百步
+    x      = ray(t)
+    ρ      = sample(density, x)                  # 周围 8 个体素三线性插值，不是取所在格子的值
+    σa, σs = ρ · absorption, ρ · scattering      # 系数单位 m⁻¹
+    σt     = σa + σs
+    Ls     = Σ_lights p(ω′, ω) · L_in(x, ω′)     # 从灯那边散射到视线方向的光，L_in 自己也要往灯走一段算透射率
+    L     += T · (σs · Ls + σe(x)) · Δt          # 这一步散射进来的光 + 自发光，乘上前面累积的透射率
+    T     *= exp(−σt · Δt)                       # 再扣掉这一步的吸收和散射
+    if T &lt; 很小: break                           # 后面的东西已经看不见了
+pixel = L + T · background</code></pre>
+<p>把 Δt 取到无穷小，就是原页的核心方程。原页的写法插了换行标签、花括号结构也坏了（原文写作带 underbrace 的 LaTeX，中间夹着 <code>&lt;br /&gt;</code>，这里改正），用纯文本重写：</p>
+<pre class="txt"><code>L(x, ω) = ∫₀ᴰ T(t) · σs(t) · ∫S² p(ω′, ω) · L_in(t, ω′) dω′ dt    # 散射贡献
+        + ∫₀ᴰ T(t) · σe(t) dt                                       # 自发光贡献
+
+T(t) = exp(−∫₀ᵗ σt(s) ds)，σt = σa + σs</code></pre>
+<p>原页的话：“体积着色不是单一事件，而是沿光线路径积分（光在路径中不断与介质相互作用）。最终光强 = 散射贡献 + 自发光贡献。”T(t) 就是流水线里那个一路乘下来的 T：光从 t 处走到相机还剩多少，按指数衰减吸收（Beer–Lambert）累积。控制各向异性的是散射积分里的相函数 p(ω′, ω)：里面那层 ∫S² p(ω′, ω)·L_in dω′ 决定散射方向的分布。</p>
+<figure class="f-sg-volume-shading box"><span class="tag">图 · 光线步进</span>
+<style>
+.f-sg-volume-shading{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-volume-shading svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-volume-shading .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-volume-shading button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-volume-shading button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-volume-shading button.main,.f-sg-volume-shading button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-volume-shading input[type=range]{accent-color:var(--acc)}
+.f-sg-volume-shading label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-volume-shading .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-volume-shading .ro span{display:block;color:var(--mute)}
+.f-sg-volume-shading .tg{fill:var(--accfill)}
+.f-sg-volume-shading .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-volume-shading .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-volume-shading .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-volume-shading .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-volume-shading .cell{fill:var(--ink)}
+.f-sg-volume-shading .gl{stroke:var(--line);stroke-width:.6;fill:none}
+.f-sg-volume-shading .frame{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-volume-shading .ray{stroke:var(--ink);stroke-width:1.2}
+.f-sg-volume-shading .rayh{fill:var(--ink)}
+.f-sg-volume-shading .smp{fill:var(--acc)}
+.f-sg-volume-shading .smpo{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-sg-volume-shading .lray{stroke:#8fe3f5;stroke-width:1.2;stroke-dasharray:3 3}
+.f-sg-volume-shading .sun{stroke:#8fe3f5;stroke-width:1.2}
+.f-sg-volume-shading .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-volume-shading .tk{stroke:var(--faint);stroke-width:1}
+.f-sg-volume-shading .crho{stroke:var(--mute);stroke-width:1.2;fill:none}
+.f-sg-volume-shading .cT{stroke:var(--acc);stroke-width:1.8;fill:none}
+.f-sg-volume-shading .cL{stroke:#8fe3f5;stroke-width:1.8;fill:none}
+.f-sg-volume-shading .cur{stroke:var(--acc);stroke-width:.8;stroke-dasharray:2 3}
+.f-sg-volume-shading .sw{stroke:var(--rule);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="一条光线从相机出发穿过一团烟的密度格子，沿途等距采样，下方画出采到的密度、透射率和累积亮度">
+<g class="f-sg-volume-shading-st"></g>
+<g class="f-sg-volume-shading-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="reset">从头走</button>
+<button type="button" data-op="interp">采样：三线性</button>
+<label>density 倍数 <input type="range" class="f-sg-volume-shading-k" min="0" max="6" step="0.1" value="1.2"> <span class="f-sg-volume-shading-kv">1.2</span></label>
+<label>散射占比 σs/σt <input type="range" class="f-sg-volume-shading-a" min="0" max="1" step="0.01" value="0.8"> <span class="f-sg-volume-shading-av">0.80</span></label>
+<label>步数 <input type="range" class="f-sg-volume-shading-n" min="6" max="60" step="1" value="22"> <span class="f-sg-volume-shading-nv">22</span></label>
+</div>
+<p class="ro" id="f-sg-volume-shading-ro"></p>
+<figcaption>上面是一团烟的 density 格子（一个切片，越白越浓），一条光线从左边相机出发等距采样，每个紫点是一步；青色虚线是这一步往灯那边再走一段、算灯光透射率。下面三条曲线：灰色是沿光线采到的 density，紫色是累积透射率 T，青色是累积亮度 L。按"单步"一步一步看 T 怎么乘下去、L 怎么加上来；把采样换成最近邻，灰色曲线变成台阶，这就是格子"露出真面目"。玩具模型：二维切片、相函数取常数、没有自发光。</figcaption>
+<script>
+{
+/*CORE*/
+const COLS = 22, ROWS = 7, CELL_M = 0.2;                 // 22 × 7 个格子，一格 0.2 m
+function hash(i, j) { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }
+function makeField() {
+  const f = [];
+  for (let j = 0; j < ROWS; j++) { const row = []; for (let i = 0; i < COLS; i++) {
+    let d = 0.95 * Math.exp(-((i - 7) * (i - 7) / 9 + (j - 3.2) * (j - 3.2) / 3.5))
+          + 0.75 * Math.exp(-((i - 14.5) * (i - 14.5) / 5 + (j - 3.6) * (j - 3.6) / 2.6))
+          + 0.12 * (hash(i, j) - 0.3) * Math.exp(-((i - 11) * (i - 11) / 40));
+    row.push(Math.max(0, Math.min(1, d))); } f.push(row); }
+  return f;
+}
+function cellVal(f, i, j) { if (i < 0 || j < 0 || i >= COLS || j >= ROWS) return 0; return f[j][i]; }
+function sampleNearest(f, x, y) { return cellVal(f, Math.round(x), Math.round(y)); }          // x, y 是以格子中心为整数的坐标
+function sampleLinear(f, x, y) {                                                              // 二维切片上的双线性，三维时就是周围 8 个体素的三线性
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+  const a = cellVal(f, i, j), b = cellVal(f, i + 1, j), c = cellVal(f, i, j + 1), d = cellVal(f, i + 1, j + 1);
+  return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+}
+// 光线沿 y = yRay 从 x = -0.5 走到 COLS - 0.5；灯在上方（y 减小的方向）
+function march(f, opt) {
+  const smp = opt.linear ? sampleLinear : sampleNearest;
+  const len = COLS, dt = len / opt.n, dtm = dt * CELL_M;
+  let T = 1, L = 0; const steps = [];
+  for (let k = 0; k < opt.n; k++) {
+    const x = -0.5 + (k + 0.5) * dt, rho = smp(f, x, opt.y);
+    const st = opt.k * rho, ss = opt.a * st;
+    // 往灯走：从当前点到格子顶端，8 小步累积光学深度
+    let tau = 0; const up = (opt.y + 0.5), ns = 8, dy = up / ns;
+    for (let m = 0; m < ns; m++) tau += opt.k * smp(f, x, opt.y - (m + 0.5) * dy) * dy * CELL_M;
+    const Tl = Math.exp(-tau), Ls = Tl * opt.sun;
+    const dL = T * ss * Ls * dtm;
+    L += dL; const Tin = T; T *= Math.exp(-st * dtm);
+    steps.push({ x, rho, st, ss, Tl, Tin, T, dL, L });
+  }
+  return steps;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-volume-shading');
+const st = root.querySelector('.f-sg-volume-shading-st'), dy = root.querySelector('.f-sg-volume-shading-dy');
+const ro = root.querySelector('#f-sg-volume-shading-ro');
+const sk = root.querySelector('.f-sg-volume-shading-k'), sa = root.querySelector('.f-sg-volume-shading-a'), sn = root.querySelector('.f-sg-volume-shading-n');
+const kv = root.querySelector('.f-sg-volume-shading-kv'), av = root.querySelector('.f-sg-volume-shading-av'), nv = root.querySelector('.f-sg-volume-shading-nv');
+const X0 = 60, Y0 = 40, CW = 20, YR = 3, PY0 = 204, PY1 = 290;
+const field = makeField();
+const BG = [0.16, 0.24, 0.42], SUN = [1.0, 0.95, 0.86];
+let opt = { k: 1.2, a: 0.8, n: 22, y: YR, linear: true, sun: 1 }, steps = [], shown = 22, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function gx(x) { return X0 + (x + 0.5) * CW; }                 // 格子中心坐标 → svg x
+function gyc(y) { return Y0 + (y + 0.5) * CW; }
+function py(v) { return PY1 - Math.max(0, Math.min(1, v)) * (PY1 - PY0); }
+function rgb(c) { const g = v => Math.round(255 * Math.pow(Math.max(0, Math.min(1, v)), 1 / 2.2)); return `rgb(${g(c[0])},${g(c[1])},${g(c[2])})`; }
+
+function staticLayer() {
+  let s = '';
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const v = field[j][i]; if (v > 0.01) s += `<rect class="cell" x="${X0 + i * CW}" y="${Y0 + j * CW}" width="${CW}" height="${CW}" fill-opacity="${(v * 0.55).toFixed(3)}"/>`;
+  }
+  for (let i = 0; i <= COLS; i++) s += `<line class="gl" x1="${X0 + i * CW}" x2="${X0 + i * CW}" y1="${Y0}" y2="${Y0 + ROWS * CW}"/>`;
+  for (let j = 0; j <= ROWS; j++) s += `<line class="gl" x1="${X0}" x2="${X0 + COLS * CW}" y1="${Y0 + j * CW}" y2="${Y0 + j * CW}"/>`;
+  s += `<rect class="frame" x="${X0}" y="${Y0}" width="${COLS * CW}" height="${ROWS * CW}"/>`;
+  // 灯：上方一排向下的箭头
+  for (let x = 360; x <= 480; x += 30) s += `<line class="sun" x1="${x}" y1="14" x2="${x}" y2="32"/><path d="M${x} 36L${x - 3} 30L${x + 3} 30Z" style="fill:#8fe3f5"/>`;
+  s += `<text class="zh" x="352" y="26" text-anchor="end">灯</text>`;
+  // 相机
+  const cy = gyc(YR);
+  s += `<path d="M22 ${cy - 8}L40 ${cy - 8}L40 ${cy + 8}L22 ${cy + 8}Z" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><path d="M40 ${cy - 4}L48 ${cy - 8}L48 ${cy + 8}L40 ${cy + 4}Z" style="fill:var(--ink)"/>`;
+  s += `<text class="zh" x="31" y="${cy + 26}" text-anchor="middle">相机</text>`;
+  s += `<line class="ray" x1="50" y1="${cy}" x2="${X0 + COLS * CW + 14}" y2="${cy}"/><path class="rayh" d="M${X0 + COLS * CW + 20} ${cy}L${X0 + COLS * CW + 11} ${cy - 3.5}L${X0 + COLS * CW + 11} ${cy + 3.5}Z"/>`;
+  s += `<text class="mt" x="503" y="${cy - 8}">ω</text>`;
+  // 背景条
+  s += `<rect class="sw" x="512" y="${Y0}" width="20" height="${ROWS * CW}" style="fill:${rgb(BG)}"/><text class="lt" x="522" y="${Y0 + ROWS * CW + 14}" text-anchor="middle">背景</text>`;
+  // 下方坐标
+  s += `<path class="ax" d="M${X0} ${PY0 - 4}L${X0} ${PY1}L${X0 + COLS * CW} ${PY1}"/>`;
+  s += `<text class="lt" x="${X0 - 5}" y="${PY0 + 4}" text-anchor="end">1</text><text class="lt" x="${X0 - 5}" y="${PY1 + 4}" text-anchor="end">0</text>`;
+  for (let m = 0; m <= 4; m++) { const x = X0 + m * COLS * CW / 4; s += `<line class="tk" x1="${x}" x2="${x}" y1="${PY1}" y2="${PY1 + 4}"/><text class="lt" x="${x}" y="${PY1 + 16}" text-anchor="middle">${(m * COLS * CW_M() / 4).toFixed(1)}</text>`; }
+  s += `<text class="lt" x="538" y="${PY1 - 4}" text-anchor="end">t (m)</text>`;
+  s += `<text class="zh" x="${X0 + 4}" y="${PY0 - 8}" style="fill:var(--mute)">ρ 采样</text><text class="zh" x="${X0 + 64}" y="${PY0 - 8}" style="fill:var(--acc)">T 透射率</text><text class="zh" x="${X0 + 140}" y="${PY0 - 8}" style="fill:#8fe3f5">L 累积亮度</text>`;
+  st.innerHTML = s;
+}
+function CW_M() { return CELL_M; }
+
+function recompute(keepShown) {
+  steps = march(field, opt);
+  if (!keepShown || shown > opt.n) shown = opt.n;
+  draw();
+}
+function draw() {
+  let s = '';
+  const cy = gyc(YR), smp = opt.linear ? sampleLinear : sampleNearest;
+  // ρ 曲线：沿光线细采样
+  let p = '';
+  for (let m = 0; m <= 220; m++) { const x = -0.5 + COLS * m / 220; p += (m ? 'L' : 'M') + gx(x).toFixed(1) + ' ' + py(smp(field, x, YR)).toFixed(1); }
+  s += `<path class="crho" d="${p}"/>`;
+  // T 和 L：只画到当前步
+  let pT = `M${gx(-0.5)} ${py(1)}`, pL = `M${gx(-0.5)} ${py(0)}`;
+  for (let k = 0; k < shown; k++) { const e = steps[k], xe = gx(e.x + COLS / opt.n / 2); pT += `L${xe.toFixed(1)} ${py(e.T).toFixed(1)}`; pL += `L${xe.toFixed(1)} ${py(e.L).toFixed(1)}`; }
+  s += `<path class="cT" d="${pT}"/><path class="cL" d="${pL}"/>`;
+  // 采样点
+  for (let k = 0; k < shown; k++) { const e = steps[k], r = 2 + 3.5 * e.rho; s += `<circle class="smp" cx="${gx(e.x).toFixed(1)}" cy="${cy}" r="${r.toFixed(1)}"/>`; }
+  for (let k = shown; k < opt.n; k++) { const e = steps[k]; s += `<circle cx="${gx(e.x).toFixed(1)}" cy="${cy}" r="1.6" style="fill:var(--faint)"/>`; }
+  // 当前步：往灯的那段
+  const cur = shown > 0 ? steps[shown - 1] : null;
+  if (cur) {
+    const x = gx(cur.x);
+    s += `<line class="lray" x1="${x.toFixed(1)}" y1="${cy}" x2="${x.toFixed(1)}" y2="${Y0}"/>`;
+    s += `<circle class="smpo" cx="${x.toFixed(1)}" cy="${cy}" r="${(6 + 3.5 * cur.rho).toFixed(1)}"/>`;
+    s += `<line class="cur" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${cy + 12}" y2="${PY1}"/>`;
+    const lx = Math.min(Math.max(x + 8, X0 + 4), 280);
+    s += `<path class="cur" d="M${x.toFixed(1)} ${Y0}L${x.toFixed(1)} 27L${(x < lx ? lx : Math.min(x, lx + 70)).toFixed(1)} 27"/>` + tag(lx, 18, `第 ${shown} 步`);
+  }
+  // 像素
+  const T = cur ? cur.T : 1, L = cur ? cur.L : 0;
+  const pix = [0, 1, 2].map(c => L * SUN[c] + T * BG[c]);
+  s += `<text class="lt" x="31" y="${Y0 + 2}" text-anchor="middle">像素</text><rect class="sw" x="18" y="${Y0 + 8}" width="26" height="26" style="fill:${rgb(pix)}"/>`;
+  dy.innerHTML = s;
+  const last = steps[opt.n - 1];
+  ro.innerHTML = cur
+    ? `第 ${shown}/${opt.n} 步　t = ${((cur.x + 0.5) * CELL_M).toFixed(2)} m　ρ = ${cur.rho.toFixed(3)}　σt = ${cur.st.toFixed(2)} m⁻¹　σs = ${cur.ss.toFixed(2)} m⁻¹　灯光透射 ${cur.Tl.toFixed(3)}`
+      + `<span>这一步：L += T·σs·Ls·Δt = ${cur.Tin.toFixed(3)} × ${cur.ss.toFixed(2)} × ${cur.Tl.toFixed(3)} × ${(COLS / opt.n * CELL_M).toFixed(3)} = ${cur.dL.toFixed(4)}　T ← T·exp(−σt·Δt) = ${cur.T.toFixed(3)}</span>`
+      + `<span>走完全程：T = ${last.T.toFixed(3)}　L = ${last.L.toFixed(3)}　像素 = L·灯色 + T·背景　采样 ${opt.linear ? '三线性（切片上双线性）' : '最近邻'}</span>`
+    : `还没开始：T = 1，L = 0，像素就是背景色`;
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('button[data-op="play"]'); if (b) b.textContent = '播放'; }
+function play() {
+  if (timer) { stop(); return; }
+  if (shown >= opt.n) shown = 0;
+  const b = root.querySelector('button[data-op="play"]'); if (b) b.textContent = '暂停';
+  timer = setInterval(() => { if (shown < opt.n) { shown++; draw(); } else stop(); }, 260);
+}
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); shown = shown >= opt.n ? 1 : shown + 1; draw(); }
+  else if (op === 'play') play();
+  else if (op === 'reset') { stop(); shown = 0; draw(); }
+  else if (op === 'interp') { opt.linear = !opt.linear; b.textContent = '采样：' + (opt.linear ? '三线性' : '最近邻'); b.classList.toggle('on', !opt.linear); recompute(true); }
+}));
+sk.addEventListener('input', () => { opt.k = parseFloat(sk.value) || 0; kv.textContent = opt.k.toFixed(1); recompute(true); });
+sa.addEventListener('input', () => { opt.a = parseFloat(sa.value) || 0; av.textContent = opt.a.toFixed(2); recompute(true); });
+sn.addEventListener('input', () => { stop(); opt.n = Math.max(6, parseInt(sn.value, 10) || 22); nv.textContent = opt.n; shown = opt.n; recompute(false); });
+staticLayer(); recompute(false);
+}
+</script>
+</figure>
+<h2 id="格子只是存储方式不是显示方式">格子只是存储方式，不是显示方式</h2>
+<p>你在 Gas 库里问过：“为什么pyro的网格存储的是一格子一格子的，渲染出来确实很丝滑没有锯齿的边缘”。原页给了四个原因。</p>
+<p>第一是插值，格子之间是连续的。渲染时光线穿过体积，在任意位置采样密度，这个位置通常落在几个体素中心之间，渲染器用周围 8 个体素做三线性插值（有的支持更高阶的滤波）。所以采到的密度在空间里平滑变化，不会出现”这一格 0.3、下一格突然 0.8”的台阶。如果把体积滤波设成最近邻（box、宽度很小），就能看到一块块的方格感，这时候格子的真面目才会露出来。</p>
+<p>第二，烟本身就没有硬边。锯齿出现在”突变”的地方。烟的密度从浓到淡逐渐衰减，模拟里的平流和扩散又会进一步把它抹平，所以插值很容易把它表现得很顺。液体正好相反：它有一个锐利的界面，直接在网格上插值会糊或者出台阶，所以 FLIP 要先转成 level set 再变成表面（见 Gas Dynamics 的自由液面与窄带页）。</p>
+<p>第三，体积积分在做平均。一条光线会在体积里采几十到几百个样本，累积透射率和散射光，每个像素的颜色是沿途很多次采样的加权结果，本身就带很强的平滑作用。再加上像素滤波、每像素多次采样和运动模糊，单个体素的边界基本不可能显现出来。</p>
+<p>第四，体素通常比像素小或差不多大。以常见的分辨率，一个体素投影到屏幕上往往不到几个像素。只有镜头贴得很近、体素分辨率又低的时候，才会看到”糊”或者”块状”，而且通常先看到的是糊（插值把细节抹平），而不是锯齿。</p>
+<p>什么时候会穿帮：分辨率太低时烟会像一团棉花，缺少细节；镜头贴近烟的边缘时，偶尔能看出体素的格子纹理。前者靠提高分辨率或上采样解决，后者在渲染器里把体积滤波换成更宽的钟形（Gaussian）或三次滤波通常就能抹掉。插值本身的理论在 Geometry Context 的 Volume 笔记里。</p>
+<h2 id="参数吸收散射相函数发光">参数：吸收、散射、相函数、发光</h2>
+<p>体积着色基于辐射传输方程（Radiative Transfer Equation），核心包含三个过程：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>过程</th>
+<th>含义</th>
+<th>着色器对应</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>吸收（Absorption）</td>
+<td>光强随路径减少</td>
+<td>吸收系数 σa（absorption coefficient）</td>
+</tr>
+<tr class="even">
+<td>散射（Scattering）</td>
+<td>光线改变传播方向</td>
+<td>散射系数 σs + 相函数（Phase Function）</td>
+</tr>
+<tr class="odd">
+<td>自发光（Emission）</td>
+<td>材质内部发光</td>
+<td>发光分布函数 EDF</td>
+</tr>
+</tbody>
+</table></div>
+<p>能量损失来自两个系数：吸收系数控制光被吸收的概率，散射系数控制光被随机散射的概率，二者单位都是 m⁻¹，也就是每走一米发生一次的期望次数。它们在流水线里乘上 density，所以 density 越大、这一步扣掉的透射率越多。</p>
+<p>体积分布函数（Volume Distribution Function, VDF）描述参与介质中光的散射分布。原页写”VDF 总是归一化——对所有方向积分为 1.0，只控制光线改变方向的概率，不改变能量总量”，这句说的其实是相函数：相函数 p 对所有方向积分为 1，只决定散射后往哪个方向走、不改变能量；VDF 除了相函数还带着吸收和散射系数，能量损失正是它管的（原文把相函数的性质写在了 VDF 上，这里改正）。</p>
+<p>相函数是定义在球面上的函数（输入方向 ω′、输出方向 ω），可以用球谐函数（Spherical Harmonics）展开表示；BRDF 表示各向异性反射时也可以在角度空间里用球谐函数展开。MaterialX 用的是单参数前后向相函数（Henyey-Greenstein），一个 anisotropy 参数就够：−1 是全部往回散（后向），0 是各向同性，+1 是全部往前散（前向）。烟和云一般偏前向，所以逆光看烟边会亮（补写）。</p>
+<p>体积自身也可以发光，用发光分布函数（Emission Distribution Function, EDF）。体积发光的单位是 W·m⁻³·sr⁻¹，和面光源 EDF 的单位（W·m⁻²·sr⁻¹）不同（原文单位写成被 $ 包进中文括号的残缺公式，这里改正）：体积发光是”每走一米加多少辐射亮度”，沿光线积分一段长度才变成像素上的亮度，所以多一个 m⁻¹（补写）。这个单位是否和 MaterialX 规范原文一致（待查）。</p>
+<p>MaterialX 里和体积有关的几种类型：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VDF</td>
+<td>Volume Distribution Function（体积散射函数）</td>
+</tr>
+<tr class="even">
+<td>EDF</td>
+<td>Emission Distribution Function（体积或表面发光函数）</td>
+</tr>
+<tr class="odd">
+<td>volumeshader</td>
+<td>完整的体积着色器，最终被渲染器调用</td>
+</tr>
+<tr class="even">
+<td>BSDF / surfaceshader</td>
+<td>可与 VDF 叠加形成”表面 + 内部介质”结构</td>
+</tr>
+</tbody>
+</table></div>
+<p>两个 VDF 节点：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>节点</th>
+<th>关键输入</th>
+<th>物理意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>absorption_vdf</code></td>
+<td>absorption (color3)</td>
+<td>纯吸收介质；RGB 通道分别给出每米吸收率，典型用来模拟透明但有颜色的液体或烟雾</td>
+</tr>
+<tr class="even">
+<td><code>anisotropic_vdf</code></td>
+<td>absorption (color3)、scattering (color3)、anisotropy (float)</td>
+<td>用单参数前后向相函数；anisotropy（−1～1）控制后向散射、各向同性或前向散射</td>
+</tr>
+</tbody>
+</table></div>
+<p>Standard Volume 和材质里的透射、次表面散射是同一套辐射传输（吸收、散射、相函数），区别只在边界和介质：透射和次表面有 mesh 表面的介电界面、内部介质均匀，Standard Volume 没有界面、密度来自不均匀的 VDB 场，射线直接穿过体积沿路积分。三行对照表在 <a href="openpbr.html">OpenPBR 的参数结构</a>。表面材质那边的积分和抽样见 <a href="material-integral.html">材质在算什么</a>。</p>
+<h2 id="pyro-着色曲线映射">Pyro 着色：曲线映射</h2>
+<p>用 Source Range 选定一段温度，映射到曲线的横轴上，再用曲线高度决定这段温度的亮度或颜色。</p>
+<p>你录的原话：“曲线跟这个 temperature 的值。 source range 从左到右会根据我输入的这个值去 temp 把 temperature 场这一这一排的数组给映射进去。如果说它 temperature 场它高于二，那我这个场就映射不到，那我这个曲线就映射不到了。”整理成一句：Source Range 把一段温度映射到曲线横轴，超出最大值（这里是 2）的温度在曲线上没有自己的位置。下面一节会写清楚，“映射不到”不等于不发光：高于最大值的温度被钳到最右端，仍然发光，只是彼此没有亮度差别。</p>
+<p>原页嵌了一个你做的 Source Range 交互图（pyro_ramp_source_range_mapping.html），在原页里，这里看不到；下面第二张图按这页的说法重画了一个。</p>
+<p>调曲线：</p>
+<ul>
+<li>高温更强：拉高右边</li>
+<li>低温更弱：压低左边</li>
+<li>中温更亮：抬高中间</li>
+<li>火变细：左端压到 0，或提高 Source Range 最小值</li>
+</ul>
+<p>Source Range：曲线两端对应 Source Range 这两个固定数值，不是每帧场的最小值和最大值，不会自动归一化。范围固定，同一温度在每帧才是同一亮度，火变冷时自然变暗。</p>
+<ul>
+<li>高于最大值：钳到最右端，仍然发光，但彼此没有亮度差别</li>
+<li>低于最小值：钳到最左端，最左端高度为 0 时不发光</li>
+<li>最大值设太大：曲线右段用不到，调了没反应</li>
+<li>最大值设太小：高温全被钳平，火芯糊成一片</li>
+</ul>
+<p>最大值用 Compute Range（Pyro Bake Volume / Pyro Solver SOP）查，它只算当前帧，要多看几个关键帧；也可以用 Volume Reduce。最小值不必照抄，按想要的火焰边缘调。</p>
+<p>补充三条。设计目的是模拟和外观分开，改曲线不用重新模拟；Pyro 的 temperature 通常不是真实开尔文温度。映射出的 Le 是体积发光系数，像素亮度还要沿光线累加，并受透射率影响：L = ∫ T(s)·Le(x(s)) ds，就是上面核心方程的自发光那一项，也就是流水线里的 σe(x)。Blackbody 模式下颜色不走 ramp；Planck Blackbody 高温时功率增长很快，可能要压低强度。火盆工程（pcgfire）里调的就是这一套。</p>
+<figure class="f-sg-volume-shading-2 box"><span class="tag">图 · Pyro 曲线映射</span>
+<style>
+.f-sg-volume-shading-2{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-volume-shading-2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-sg-volume-shading-2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-volume-shading-2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-volume-shading-2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-volume-shading-2 button.main,.f-sg-volume-shading-2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-volume-shading-2 input[type=range]{accent-color:var(--acc)}
+.f-sg-volume-shading-2 label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-volume-shading-2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-volume-shading-2 .ro span{display:block;color:var(--mute)}
+.f-sg-volume-shading-2 .tg{fill:var(--accfill)}
+.f-sg-volume-shading-2 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-volume-shading-2 .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-volume-shading-2 .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-volume-shading-2 .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-volume-shading-2 .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-volume-shading-2 .tk{stroke:var(--faint);stroke-width:1}
+.f-sg-volume-shading-2 .rng{stroke:var(--acc);stroke-width:.8;stroke-dasharray:3 3}
+.f-sg-volume-shading-2 .brk{stroke:var(--acc);stroke-width:1.2;fill:none}
+.f-sg-volume-shading-2 .ramp{stroke:var(--acc);stroke-width:2;fill:none}
+.f-sg-volume-shading-2 .clamp{stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4;fill:none;opacity:.7}
+.f-sg-volume-shading-2 .area{fill:var(--acc);fill-opacity:.1}
+.f-sg-volume-shading-2 .knob{fill:var(--accfill);stroke:var(--accink);stroke-width:1.4;cursor:ns-resize;touch-action:none}
+.f-sg-volume-shading-2 .prof{stroke:#8fe3f5;stroke-width:1.6;fill:none}
+.f-sg-volume-shading-2 .hot{stroke:var(--hbd);stroke-width:3;fill:none;opacity:.75}
+.f-sg-volume-shading-2 .sw{stroke:var(--rule);stroke-width:1;fill:none}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="上面是温度到发光强度的曲线，曲线两端对应 Source Range 的最小值和最大值，外面被钳平；下面是一个火焰截面的温度和映射出的发光条">
+<g class="f-sg-volume-shading-2-st"></g>
+<g class="f-sg-volume-shading-2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="f0">第 1 帧 热</button>
+<button type="button" data-op="f1">第 2 帧</button>
+<button type="button" data-op="f2">第 3 帧 冷</button>
+<button type="button" data-op="norm">对照：每帧自动归一化</button>
+<label>最小值 <input type="range" class="f-sg-volume-shading-2-lo" min="0" max="1.8" step="0.05" value="0.3"> <span class="f-sg-volume-shading-2-lov">0.30</span></label>
+<label>最大值 <input type="range" class="f-sg-volume-shading-2-hi" min="0.6" max="4" step="0.05" value="2"> <span class="f-sg-volume-shading-2-hiv">2.00</span></label>
+</div>
+<p class="ro" id="f-sg-volume-shading-2-ro"></p>
+<figcaption>上面横轴是 temperature，紫色曲线只铺在 Source Range 的最小值和最大值之间，三个紫点可以上下拖（左端、中间、右端的高度），两侧虚线是被钳平的部分。下面青色是一个火焰截面的温度，红色粗线标出高于最大值的那段；最下面一条是每个位置映射出的发光强度。切到第 2、3 帧，火变冷，固定的 Source Range 让它自然变暗；打开"每帧自动归一化"对照，冷火也被拉成一样亮，这正是 Source Range 不这样做的原因。</figcaption>
+<script>
+{
+/*CORE*/
+function crom(p0, p1, p2, p3, t) { const t2 = t * t, t3 = t2 * t; return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3); }
+function rampEval(h, u) {                       // h = [左, 中, 右] 三个高度，u ∈ [0,1]，三点样条，结果夹在 [0,1]
+  u = Math.max(0, Math.min(1, u));
+  const P = [h[0], h[0], h[1], h[2], h[2]];
+  const seg = u < 0.5 ? 0 : 1, t = u < 0.5 ? u * 2 : (u - 0.5) * 2;
+  return Math.max(0, Math.min(1, crom(P[seg], P[seg + 1], P[seg + 2], P[seg + 3], t)));
+}
+function mapTemp(T, lo, hi, h) { return rampEval(h, (T - lo) / Math.max(1e-6, hi - lo)); }   // 先按 Source Range 映射到横轴，超出就钳到两端
+function profile(s, peak) { return peak * Math.exp(-Math.pow((s - 0.5) / 0.2, 2)); }          // 火焰截面温度
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-volume-shading-2');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-sg-volume-shading-2-st'), dy = root.querySelector('.f-sg-volume-shading-2-dy');
+const ro = root.querySelector('#f-sg-volume-shading-2-ro');
+const slo = root.querySelector('.f-sg-volume-shading-2-lo'), shi = root.querySelector('.f-sg-volume-shading-2-hi');
+const lov = root.querySelector('.f-sg-volume-shading-2-lov'), hiv = root.querySelector('.f-sg-volume-shading-2-hiv');
+const X0 = 60, X1 = 500, TMAX = 4, GY0 = 46, GY1 = 168, PY0 = 200, PY1 = 246, SY0 = 256, SY1 = 280, NS = 88;
+const PEAKS = [3.0, 2.2, 1.4];
+let lo = 0.3, hi = 2.0, h = [0, 0.55, 1], frame = 0, norm = false, drag = -1;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 6.8; return w; }
+function tag(x, y, s, anchorMid) { const w = tw(s) + 12, xx = anchorMid ? x - w / 2 : x; return `<rect class="tg" x="${xx.toFixed(1)}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${(xx + 6).toFixed(1)}" y="${y + 13}">${s}</text>`; }
+function tx(T) { return X0 + (X1 - X0) * T / TMAX; }
+function gy(v) { return GY1 - v * (GY1 - GY0); }
+function sx(s) { return X0 + (X1 - X0) * s; }
+function py(T) { return PY1 - Math.min(1, T / TMAX) * (PY1 - PY0); }
+function fire(v) {                              // 发光强度 → 火的颜色（固定调色，只为看亮度）
+  v = Math.max(0, Math.min(1, v));
+  const r = Math.min(1, v * 2.2), g = Math.max(0, Math.min(1, v * 2.2 - 0.75)), b = Math.max(0, Math.min(1, v * 3 - 2.3));
+  const c = x => Math.round(255 * x); return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
+
+function staticLayer() {
+  let s = '';
+  s += `<path class="ax" d="M${X0} ${GY0 - 8}L${X0} ${GY1}L${X1 + 10} ${GY1}"/>`;
+  for (let T = 0; T <= TMAX; T++) s += `<line class="tk" x1="${tx(T)}" x2="${tx(T)}" y1="${GY1}" y2="${GY1 + 4}"/><text class="lt" x="${tx(T)}" y="${GY1 + 15}" text-anchor="middle">${T}</text>`;
+  s += `<text class="lt" x="538" y="${GY1 + 28}" text-anchor="end">temperature</text>`;
+  s += `<text class="lt" x="${X0 - 5}" y="${GY0 + 4}" text-anchor="end">1</text><text class="lt" x="${X0 - 5}" y="${GY1 + 4}" text-anchor="end">0</text>`;
+  s += `<text class="mt" x="30" y="${(GY0 + GY1) / 2 + 4}" text-anchor="middle">Le</text>`;
+  s += `<path class="ax" d="M${X0} ${PY0}L${X0} ${PY1}L${X1} ${PY1}"/>`;
+  s += `<text class="zh" x="${X0 - 6}" y="${(PY0 + PY1) / 2 + 4}" text-anchor="end">温度</text>`;
+  s += `<text class="zh" x="${X0 - 6}" y="${(SY0 + SY1) / 2 + 4}" text-anchor="end">发光</text>`;
+  s += `<rect class="sw" x="${X0}" y="${SY0}" width="${X1 - X0}" height="${SY1 - SY0}"/>`;
+  s += `<text class="lt" x="${X0}" y="${SY1 + 14}">火焰截面 →</text>`;
+  st.innerHTML = s;
+}
+function range() {                              // 当前实际用的范围：固定 Source Range，或对照模式下的每帧最小 / 最大
+  if (!norm) return [lo, hi];
+  return [0, PEAKS[frame]];
+}
+function draw() {
+  const [a, b] = range(), peak = PEAKS[frame];
+  let s = '';
+  // Source Range 括号
+  const xa = tx(a), xb = tx(Math.min(b, TMAX));
+  s += `<line class="rng" x1="${xa}" x2="${xa}" y1="${GY0 - 8}" y2="${PY1}"/><line class="rng" x1="${xb}" x2="${xb}" y1="${GY0 - 8}" y2="${PY1}"/>`;
+  s += `<path class="brk" d="M${xa} ${GY0 - 4}L${xa} ${GY0 - 10}L${xb} ${GY0 - 10}L${xb} ${GY0 - 4}"/>`;
+  s += tag((xa + xb) / 2, 10, norm ? '每帧 0 ～ 最高温' : 'Source Range', true);
+  // 曲线
+  let p = '', ar = `M${xa} ${GY1}`;
+  for (let k = 0; k <= 80; k++) { const u = k / 80, x = xa + (xb - xa) * u, y = gy(rampEval(h, u)); p += (k ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); ar += `L${x.toFixed(1)} ${y.toFixed(1)}`; }
+  ar += `L${xb} ${GY1}Z`;
+  s += `<path class="area" d="${ar}"/><path class="ramp" d="${p}"/>`;
+  s += `<path class="clamp" d="M${X0} ${gy(h[0])}L${xa} ${gy(h[0])}"/><path class="clamp" d="M${xb} ${gy(h[2])}L${X1 + 10} ${gy(h[2])}"/>`;
+  if (xb < X1 - 70) s += `<text class="lt" x="${(xb + X1) / 2 + 5}" y="${gy(h[2]) - 6}" text-anchor="middle">高于最大值：钳平</text>`;
+  // 三个可拖的点
+  const kx = [xa, (xa + xb) / 2, xb];
+  for (let i = 0; i < 3; i++) s += `<circle class="knob" data-k="${i}" cx="${kx[i].toFixed(1)}" cy="${gy(h[i]).toFixed(1)}" r="7"/>`;
+  // 截面温度
+  let pp = '', hot = '', inHot = false;
+  for (let k = 0; k <= 120; k++) {
+    const sv = k / 120, T = profile(sv, peak), x = sx(sv).toFixed(1), y = py(T).toFixed(1);
+    pp += (k ? 'L' : 'M') + x + ' ' + y;
+    if (T > b) { hot += (inHot ? 'L' : 'M') + x + ' ' + y; inHot = true; } else inHot = false;
+  }
+  s += `<line class="rng" x1="${X0}" x2="${X1}" y1="${py(b).toFixed(1)}" y2="${py(b).toFixed(1)}" style="opacity:.6"/><line class="rng" x1="${X0}" x2="${X1}" y1="${py(a).toFixed(1)}" y2="${py(a).toFixed(1)}" style="opacity:.6"/>`;
+  s += `<path class="prof" d="${pp}"/>`; if (hot) s += `<path class="hot" d="${hot}"/>`;
+  // 发光条
+  let nHot = 0, nDark = 0, maxLe = 0;
+  const w = (X1 - X0) / NS;
+  for (let k = 0; k < NS; k++) {
+    const sv = (k + 0.5) / NS, T = profile(sv, peak), Le = mapTemp(T, a, b, h);
+    if (T > b) nHot++; if (Le < 0.005) nDark++; maxLe = Math.max(maxLe, Le);
+    s += `<rect x="${(X0 + k * w).toFixed(2)}" y="${SY0}" width="${(w + 0.4).toFixed(2)}" height="${SY1 - SY0}" style="fill:${fire(Le)}"/>`;
+  }
+  dy.innerHTML = s;
+  const pc = v => (100 * v / NS).toFixed(0) + '%';
+  ro.innerHTML = `${norm ? '对照模式：范围跟着每帧场的最高温走' : 'Source Range'} [${a.toFixed(2)}, ${b.toFixed(2)}]　第 ${frame + 1} 帧场最高温 ${peak.toFixed(1)}　曲线高度 左 ${h[0].toFixed(2)} 中 ${h[1].toFixed(2)} 右 ${h[2].toFixed(2)}`
+    + `<span>截面里高于最大值、钳到最右端的部分 ${pc(nHot)}（这一段彼此一样亮）　不发光的部分 ${pc(nDark)}${h[0] < 0.005 ? '（左端高度为 0，低于最小值的都不发光）' : '（左端高度不为 0，低于最小值的也按左端发光）'}</span>`
+    + `<span>火芯发光强度 Le = ${maxLe.toFixed(2)}${norm ? '　每帧都被拉到最亮，火变冷也看不出来' : (frame > 0 ? '　范围固定，火变冷自然变暗' : '')}</span>`;
+}
+svg.addEventListener('pointerdown', ev => {
+  const t = ev.target, k = t && t.dataset ? t.dataset.k : undefined;
+  if (k === undefined) return;
+  drag = +k; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} ev.preventDefault();
+});
+function toSvgY(ev) { const r = svg.getBoundingClientRect(); return (ev.clientY - r.top) * 320 / (r.height || 320); }
+svg.addEventListener('pointermove', ev => { if (drag < 0) return; const v = (GY1 - toSvgY(ev)) / (GY1 - GY0); h[drag] = Math.max(0, Math.min(1, Math.round(v * 100) / 100)); draw(); });
+const end = () => { drag = -1; };
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end); svg.addEventListener('pointerleave', end);
+function setFrame(f) { frame = f; root.querySelectorAll('button[data-op^="f"]').forEach(b => b.classList.toggle('on', b.dataset.op === 'f' + f)); draw(); }
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.op || 'f0';
+  if (op === 'norm') { norm = !norm; b.classList.toggle('on', norm); draw(); }
+  else setFrame(+op.slice(1) || 0);
+}));
+slo.addEventListener('input', () => { lo = parseFloat(slo.value) || 0; if (lo > hi - 0.2) { hi = Math.min(4, lo + 0.2); shi.value = hi; hiv.textContent = hi.toFixed(2); } lov.textContent = lo.toFixed(2); draw(); });
+shi.addEventListener('input', () => { hi = parseFloat(shi.value) || 2; if (hi < lo + 0.2) { lo = Math.max(0, hi - 0.2); slo.value = lo; lov.textContent = lo.toFixed(2); } hiv.textContent = hi.toFixed(2); draw(); });
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="whitewater同一个采样点叠两层">Whitewater：同一个采样点叠两层</h2>
+<p>核心思路新旧通用：白水粒子先栅格化成 density 体积，再按体积渲染，“不是粒子一套 shader、体积一套 shader”。同一个体积采样点上叠加两层：体积层是散射 + 吸收，给出雾状、透光、厚度感；反射层是用 gradient 当法线的光泽反射，给出泡沫表面的高光。Density 控制体积的不透明度和厚度（主导雾化感）；Gradient 是因为”体积里本来没有表面法线”，用 density（或 SDF）的梯度方向充当法线，反射层才有高光。白水粒子从哪来（FLIP 白水）留在 Gas Dynamics 的白水笔记里，梯度怎么求的理论见 Geometry Context 的 Volume 笔记。</p>
+<p>旧版是 Basic Whitewater（VEX，Mantra / Karma CPU）：<code>volumeshadercore1</code>（Volume Shader Core）负责体积层，density 控制雾化与不透明度；<code>pbrreflect1</code>（PBR Non-Metallic）负责反射层，法线接 gradient。Karma XPU 不能用。</p>
+<p>新版是 Karma Whitewater VOP（原文写”H21 起”，版本待查；MaterialX）。一个节点把体积层和反射层合在一起，输出 <code>volumeshader</code>，接 volume material；Karma CPU 和 XPU 都能用，有 Karma Whitewater Material 预设可一键生成。输入：</p>
+<ul>
+<li>Absorption / Scattering：物理系数（单位 m⁻¹），可按 RGB 分别设；density 不再直接接入，要自己乘到这两个系数上</li>
+<li>Anisotropy：−1～1，负值后向散射，正值前向散射，0 均匀；超过 ±0.8 容易出 fireflies（经验值，待查）</li>
+<li>Reflect Color / Reflect Roughness：反射层染色和粗糙度（没有旧版 PBR Non-Metallic 的 IOR / 界面反射比（Fresnel）等参数）</li>
+<li>Gradient：世界空间法线，只给反射层用</li>
+</ul>
+<p>新旧对比：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>旧 Basic Whitewater</th>
+<th>新 Karma Whitewater</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>体系</td>
+<td>VEX</td>
+<td>MaterialX</td>
+</tr>
+<tr class="even">
+<td>渲染器</td>
+<td>Mantra / Karma CPU</td>
+<td>Karma CPU / XPU</td>
+</tr>
+<tr class="odd">
+<td>体积参数</td>
+<td>density × opacity/scale</td>
+<td>absorption / scattering 系数 + anisotropy</td>
+</tr>
+<tr class="even">
+<td>反射层</td>
+<td>PBR Non-Metallic（参数多）</td>
+<td>只有 reflect color / roughness</td>
+</tr>
+<tr class="odd">
+<td>法线来源</td>
+<td>gradient</td>
+<td>gradient（不变）</td>
+</tr>
+</tbody>
+</table></div>
+<p>搭建要点：SOP 里准备好两个场，density（标量 VDB）和 gradient（矢量 VDB，可用 VDB Analysis 对 density 或 SDF 求梯度）；材质里读入 density 乘到 scattering / absorption 上，gradient 接到 Gradient 输入。</p>
+<p>放回上面的流水线看，新版”density 要自己乘到系数上”就是那一行 σa, σs = ρ·absorption, ρ·scattering 交给你自己连；反射层是在同一个 x 上多加一项按 gradient 当法线算的镜面反射（补写）。</p>
+<blockquote class="src"><p>原笔记（4 篇）：Standard Volume、Whitewater Shader、渲染器如何渲染烟雾体积、Karma Pyro Shader 的曲线映射</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="cpu-material.html"><span>← 06</span>为什么复杂材质还得回 CPU</a><a class="n" href="camera.html"><span>08 →</span>USD 相机与 Lens Model</a></nav>
+</main>
+</body>
+</html>

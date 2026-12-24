@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenPBR 的参数结构：界面、介质与混合 · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="material-integral.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="cpu-material.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>05</b>　材质　·　引用 3 篇笔记</div><h1>OpenPBR 的参数结构：界面、介质与混合</h1></div>
+<article>
+<p>读 OpenPBR 的思路一句话：纯态负责物理正确，混合负责表示现实材料的不均匀。每个纯态都是”一个界面 + 一种内部介质”；Metalness 和各种 Weight 表示覆盖率或开关，不是物质成分。所以读任何一个参数只问四件事：它配置哪个界面，配置界面下面哪种介质，它是不是覆盖率或开关，它是不是叠层或其他成分。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　材质 7 篇合成一篇还是两篇；这里先按两篇互相链接写：这篇讲参数怎么组织（界面、介质、覆盖率），一个纯态里在算什么（漏斗、D、PDF）见 <a href="material-integral.html">材质在算什么：积分与概率</a>，你要改就说。</p>
+</blockquote>
+<p>OpenPBR 本身是一个大一统着色器（über-shader）的参数化：用尽量少、尽量直观的参数，让使用者尽可能停留在物理合理的范围内。DFG 那页的方法句放在这里当提醒：“节点参数是面向创作的控制接口，不是 D、F、G 三个公式项的同义词。”D、F、G 只是微表面镜面反射的计算配方，不是整个 OpenPBR 的分类表；漫反射、体积吸收和散射、Fuzz、自发光、几何裁切都不能硬塞进 DFG。</p>
+<h2 id="界面反射拿走-f剩下-1f-进入材料">界面：反射拿走 F，剩下 1−F 进入材料</h2>
+<p>介电基底的表面是一个粗糙的 GGX 微表面界面，用一个 BSDF 描述（粗糙界面透射模型，原名 Walter 2007）。它同时有反射侧和透射侧，两侧共用同一组 D、G，再用界面反射比（Fresnel）F 分配能量：</p>
+<pre class="txt"><code>反射侧  fr(ωi, ωo) = F · D · G / (4 · |n·ωi| · |n·ωo|)
+透射侧  ft(ωi, ωo) = (|ωi·ht| · |ωo·ht|) / (|n·ωi| · |n·ωo|)
+                     · ηo² · (1 − F) · D · G / (ηi·(ωi·ht) + ηo·(ωo·ht))²</code></pre>
+<p>D 是法线分布，决定高光和折射有多模糊；F 决定多少能量在界面反射（F）、多少进入材料（1−F），并随角度变化；G 是微表面之间对入射和出射方向的遮挡。ht 是透射侧的半程向量，ηi、ηo 是两侧折射率。</p>
+<p>要点有三个。DFG 描述的是整个粗糙界面，反射侧（BRDF）和透射侧（BTDF）都用它，不只描述镜面反射。界面反射只算一次：规范指出镜面反射项出现在介电基底的三种成分里，合并同类项后只保留一份（规范转述，待查）。BTDF 本来就不包含界面反射，它是同一界面上和反射互补的那部分能量 1−F。</p>
+<p>配置界面的参数：Specular Roughness 和 Anisotropy 改变 D，并和 G 联动，介电基底和金属共用这组粗糙度；Specular IOR、Specular Weight、Specular Color 改变 F，因此也改变进入材料的 1−F 和折射；薄膜（Thin Film）在界面上调制 F 产生干涉色，它不是额外的一套 DFG；涂层（Coat）是叠在基底上面的第二个介电界面，有自己的 DFG 和吸收。粗糙度的重点照 DFG 那页的原话：“它不是只’调亮或调暗 Fresnel’。它主要改变 D 的法线分布，并与 G 的遮蔽计算联动；F 仍回答界面反射率的问题。”</p>
+<h2 id="内部介质界面下面的几种纯态">内部介质：界面下面的几种纯态</h2>
+<p>介电基底的三种成分共享同一个顶部界面，区别只在界面下面装了什么介质。</p>
+<div class="tw"><table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>纯态</th>
+<th>界面下面的介质</th>
+<th>光怎么走</th>
+<th>散射函数</th>
+<th>规范举例</th>
+<th>主要参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>漫反射基底 Glossy-diffuse</td>
+<td>极致密，可视为密度无穷大</td>
+<td>进入后立刻散射，几乎在原地出射</td>
+<td>界面下的 diffuse BRDF</td>
+<td>木头、花岗岩、混凝土、纸板、墙漆</td>
+<td>Base Color、Base Diffuse Roughness</td>
+</tr>
+<tr class="even">
+<td>次表面散射 Subsurface</td>
+<td>致密、强散射的均匀介质</td>
+<td>多次散射后，从附近另一点出射</td>
+<td>BSSRDF</td>
+<td>塑料、大理石、皮肤、植物、食物</td>
+<td>Subsurface Color、Radius × Radius Scale、Anisotropy</td>
+</tr>
+<tr class="odd">
+<td>透射 Transmission</td>
+<td>稀疏、半透明的均匀介质</td>
+<td>折射穿过，沿路吸收，也可散射</td>
+<td>BTDF + 体积介质</td>
+<td>玻璃、水晶、液体；有散射时如蜂蜜、乳白玻璃</td>
+<td>Transmission Color、Depth、Scatter、Anisotropy、Dispersion</td>
+</tr>
+<tr class="even">
+<td>金属 Metal</td>
+<td>无；导体吸收进入的光</td>
+<td>只有界面反射</td>
+<td>conductor BRDF</td>
+<td>金属</td>
+<td>Base Color、Specular Color</td>
+</tr>
+</tbody>
+</table></div>
+<p>次表面散射和透射是同一类物理、两套参数。两者都是”介电界面 + 均匀参与介质”，用吸收、散射和相函数描述。规范说透射是对底层介质的另一种参数化，比次表面散射更适合透明用途，这些用途需要不同的控制，所以拆成不同成分；规范把镜面透射 lobe 和次表面 lobe 都描述成”透射进入介质”的 lobe，只是进的介质不同。区别在密度区间和参数化：透射用 Color、Depth（吸收）和 Scatter（散射系数）描述稀疏介质；次表面散射用 Radius（平均自由程）和 Color（多次散射后返回的反照率）描述致密介质。漫反射基底是次表面散射的极限：平均自由程趋近 0、密度趋近无穷时，次表面散射就趋近不透明的漫反射外观。</p>
+<p>常用的 BSSRDF 近似是 S ≈ (1 − Fr(ωo)) · Sp(r) · Sω(ωi)，其中 Sω ∝ 1 − Fr(ωi)，它只包含光进入和离开时的两次界面透射，不包含界面反射。实现上，random walk 在 mesh 内部做体积路径追踪，dipole 这类扩散模型则把它近似成 BSSRDF；OpenPBR 规定物理目标，不强制唯一算法。</p>
+<p>和 Standard Volume 对照：VDB 烟雾这类 Standard Volume 遵循同一套辐射传输（吸收、散射、相函数），区别是它没有介电界面，密度来自不均匀的三维体素场，射线直接穿过体积沿路积分。详见 <a href="volume-shading.html">Volume 着色</a>。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>边界</th>
+<th>介质</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>透射 Transmission</td>
+<td>mesh 表面的介电界面</td>
+<td>均匀、稀疏</td>
+</tr>
+<tr class="even">
+<td>次表面散射 Subsurface</td>
+<td>mesh 表面的介电界面</td>
+<td>均匀、致密</td>
+</tr>
+<tr class="odd">
+<td>Standard Volume</td>
+<td>无</td>
+<td>不均匀的 VDB 密度场</td>
+</tr>
+</tbody>
+</table></div>
+<p>薄壁模式（Thin-walled）下，透射退化成一张薄介电片，不发生厚介质折射；次表面散射退化成漫反射加漫透射，Radius 和 Radius Scale 不再起作用。</p>
+<figure class="f-sg-openpbr box"><span class="tag">图 · 界面、介质与覆盖率</span>
+<style>
+.f-sg-openpbr{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-openpbr svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-openpbr .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-openpbr button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-openpbr button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-openpbr button.main,.f-sg-openpbr button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-openpbr input[type=range]{accent-color:var(--acc)}
+.f-sg-openpbr label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-openpbr label b{font-weight:400;color:var(--ink);min-width:2.6em}
+.f-sg-openpbr .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-openpbr .ro span{display:block;color:var(--mute)}
+.f-sg-openpbr .tg{fill:var(--accfill)}
+.f-sg-openpbr .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-openpbr .tgo{fill:none;stroke:var(--rule);stroke-width:1}
+.f-sg-openpbr .tto{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--mute)}
+.f-sg-openpbr .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-openpbr .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-openpbr .nm.sel{fill:var(--acc);font-weight:600}
+.f-sg-openpbr .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-openpbr .pc{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-openpbr .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-openpbr .tree{stroke:var(--faint);stroke-width:1;fill:none}
+.f-sg-openpbr .barbg{fill:none;stroke:var(--line);stroke-width:1}
+.f-sg-openpbr .ray{stroke:var(--ink);fill:none;stroke-linecap:round}
+.f-sg-openpbr .rayh{fill:var(--ink)}
+.f-sg-openpbr .rf{stroke:var(--acc);fill:none;stroke-linecap:round}
+.f-sg-openpbr .rfh{fill:var(--acc)}
+.f-sg-openpbr .in{stroke:#8fe3f5;fill:none;stroke-linecap:round}
+.f-sg-openpbr .inh{fill:#8fe3f5}
+.f-sg-openpbr .iface{stroke:var(--ink);stroke-width:1.4;fill:none}
+.f-sg-openpbr .coat{fill:var(--hov);stroke:var(--ink);stroke-width:1}
+.f-sg-openpbr .coat.off{fill:none;stroke:var(--faint);stroke-dasharray:3 3}
+.f-sg-openpbr .film{fill:var(--acc);fill-opacity:.35;stroke:none}
+.f-sg-openpbr .fib{stroke:var(--mute);stroke-width:1;fill:none}
+.f-sg-openpbr .hatch{stroke:var(--faint);stroke-width:1}
+.f-sg-openpbr .dot{fill:var(--mute)}
+.f-sg-openpbr .selb{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:4 3;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-openpbr .k-d{fill:var(--hfl)}
+.f-sg-openpbr .k-s{fill:var(--hbd)}
+.f-sg-openpbr .k-t{fill:#8fe3f5}
+.f-sg-openpbr .k-m{fill:var(--ink)}
+.f-sg-openpbr .med{fill-opacity:.12}
+.f-sg-openpbr .cell{fill-opacity:.7}
+.f-sg-openpbr .cell.dim{fill-opacity:.25}
+.f-sg-openpbr .csel{fill:none;stroke:var(--acc);stroke-width:1.4}
+.f-sg-openpbr .hit{fill:transparent;cursor:pointer;touch-action:manipulation}
+</style>
+<svg viewBox="0 0 540 360" role="img" aria-label="左边是一块 OpenPBR 表面的截面：Fuzz、Coat、薄膜、基底界面和界面下的内部介质；右边是基底的嵌套混合树和一个像素里四种纯态各占多少块">
+<defs><clipPath id="f-sg-openpbr-med"><rect x="16" y="120" width="276" height="172"/></clipPath></defs>
+<g class="f-sg-openpbr-dy"></g>
+<g class="f-sg-openpbr-hit"></g>
+</svg>
+<div class="ctl">
+<label>base_metalness <input type="range" class="f-sg-openpbr-m" min="0" max="1" step="0.01" value="0.25"> <b class="f-sg-openpbr-mv">0.25</b></label>
+<label>transmission_weight <input type="range" class="f-sg-openpbr-t" min="0" max="1" step="0.01" value="0"> <b class="f-sg-openpbr-tv">0.00</b></label>
+<label>subsurface_weight <input type="range" class="f-sg-openpbr-s" min="0" max="1" step="0.01" value="0"> <b class="f-sg-openpbr-sv">0.00</b></label>
+<label>specular_weight <input type="range" class="f-sg-openpbr-w" min="0" max="1" step="0.01" value="1"> <b class="f-sg-openpbr-wv">1.00</b></label>
+<button type="button" class="on" data-op="coat">Coat Weight 1</button>
+<button type="button" data-op="metal">纯金属：Metallic = 1</button>
+<button type="button" class="main" data-op="reset">还原</button>
+</div>
+<p class="ro" id="f-sg-openpbr-ro"></p>
+<figcaption>左边是一块表面的截面：入射光（灰）在基底界面被分成反射 F（紫）和进入材料的 1−F（青），线的粗细按能量画；界面下面装的是哪种介质，就是哪种纯态。点截面上的某一层看它由哪些参数配置、落在 D、F 还是 G。右边是规范的嵌套混合，三个权重决定一个像素覆盖的区域里四种纯态各占几块；点右边的叶子或色块，左边换成那种纯态。拉 specular_weight 时注意金属那条紫线也跟着变细：Metallic = 1 时 Specular 在 OpenPBR 里并没有失效。玩具模型：入射角固定约 51°，金属的 Base Color 取单通道 0.85，Specular Color 取 1。</figcaption>
+<script>
+{
+/*CORE*/
+const IOR = 1.5, BASE_COLOR = 0.85;
+function fresnelDielectric(c, eta) {                     // 非偏振介质反射比，c = 入射角余弦，eta = n内/n外
+  const s2 = 1 - c * c, t2 = 1 - s2 / (eta * eta);
+  if (t2 <= 0) return 1;
+  const ct = Math.sqrt(t2), rs = (c - eta * ct) / (c + eta * ct), rp = (eta * c - ct) / (eta * c + ct);
+  return 0.5 * (rs * rs + rp * rp);
+}
+function etaPrime(sw) {                                 // specular_weight 对 IOR 重标定：ε = sgn(η−1)·√(w·F0)，η′ = (1+ε)/(1−ε)
+  const F0 = Math.pow((1 - IOR) / (1 + IOR), 2), e = Math.sign(IOR - 1) * Math.sqrt(sw * F0);
+  return (1 + e) / (1 - e);
+}
+function Fdiel(mu, sw) { const ep = etaPrime(sw); return Math.abs(ep - 1) < 1e-9 ? 0 : fresnelDielectric(mu, ep); }
+function Fmetal(mu, sw, specColor) {                    // F82-tint：F = w·[F_s(μ) − Δ82(μ)]
+  const F0 = BASE_COLOR, Fs = x => F0 + (1 - F0) * Math.pow(1 - x, 5), mb = 1 / 7;
+  const d82 = mu * Math.pow(1 - mu, 6) / (mb * Math.pow(1 - mb, 6)) * (Fs(mb) - specColor * Fs(mb));
+  return sw * (Fs(mu) - d82);
+}
+function fractions(m, t, s) {                           // 嵌套混合 → 四种纯态的覆盖率
+  return { m: m, t: (1 - m) * t, s: (1 - m) * (1 - t) * s, d: (1 - m) * (1 - t) * (1 - s) };
+}
+function counts(fr, n) {                                // 最大余数法分成 n 块
+  const ks = ['m', 't', 's', 'd'], raw = ks.map(k => fr[k] * n), fl = raw.map(Math.floor);
+  let left = n - fl.reduce((a, b) => a + b, 0);
+  const ord = ks.map((k, i) => [raw[i] - fl[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let j = 0; j < left; j++) fl[ord[j][1]]++;
+  const o = {}; ks.forEach((k, i) => o[k] = fl[i]); return o;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-openpbr');
+const dy = root.querySelector('.f-sg-openpbr-dy'), hitG = root.querySelector('.f-sg-openpbr-hit');
+const ro = root.querySelector('#f-sg-openpbr-ro');
+const ins = { m: root.querySelector('.f-sg-openpbr-m'), t: root.querySelector('.f-sg-openpbr-t'), s: root.querySelector('.f-sg-openpbr-s'), w: root.querySelector('.f-sg-openpbr-w') };
+const outs = { m: root.querySelector('.f-sg-openpbr-mv'), t: root.querySelector('.f-sg-openpbr-tv'), s: root.querySelector('.f-sg-openpbr-sv'), w: root.querySelector('.f-sg-openpbr-wv') };
+const coatBtn = root.querySelector('button[data-op="coat"]');
+const NAME = { d: '漫反射基底', s: '次表面散射', t: '透射', m: '金属' };
+const MED = {
+  d: ['漫反射基底 Glossy-diffuse：界面下的介质极致密，可视为密度无穷大；光进入后立刻散射，几乎在原地出射（界面下的 diffuse BRDF）。例：木头、花岗岩、混凝土、纸板、墙漆。参数：Base Color、Base Diffuse Roughness。它是次表面散射在平均自由程趋近 0 时的极限。', '进入后立刻散射，几乎原地出射'],
+  s: ['次表面散射 Subsurface：致密、强散射的均匀介质；多次散射后从附近另一点出射（BSSRDF）。例：塑料、大理石、皮肤、植物、食物。参数：Subsurface Color、Radius × Radius Scale、Anisotropy。和透射是同一类物理、两套参数。', '多次散射后从附近另一点出射'],
+  t: ['透射 Transmission：稀疏、半透明的均匀介质；折射穿过，沿路吸收，也可散射（BTDF + 体积介质）。例：玻璃、水晶、液体；有散射时如蜂蜜、乳白玻璃。参数：Transmission Color、Depth（吸收）、Scatter、Anisotropy、Dispersion。', '折射穿过，沿路吸收'],
+  m: ['金属 Metal：界面下没有介质，导体吸收进入的光，只有界面反射（conductor BRDF）。参数：Base Color（变成金属的 F0，也就是高光颜色）、Specular Color（约 82° 掠角的边缘色调）。', '导体吸收进入的光，只有界面反射']
+};
+const LAYER = {
+  fuzz: '绒毛 Fuzz：最上层的微纤维反射 lobe，有自己的模型；Fuzz Roughness 不是基底的 Specular Roughness。Fuzz Weight 是存在程度，Fuzz Color 是颜色。',
+  coat: '涂层 Coat：叠在基底上面的第二个介电界面，有自己的 DFG 和吸收，但不散射。Coat Weight 是覆盖率；Coat Roughness、Coat Anisotropy → D、G；Coat IOR → F；Coat Color → 层间吸收；Coat Darkening → 层间能量。',
+  film: '薄膜 Thin Film：在界面上调制 F 产生干涉色，不是额外的一套 DFG。Weight 是覆盖程度，Thickness 改光程差，IOR 影响反射和干涉，三者都落在 F。',
+  iface: '基底界面：粗糙 GGX 微表面，反射拿走 F，剩下 1−F 进入材料；反射侧（BRDF）和透射侧（BTDF）共用同一组 D、G。Specular Roughness、Anisotropy → D（和 G 联动，介电基底和金属共用）；Specular IOR、Weight、Color → F。'
+};
+// 入射几何：光从 (40,22) 打到基底界面 (150,112)
+const HX = 150, HY = 112, MU = 90 / Math.hypot(110, 90), TH = Math.atan2(110, 90);
+// 像素网格：12×5，块的填充顺序按一个平滑场排，让同种纯态连成区域
+const GC = 12, GR = 5, GS = 18, GX = 314, GY = 238;
+const ORDER = (() => { const a = []; for (let r = 0; r < GR; r++) for (let c = 0; c < GC; c++) a.push([Math.sin(c * 0.55 + 0.4) + Math.cos(r * 0.9 + c * 0.35) * 0.8 + ((c * 7 + r * 13) % 5) * 0.04, r * GC + c]); a.sort((p, q) => p[0] - q[0]); return a.map(p => p[1]); })();
+function rng(seed) { let x = seed >>> 0; return () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; }; }
+const DOTS = (() => { const r = rng(11), a = []; for (let i = 0; i < 160; i++) a.push([18 + r() * 272, r()]); return a; })();
+let m, t, s, w, coat, layer, state, pinned;
+
+function tw(str) { let x = 0; for (const c of str) x += c.charCodeAt(0) > 255 ? 12 : 6.8; return x; }
+function tag(x, y, str, hollow) { const wd = tw(str) + 12; return `<rect class="${hollow ? 'tgo' : 'tg'}" x="${x.toFixed(1)}" y="${y}" width="${wd.toFixed(0)}" height="18"/><text class="${hollow ? 'tto' : 'tt'}" x="${(x + 6).toFixed(1)}" y="${y + 13}">${str}</text>`; }
+function arrow(x1, y1, x2, y2, wd, cls) {
+  const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, hs = 5 + wd * 0.6;
+  const bx = x2 - ux * hs, by = y2 - uy * hs;
+  return `<path class="${cls}" style="stroke-width:${wd.toFixed(2)}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/>`
+    + `<path class="${cls}h" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - uy * hs * 0.6).toFixed(1)} ${(by + ux * hs * 0.6).toFixed(1)}L${(bx + uy * hs * 0.6).toFixed(1)} ${(by - ux * hs * 0.6).toFixed(1)}Z"/>`;
+}
+const wOf = F => 0.8 + 11 * F;
+
+function section() {
+  let g = '';
+  // 内部介质
+  g += `<rect class="k-${state} med" x="16" y="120" width="276" height="172"/>`;
+  g += `<g clip-path="url(#f-sg-openpbr-med)">`;
+  if (state === 'm') for (let x = -160; x < 300; x += 10) g += `<line class="hatch" x1="${x}" y1="292" x2="${x + 172}" y2="120"/>`;
+  else {
+    const n = state === 'd' ? 150 : state === 's' ? 90 : 26, depth = state === 'd' ? 26 : state === 's' ? 110 : 168;
+    for (let i = 0; i < n; i++) g += `<circle class="dot" cx="${DOTS[i][0].toFixed(1)}" cy="${(122 + DOTS[i][1] * depth).toFixed(1)}" r="1.1"/>`;
+  }
+  g += `</g>`;
+  // Fuzz 纤维
+  for (let x = 22; x < 290; x += 7) g += `<path class="fib" d="M${x} 60q2 -6 -1 -12"/>`;
+  // Coat
+  g += `<rect class="coat${coat ? '' : ' off'}" x="16" y="66" width="276" height="30"/>`;
+  // 薄膜 + 基底界面（锯齿表示微表面）
+  g += `<rect class="film" x="16" y="100" width="276" height="5"/>`;
+  let zz = 'M16 112'; for (let x = 16, k = 0; x < 292; x += 6, k++) zz += `L${x + 6} ${112 + (k % 3 === 0 ? -3 : k % 3 === 1 ? 2 : 0)}`;
+  g += `<path class="iface" d="${zz}"/>`;
+  // 光线
+  const Fd = Fdiel(MU, w), Fm = Fmetal(MU, w, 1), Fc = coat ? fresnelDielectric(MU, IOR) : 0;
+  const F = state === 'm' ? Fm : Fd, Tin = state === 'm' ? 0 : (1 - F);
+  g += arrow(40, 22, HX - 1, HY - 1, wOf(1 - Fc), 'ray');
+  if (coat) { const cx = 40 + 44 / 90 * 110; g += arrow(cx, 66, cx + 44 / 90 * 110, 22, wOf(Fc), 'rf'); g += `<text class="mt" x="${(cx + 32).toFixed(1)}" y="54">F_coat</text>`; }
+  g += arrow(HX, HY, HX + 90 / 90 * 110, 22, wOf(F * (1 - Fc)), 'rf');
+  g += `<text class="mt" x="222" y="76">F</text>`;
+  if (state === 'd') {
+    g += arrow(HX, HY + 2, HX + 6, HY + 14, wOf(Tin * 0.6), 'in');
+    [[-60, 20], [-25, 24], [5, 26], [35, 24], [65, 20]].forEach(([deg, L], i) => { const a = deg * Math.PI / 180, x0 = HX + 10 + i * 3; g += arrow(x0, HY + 6, x0 + L * Math.sin(a), HY + 6 - L * Math.cos(a) - 6, 1.1, 'in'); });
+  } else if (state === 's') {
+    const P = [[150, 116], [146, 140], [163, 152], [150, 174], [172, 190], [190, 170], [178, 150], [198, 140], [206, 118]];
+    g += `<path class="in" style="stroke-width:${wOf(Tin * 0.5).toFixed(2)}" d="M${P.map(p => p.join(' ')).join('L')}"/>`;
+    g += arrow(206, 112, 232, 74, 1.6, 'in');
+  } else if (state === 't') {
+    const tt = Math.asin(Math.sin(TH) / IOR), segs = 6, y0 = 116, y1 = 292, dx = (y1 - y0) * Math.tan(tt);
+    for (let k = 0; k < segs; k++) { const a = k / segs, b = (k + 1) / segs; g += `<path class="in" style="stroke-width:${wOf(Tin * 0.5).toFixed(2)};opacity:${(1 - 0.12 * k).toFixed(2)}" d="M${(HX + dx * a).toFixed(1)} ${(y0 + (y1 - y0) * a).toFixed(1)}L${(HX + dx * b).toFixed(1)} ${(y0 + (y1 - y0) * b).toFixed(1)}"/>`; }
+  }
+  if (state !== 'm') g += `<text class="mt" x="${state === 't' ? 124 : 110}" y="${state === 't' ? 170 : 142}">1−F</text>`;
+  // 层标签
+  g += tag(252, 38, 'Fuzz') + tag(20, 70, 'Coat', !coat) + tag(20, 88, 'Thin Film') + tag(20, 118, '基底界面');
+  g += tag(20, 268, '内部介质') + tag(Math.max(150, 288 - tw(NAME[state]) - 12), 268, NAME[state]);
+  g += `<text class="zh" x="20" y="312">${MED[state][1]}</text>`;
+  // 选中层
+  const B = { fuzz: [40, 22], coat: [64, 34], film: [96, 12], iface: [108, 12], medium: [120, 172] }[layer];
+  g += `<rect class="selb" x="14" y="${B[0]}" width="280" height="${B[1]}"/>`;
+  return g;
+}
+
+function tree(fr, cn) {
+  let g = tag(314, 18, '嵌套混合') + `<text class="lt" x="530" y="31" text-anchor="end">覆盖率</text>`;
+  const rows = [
+    [0, 'base-substrate', null, 'mix(…, base_metalness)'], [1, '金属', 'm'], [1, 'dielectric-base', null, '1 − m'],
+    [2, '透射', 't'], [2, 'opaque-base', null, '1 − t'], [3, '次表面散射', 's'], [3, '漫反射基底', 'd']
+  ];
+  const Y = i => 56 + i * 22, Xi = l => 318 + l * 13;
+  rows.forEach((r, i) => {
+    const [lv, name, k, note] = r, x = Xi(lv), y = Y(i);
+    if (lv > 0) { let pi = i - 1; while (rows[pi][0] !== lv - 1) pi--; g += `<path class="tree" d="M${Xi(lv - 1) + 4} ${Y(pi) + 4}V${y - 4}H${x - 3}"/>`; }
+    if (k) {
+      g += `<rect class="k-${k} cell" x="${x}" y="${y - 9}" width="9" height="9"/>`;
+      g += `<text class="nm${state === k ? ' sel' : ''}" x="${x + 14}" y="${y}">${name}</text>`;
+      const bw = 52 * fr[k];
+      g += `<rect class="barbg" x="446" y="${y - 9}" width="52" height="9"/><rect class="k-${k} cell" x="446" y="${y - 9}" width="${bw.toFixed(1)}" height="9"/>`;
+      g += `<text class="pc" x="530" y="${y}" text-anchor="end">${Math.round(fr[k] * 100)}%</text>`;
+    } else {
+      g += `<text class="lt" x="${x}" y="${y}" style="fill:var(--mute)">${name}</text>`;
+    }
+  });
+  // 像素网格
+  g += `<text class="zh" x="314" y="${GY - 8}">一个像素覆盖的区域 · ${GC * GR} 块</text>`;
+  const seq = []; ['m', 't', 's', 'd'].forEach(k => { for (let j = 0; j < cn[k]; j++) seq.push(k); });
+  const kind = new Array(GC * GR); ORDER.forEach((cell, j) => kind[cell] = seq[j]);
+  for (let i = 0; i < GC * GR; i++) {
+    const c = i % GC, r = (i / GC) | 0, k = kind[i];
+    g += `<rect class="k-${k} cell${k === state ? '' : ' dim'}" x="${GX + c * GS}" y="${GY + r * GS}" width="${GS - 2}" height="${GS - 2}"/>`;
+  }
+  return [g, kind];
+}
+
+function draw() {
+  const fr = fractions(m, t, s), cn = counts(fr, GC * GR);
+  if (!pinned) { let best = 'd'; ['m', 't', 's', 'd'].forEach(k => { if (fr[k] > fr[best] + 1e-9) best = k; }); state = best; }
+  const [tg, kind] = tree(fr, cn);
+  dy.innerHTML = section() + tg;
+  // 点击区
+  let h = '';
+  [['fuzz', 36, 26], ['coat', 64, 34], ['film', 98, 10], ['iface', 108, 12], ['medium', 120, 172]].forEach(([k, y, hh]) => { h += `<rect class="hit" data-layer="${k}" x="14" y="${y}" width="280" height="${hh}"/>`; });
+  [['m', 1], ['t', 3], ['s', 5], ['d', 6]].forEach(([k, i]) => { h += `<rect class="hit" data-state="${k}" x="316" y="${56 + i * 22 - 14}" width="214" height="20"/>`; });
+  for (let i = 0; i < GC * GR; i++) h += `<rect class="hit" data-state="${kind[i]}" x="${GX + (i % GC) * GS}" y="${GY + ((i / GC) | 0) * GS}" width="${GS}" height="${GS}"/>`;
+  hitG.innerHTML = h;
+  readout(fr);
+}
+
+function readout(fr) {
+  const Fd = Fdiel(MU, w), Fm = Fmetal(MU, w, 1), deg = (TH * 180 / Math.PI).toFixed(0);
+  const info = layer === 'medium' ? MED[state][0] : LAYER[layer];
+  const pct = k => Math.round(fr[k] * 100) + '%';
+  let rule;
+  if (t === 1 && s > 0) rule = 'Transmission Weight = 1，Subsurface Weight 不再起作用。';
+  else if (t > 0 && t < 1) rule = 'Transmission Weight 取中间值在物理上含糊（相当于叠加两种体积介质），通常当开关用。';
+  else if ([m, s].some(v => v > 0 && v < 1)) rule = '中间值只表示区域混合或过渡（剥落边缘、mipmap、生锈过程）；纯材料把权重设为 0 或 1。';
+  else rule = '权重都是 0 或 1：一种纯态铺满整个像素。';
+  const metalNote = (state === 'm' || m === 1) ? `　Metallic = 1 时 Specular 仍起作用：Weight 缩放金属反射，Specular Color 控制约 82° 边缘色调（UE 类材质里此时 Specular 失效，OpenPBR 不是）` : '';
+  ro.innerHTML = info
+    + `<span>覆盖率：漫反射基底 ${pct('d')} · 次表面散射 ${pct('s')} · 透射 ${pct('t')} · 金属 ${pct('m')}。${rule}</span>`
+    + `<span>入射约 ${deg}°：介质分支 F = ${Fd.toFixed(3)}，进入材料 1−F = ${(1 - Fd).toFixed(3)}（η′ = ${etaPrime(w).toFixed(3)}）；金属分支 F = ${Fm.toFixed(3)}。${metalNote}</span>`;
+}
+
+function readInputs() {
+  ['m', 't', 's', 'w'].forEach(k => outs[k].textContent = (parseFloat(ins[k].value) || 0).toFixed(2));
+  m = parseFloat(ins.m.value) || 0; t = parseFloat(ins.t.value) || 0; s = parseFloat(ins.s.value) || 0; w = parseFloat(ins.w.value) || 0;
+}
+['m', 't', 's'].forEach(k => ins[k].addEventListener('input', () => { pinned = false; readInputs(); draw(); }));
+ins.w.addEventListener('input', () => { readInputs(); draw(); });
+hitG.addEventListener('click', e => {
+  const d = e.target && e.target.dataset; if (!d) return;
+  if (d.layer) { layer = d.layer; draw(); }
+  else if (d.state) { state = d.state; pinned = true; layer = 'medium'; draw(); }
+});
+function setCoat(v) { coat = v; coatBtn.classList.toggle('on', coat); coatBtn.textContent = 'Coat Weight ' + (coat ? 1 : 0); }
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.op;
+  if (op === 'coat') { setCoat(!coat); layer = 'coat'; draw(); }
+  else if (op === 'metal') { ins.m.value = 1; readInputs(); pinned = false; layer = 'iface'; draw(); }
+  else if (op === 'reset') { ins.m.value = 0.25; ins.t.value = 0; ins.s.value = 0; ins.w.value = 1; readInputs(); setCoat(true); layer = 'iface'; pinned = false; draw(); }
+}));
+readInputs(); setCoat(true); layer = 'iface'; pinned = false; draw();
+}
+</script>
+</figure>
+<h2 id="混合权重是覆盖率或开关不是物质成分">混合：权重是覆盖率或开关，不是物质成分</h2>
+<p>规范里的基底是嵌套混合：</p>
+<pre class="txt"><code>base-substrate  = mix(dielectric-base, metal,            base_metalness)
+dielectric-base = mix(opaque-base,     translucent-base, transmission_weight)
+opaque-base     = mix(glossy-diffuse,  subsurface,       subsurface_weight)
+glossy-diffuse  = layer(diffuse, gloss)</code></pre>
+<p>mix 是统计混合：在一个着色点或像素覆盖的区域里，两种纯态按比例出现。像素收到的光本来就按面积相加，L_pixel = Σ wk · Lk。各自能量守恒、互易的 BSDF 做凸组合（权重非负、加起来为 1）后，结果仍然守恒、互易；规范的白炉测试要求这些纯态的任意混合都能通过。Transmission Weight 优先，设为 1 时 Subsurface Weight 不再起作用。规范还明确说 Transmission Weight 取 0 到 1 之间会造成物理上含糊的状态，相当于叠加了两种性质不同的体积介质，所以通常当布尔开关用（规范转述，待查）。因此不存在”既像玻璃又像玉石”的均匀材料，中间值只表示区域混合或过渡状态。</p>
+<p>落地的几个场景。贴图边缘与过滤：Metalness 贴图大多是 0 和 1，只在油漆剥落、划痕、锈斑边缘出现中间值，远处做 mipmap 时也会被平均成小数。区域性的清透与浑浊：翡翠的玻璃种部分清透，糯种或棉絮部分浑浊，用遮罩逐区域选择透射或次表面散射，而不是整体设成 0.5。状态过渡：玻璃起雾、冰融化、金属生锈，用权重做 0→1 的过渡。跨渲染器交换：同一组参数可以在支持 OpenPBR 的渲染器之间通用，配合 USD 和 MaterialX 使用。</p>
+<p>使用规则只有两条：纯材料把权重设为 0 或 1；中间值只来自遮罩、贴图过滤或过渡动画。</p>
+<h2 id="metalnessspecularroughness-在贴图工作流里">Metalness、Specular、Roughness 在贴图工作流里</h2>
+<p>你在 Metallic-Roughness 页开头的判断：“其实 metallic 主要是用来画贴图，参数调节的话很随机的，后续影响 specular 的部分有限。”资产制作里 Metallic 几乎永远是一张黑白遮罩，盲目拖到 0.3 或 0.7 在物理上很随机。现实物体是由明确的材质拼合成的，比如一把带塑料握把的铁锤，或者边缘掉漆露底的金属表壳，所以 Metallic 贴图的作用就是划分：纯白是金属，纯黑是非金属，只有边缘极细的一圈灰用于抗锯齿过滤，这和上面”只在剥落、划痕边缘和 mipmap 时出现小数”是同一个观点。</p>
+<p>非金属时，Specular 控制那约 4% 的基础反射率 F0，Base Color 是光钻进材料后漫反射出来的固有色。金属没有内部漫反射，光要么被反射，要么被吸收；它的基础反射率很高（常见经验值 50%～100%），而且带颜色（黄金反射是黄色的），这时 Base Color 被拿去当金属的 F0，也就是高光颜色。原文接着说 Metallic=1 时”无论把 Specular 滑块拉到 0 还是 1，材质都不会有任何变化”，Specular 被渲染器屏蔽。这在 UE 和老式原则化材质里成立，在 OpenPBR 里不成立：金属分支的 Specular Weight 仍然缩放金属反射，Specular Color 控制金属的边缘（约 82° 掠角）色调（原文写作”Metallic=1 时 Specular 完全失效”，这里按 OpenPBR 改正，公式见附录二）。</p>
+<p>成熟的流程里，连上 Metallic 贴图以后确实几乎不再碰 Specular，时间都花在 Roughness 贴图上的指纹、划痕和灰尘。原文说 Specular 默认 0.5”对应绝缘体 4% 的反射率”，这是 UE 和老式原则化材质的约定（F0 = 0.08 × Specular）；Standard Surface 和 OpenPBR 里 Specular Weight 默认是 1，4% 来自 Specular IOR 默认 1.5（补写）。非金属基础反射率 2%～5% 是常见经验值，水约 2%、塑料约 4% 对得上；原文”8% 的钻石”不对，钻石折射率约 2.42，F0 约 17%，8% 只是 UE 的 Specular 拉满时的上限（原文写作”8% 的钻石”，这里改正）。</p>
+<p>Roughness 无论 Metalness 是 0 还是 1 都生效、原理相同：它不管光是非金属的弱反光还是金属的强反光，只负责把反射出来的光打散。粗糙度低，微面元法线高度一致，光集中反射进眼睛的概率高，高光锐利；粗糙度高，法线杂乱，高光变模糊、面积变大但中心变暗。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>材质类型</th>
+<th>Metalness</th>
+<th>Specular</th>
+<th>Base Color 的作用</th>
+<th>Roughness</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>纯非金属（塑料、木材）</td>
+<td>0</td>
+<td>有效，控制反光强弱，通常默认即可</td>
+<td>漫反射固有色</td>
+<td>光滑还是磨砂</td>
+</tr>
+<tr class="even">
+<td>纯金属（纯金、铬）</td>
+<td>1</td>
+<td>UE 类材质里失效；OpenPBR 里 Weight 仍缩放、Color 控制边缘色调</td>
+<td>变成高光色，即金属的 F0</td>
+<td>抛光镜面还是拉丝毛面</td>
+</tr>
+</tbody>
+</table></div>
+<p>你的总结把三个参数落回 fr 的两项上：“这个点反弹光线的能量有多大（Metalness/Specular），以及它反弹方向的集中概率有多高（Roughness）。”前者落在 F，后者落在 D。</p>
+<h2 id="叠层与其他">叠层与其他</h2>
+<p>涂层 Coat 是基底上面的第二个介电界面，有自己的粗糙度、IOR 和吸收，但不散射，Coat Weight 同样表示覆盖率。绒毛 Fuzz 是最上层的微纤维反射 lobe，有自己的模型，Fuzz Roughness 不是基底的 Specular Roughness。自发光 Emission 是材料自身发出的光，是渲染方程里的发射项 Le，不属于任何 BSDF。几何输入 Geometry（Normal、Coat Normal、Tangent 等）改变各 lobe 的方向输入，不是新的散射成分。</p>
+<h2 id="读一个参数时的判断顺序">读一个参数时的判断顺序</h2>
+<ol type="1">
+<li>它在配置哪个界面？Base 还是 Coat；再看它改变 D、F 还是 G。</li>
+<li>它在配置界面下面的哪种介质？漫反射基底、次表面散射、透射，还是金属。</li>
+<li>它是覆盖率或开关吗？例如 Metalness、Transmission Weight、Subsurface Weight、Coat Weight。</li>
+<li>它是叠层或其他成分吗？例如 Coat、Fuzz、Thin Film、Emission。</li>
+</ol>
+<p>DFG 那页把同一个顺序画成了一张总图：</p>
+<pre class="txt"><code>参数属于哪个材质成分？
+    ↓
+它配置的是哪一个散射 Lobe 或组合关系？
+    ↓
+若是微表面镜面反射：主要落在 D、F、G 哪一项？
+    ↓
+若不属于 DFG：它控制漫反射、体积吸收/散射、层混合、发光还是几何？</code></pre>
+<p>所以 OpenPBR 参数不是互相重复的：粗糙度和各向异性主要塑造 D 和 G；IOR、Specular Weight 和 Color、Metalness、Thin Film 参与 F 或分支选择；其他参数配置各自的散射成分和层组合。两篇原页各带一个 HTML 附件（OpenPBR-界面-介质-混合.html、OpenPBR-DFG-节点参数解释图.html），DFG 页末尾还有 2 张截图，都在原页里，这里看不到。</p>
+<h2 id="附录一houdini-22-mtlx-openpbr-surface-参数表">附录一：Houdini 22 MtlX OpenPBR Surface 参数表</h2>
+<p>Houdini 按基底分支显示 Glossy-Diffuse、Metallic 和透射界面的同名参数，这些是分支版本，不是多个同名镜面层叠加。</p>
+<p>Base</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>计算上的位置</th>
+<th>理解方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Base Weight</td>
+<td>基底整体贡献</td>
+<td>缩放漫反射与金属基底反射的贡献；不是单独的 D、F 或 G</td>
+</tr>
+<tr class="even">
+<td>Base Color</td>
+<td>依分支而异</td>
+<td>介质分支主要是漫反射颜色；金属分支进入有色金属反射，影响 F 的颜色</td>
+</tr>
+<tr class="odd">
+<td>Base Diffuse Roughness</td>
+<td>漫反射模型</td>
+<td>改变漫反射外观；不是镜面公式里的 D</td>
+</tr>
+<tr class="even">
+<td>Base Metalness</td>
+<td>分支混合</td>
+<td>在介质与金属基底之间混合，决定用哪种反射模型，也影响漫反射参与程度；不是单纯的 F 强度旋钮</td>
+</tr>
+</tbody>
+</table></div>
+<p>Specular（基底镜面 lobe）</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数及分支版本</th>
+<th>主要影响</th>
+<th>理解方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Specular Weight（Glossy-Diffuse / Metallic）</td>
+<td>F</td>
+<td>调整镜面反射贡献。原页记 Houdini 22 里它也会调整 specular_ior，若只想调反射的染色和存在感而不改 IOR，SideFX 建议用 Specular Color（SideFX 文档转述，待查）</td>
+</tr>
+<tr class="even">
+<td>Specular Color（Glossy-Diffuse / Metallic）</td>
+<td>F</td>
+<td>介质分支是非物理的艺术化反射染色；金属分支控制金属反射的边缘色调</td>
+</tr>
+<tr class="odd">
+<td>Specular Roughness（Glossy-Diffuse / Metallic / Transmission）</td>
+<td>D、G</td>
+<td>改变微表面粗糙度和高光宽窄；透射版本控制粗糙界面的透射与反射模糊</td>
+</tr>
+<tr class="even">
+<td>Specular IOR（Glossy-Diffuse / Metallic / Transmission）</td>
+<td>F；透射时也影响折射</td>
+<td>控制界面反射率及其角度变化；透射界面的 IOR 还决定折射。不同分支的语义并不完全相同</td>
+</tr>
+<tr class="odd">
+<td>Specular Anisotropy（Glossy-Diffuse / Metallic Roughness Anisotropy）</td>
+<td>D、G</td>
+<td>让粗糙度有方向性，高光沿切线方向拉长；方向由 Tangent 提供</td>
+</tr>
+</tbody>
+</table></div>
+<p>Transmission（界面反射之外的透射与体积行为）</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>主要位置</th>
+<th>理解方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Transmission Weight</td>
+<td>混合</td>
+<td>在不透明与透射的介质基底之间切换；不是 D、F、G 项</td>
+</tr>
+<tr class="even">
+<td>Transmission Color</td>
+<td>体积吸收</td>
+<td>透射基底的吸收颜色；Depth 为零时退化成非物理的表面染色</td>
+</tr>
+<tr class="odd">
+<td>Transmission Depth</td>
+<td>指数衰减吸收（Beer 定律）</td>
+<td>光在介质内部走多远后达到指定的透射颜色</td>
+</tr>
+<tr class="even">
+<td>Transmission Dispersion Scale</td>
+<td>色散</td>
+<td>缩放折射率随波长变化造成的色散</td>
+</tr>
+<tr class="odd">
+<td>Transmission Dispersion Abbe Number</td>
+<td>色散</td>
+<td>色散系数（Abbe Number），描述折射率随波长变化的程度</td>
+</tr>
+<tr class="even">
+<td>Transmission Scatter</td>
+<td>体积散射</td>
+<td>透射介质内部散射的颜色</td>
+</tr>
+<tr class="odd">
+<td>Transmission Anisotropy</td>
+<td>体积散射相函数</td>
+<td>内部散射偏前还是偏后；不是微表面 G</td>
+</tr>
+</tbody>
+</table></div>
+<p>Subsurface：Subsurface Weight 在不透明介质的漫反射与次表面散射之间混合；Color 是次表面散射呈现的颜色；Radius 是光在内部平均传播和散射的距离尺度；Radius Scale 分别缩放 RGB 的传播距离；Anisotropy 是内部散射相函数的方向偏好。它可以和表面镜面反射同时存在，但本身不是 DFG 镜面 lobe。</p>
+<p>Fuzz：Weight 控制微纤维层的存在程度，Color 是它的颜色，Roughness 控制 Fuzz 高光宽窄，属于 Fuzz 模型自己的粗糙度。</p>
+<p>Coat</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>主要影响</th>
+<th>理解方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Coat Weight</td>
+<td>层覆盖</td>
+<td>涂层的存在程度</td>
+</tr>
+<tr class="even">
+<td>Coat Roughness</td>
+<td>D、G</td>
+<td>Coat 高光的宽窄与遮蔽</td>
+</tr>
+<tr class="odd">
+<td>Coat Anisotropy</td>
+<td>D、G</td>
+<td>Coat 高光的方向性，方向来自 Coat Tangent</td>
+</tr>
+<tr class="even">
+<td>Coat Index of Refraction</td>
+<td>F</td>
+<td>涂层界面的反射</td>
+</tr>
+<tr class="odd">
+<td>Coat Color</td>
+<td>层间吸收</td>
+<td>穿过涂层看下层时的吸收染色</td>
+</tr>
+<tr class="even">
+<td>Coat Darkening（Glossy-Diffuse / Metallic）</td>
+<td>层间能量</td>
+<td>调整物理涂层导致的下层变暗；不是新的 D、F、G 项</td>
+</tr>
+</tbody>
+</table></div>
+<p>Thin Film：Weight 是干涉效果的覆盖程度，Thickness（Glossy-Diffuse / Metallic 两个版本）改变光程差和干涉相位，Index of Refraction 影响界面反射和干涉结果。三者都落在 F，薄膜不是”加进 D、G 的另一个粗糙表面”。</p>
+<p>Emission：Emission Luminance 和 Emission Color 控制自发光亮度和颜色，不属于 DFG。</p>
+<p>Geometry</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>与 DFG 的关系</th>
+<th>理解方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Opacity</td>
+<td>不属于 DFG</td>
+<td>几何裁切 / 不透明度</td>
+</tr>
+<tr class="even">
+<td>Thin Walled</td>
+<td>不属于 DFG</td>
+<td>把对象当薄壳，改变透射或次表面的模型路径</td>
+</tr>
+<tr class="odd">
+<td>Normal</td>
+<td>改变 D/F/G 的方向输入</td>
+<td>基底的法线方向</td>
+</tr>
+<tr class="even">
+<td>Coat Normal</td>
+<td>改变 Coat D/F/G 的方向输入</td>
+<td>涂层独立的法线</td>
+</tr>
+<tr class="odd">
+<td>Tangent</td>
+<td>为各向异性 D/G 提供方向</td>
+<td>基底各向异性高光的方向</td>
+</tr>
+<tr class="even">
+<td>Coat Tangent</td>
+<td>为 Coat 各向异性 D/G 提供方向</td>
+<td>涂层各向异性高光的方向</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="附录二f-位置上的三组参数">附录二：F 位置上的三组参数</h2>
+<p>这一节来自 OpenPBR 页后半的”公式层”，讲 metal、specular、thin-film 三组参数怎么改 F。具体公式是 AI 对规范的转述，还没对过规范原文（待查）。骨架仍是渲染方程 Lo(ωo) = ∫Ω fr(ωi, ωo) · Li(ωi) · cos θi dωi，一块典型的 OpenPBR 表面被拆成若干 lobe（漫反射、基底镜面、薄膜修正、Coat 镜面、Fuzz 等），这三组参数控制基底镜面 lobe。所有镜面 lobe 都用微表面镜面反射公式（Cook–Torrance）fspec = D(h) · F(ωi, h) · G(ωi, ωo) / (4 · (n·ωi) · (n·ωo))，D 默认 GGX，G 是和 GGX 配套的微表面遮蔽函数（Smith-GGX），F 分金属和介质两套。</p>
+<p>metal 组。base_metalness = 1 时基底走导体分支，用 F82-tint 近似，解决只用反射比近似式（Schlick）描述不了金属边缘色彩的问题。μ 是入射角余弦：</p>
+<pre class="txt"><code>F_metal(μ) = specular_weight · [F_s(μ) − Δ82(μ)]
+F_s(μ)     = F0 + (1 − F0) · (1 − μ)⁵ ,      F0 = base_weight · base_color
+Δ82(μ)     = μ·(1 − μ)⁶ / (μ̄·(1 − μ̄)⁶) · [F_s(μ̄) − F(μ̄)]
+μ̄ = 1/7 ,  F(μ̄) = specular_color · F_s(μ̄)</code></pre>
+<p>μ̄ = 1/7 ≈ 0.143，接近 cos 82° ≈ 0.139，所以叫 82（补写）。specular_color 给出约 82° 近掠角处反射率的色调，specular_weight 整体缩放，specular_roughness 换算成 GGX 的 α。原理：金属没有单一的 IOR 而是复折射率，F82-tint 用两段颜色（法线方向的 F0 和 82° 掠角的色调）代替复数 IOR 计算，既能艺术化控制金属边缘泛色，又不让曲线顶端被拉高到破坏能量守恒。这就是上面”Metallic=1 时 Specular 仍有作用”的依据。</p>
+<p>specular 组。base_metalness &lt; 1 时基底是电介质，基础反射率由 specular_ior 算出，再用 specular_weight 对 IOR 重标定，用新的 η′ 重算随角度变化的反射比：</p>
+<pre class="txt"><code>F0 = ((1 − η) / (1 + η))² ,       η = n_base / n_ext
+ε  = sgn(η − 1) · √(specular_weight · F0)
+η′ = (1 + ε) / (1 − ε)</code></pre>
+<p>（原文左边写作 F_s(μ)，右边与 μ 无关，这里改写成 F0。）specular_color 对反射做 RGB 染色（比如带色的镀膜玻璃），specular_roughness 和 specular_roughness_anisotropy 控制 GGX 的各向同性或各向异性 α。原理：介质反射比曲线的形状由物理严格限定，这种做法保持形状不变，只通过重解 IOR 把整条曲线沿纵轴缩放，比直接把曲线乘一个颜色更符合光学行为。</p>
+<p>thin-film 组。在金属或介质基底上再叠一层微米级的极薄介质膜，用薄膜干涉公式（Belcour–Barla）把虹彩直接写进 F。thin_film_weight 是 0～1 的覆盖率（常接遮罩控制厚度渐变或褪色），thin_film_thickness 是物理厚度 d，决定干涉条纹间距，thin_film_ior 是薄膜折射率 n_f，决定峰值色调。简化的干涉公式：</p>
+<pre class="txt"><code>F_film(λ, μ) = (F12 + F23 + 2·√(F12·F23)·cos δ) / (1 + F12·F23 + 2·√(F12·F23)·cos δ)
+δ = 4π · n_f · d · μ / λ</code></pre>
+<p>F12、F23 是薄膜上、下界面的单次反射比；严格说 δ 里的 μ 应是光在膜内折射角的余弦，并且这个简化式忽略了界面反射带来的相位跳变（补写）。工程上这部分折算成对 F 的波长相关调制，再乘进微表面公式。膜极薄，不引入新的法线分布或遮蔽，所以不改 D 和 G，只改 F。</p>
+<p>小结：metal 组用导体 F82-tint 定 F，specular 组定介质 F 的基准 IOR、色调和能量缩放，thin-film 组在同一个 F 上叠干涉调制。三者都插在 F 的位置，D（GGX）、G（Smith-GGX）和分母 4·(n·ωi)·(n·ωo) 的骨架始终不变。</p>
+<blockquote class="src"><p>原笔记（3 篇）：OpenPBR：界面、内部介质与混合（草稿）、OpenPBR：以 DFG 为锚点理解材质模型、Metallic-Roughness工作流</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="material-integral.html"><span>← 04</span>材质在算什么：积分与概率</a><a class="n" href="cpu-material.html"><span>06 →</span>为什么复杂材质还得回 CPU</a></nav>
+</main>
+</body>
+</html>

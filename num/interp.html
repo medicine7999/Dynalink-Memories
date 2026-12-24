@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>插值：嵌套 lerp · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="poisson.html" aria-label="上一篇">←</a><span class="dim mono">13 / 22</span><a href="kernels.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>13</b>　离散　·　引用 2 篇笔记</div><h1>插值：嵌套 lerp</h1></div>
+<article>
+<p>VEX 里所有插值类函数，都是 lerp 套几层，或者在几个方向上各做一次 lerp；名字不同，动作相同。先分清三个常被混用的词：加权平均是手段，插值是目的（结果必须穿过已知点），逼近是类别（只要尽量靠近），插值是误差为 0 的逼近。</p>
+<h2 id="手段目的类别">手段、目的、类别</h2>
+<p>插值、加权平均、逼近的关系其实是：手段 vs 目的 vs 类别。</p>
+<p>加权平均是最底层的算术动作，不管做插值还是做逼近，写成代码几乎都是它：Σ（数值 × 权重）。它是你手里的那把锤子。lerp(A, B, t) 本质是 A(1 − t) + B·t；pcfilter() 本质是 Σ(Value × Weight) / Σ Weight。它不代表结果是对还是错，它只是计算过程。时间方向也一样：数值积分、四点试探积分（RK4）都是对不同采样点加权求和。差分的权重有正有负、总和为 0，所以严格说是加权和，不是平均（差分就是插值权重的另一种选法，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>）。</p>
+<p>插值是对结果的强硬要求：我不管你怎么算（通常也是用加权平均算的），但结果曲线必须精准穿过所有的已知点，本质是连点成线，不允许有误差。Houdini 里的样子：Ramp 参数的插值类型为 Linear、Catmull-Rom、Monotone Cubic 时，曲线一定经过每个 Key；B-spline、Bezier 类型不经过中间的 Key，它们属于逼近。Keyframe 动画也是插值：在第 10 帧 K 了位置，播放头走到第 10 帧时物体必须就在那个位置，不能偏。代价是：如果用单个高次多项式一次穿过所有点，曲线会在两端剧烈振荡（龙格现象，Runge）。改用分段低次插值（样条）就能避免；分段三次插值最多在 Key 附近有一点过冲（比如 Catmull-Rom），所以 Houdini 另外提供了不过冲的 Monotone Cubic。</p>
+<p>函数逼近是数学上的大分类，或者一种容许误差的策略：找一个函数，让它尽可能靠近这些点，但不一定要穿过它们。插值是函数逼近的一个特例（误差为 0 的逼近），但在工程术语里说”逼近”时，通常暗示平滑、拟合、去噪，即不穿过点。拟合（Fitting）是逼近最常见的手段：先假设模型形状（直线、多项式），再按某个准则（如最小二乘）定参数。Houdini 里的样子：Smooth SOP、Attribute Blur（点在这里，但我希望线平滑一点，不要完全跟着点走）；最小二乘是很多解算器的内部逻辑。逼近的好处是：通过放弃”精准”，换取了”平滑”和”物理稳定性”。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>术语</th>
+<th>角色</th>
+<th>口语翻译</th>
+<th>典型 VEX 代码</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>加权平均</td>
+<td>动作（How）</td>
+<td>按比例混合</td>
+<td><code>val = A*w1 + B*w2;</code></td>
+</tr>
+<tr class="even">
+<td>插值</td>
+<td>硬指标（Constraint）</td>
+<td>必须经过这几个点</td>
+<td><code>chramp</code>（Linear / Catmull-Rom 类型经过 key）、<code>slerp</code>（经过端点）</td>
+</tr>
+<tr class="odd">
+<td>逼近</td>
+<td>软指标（Strategy）</td>
+<td>画个大概趋势 / 降噪</td>
+<td><code>pcfilter</code>（平滑）、<code>chramp</code>（B-spline 类型）</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意：VEX 的 fit 不是”拟合”。它是精确的线性区间映射（先 invlerp 再 lerp），和数据拟合（curve fitting）无关，只是名字容易误会。</p>
+<p>顺带一个好例子：B 样条曲线上的每个点，也是控制点的加权平均，但结果不经过控制点。可见”用加权平均”和”是不是插值”是两回事。径向基函数（RBF）也一样，用加权平均这个动作，既可以实现插值，也可以实现逼近。RBF 插值经过精密的数学求解（解线性方程组算出特殊权重），强迫结果穿过点，方程组是稠密的，代价高，算出的权重可能为负。直接按距离加权平均则是用距离算权重，再除以权重之和做归一化（pcfilter 就是这样），结果平滑、不穿过点；严格说这更接近距离加权平均（Shepard 方法）或核平滑，“RBF”一般指前一种先解方程求权重的做法。这些按距离给权重的函数，见 <a href="kernels.html">权重函数家族</a>。</p>
+<p>三句话收住：加权平均是你写的代码；插值是你想要实现的精准连线；逼近是你为了平滑数据而做的整体拟合。</p>
+<h2 id="核心动作lerp-invlerp-fit">核心动作：lerp / invlerp / fit</h2>
+<pre class="txt"><code>lerp(a, b, t)   = a + t(b − a) = (1 − t)·a + t·b       # 在 a、b 的连线上走 t 的比例（linear interpolation 的缩写）
+invlerp(a, b, x) = (x − a) / (b − a)                   # 反过来：已知位置求比例 t
+fit(x, omin, omax, nmin, nmax) = lerp(nmin, nmax, invlerp(omin, omax, x))，结果钳制在新区间内</code></pre>
+<p>efit 不钳制，可以外推。fit01 / fit10 / fit11 只是把输入区间固定成 (0,1) / (1,0) / (−1,1)。VOP 里的 Mix 就是 lerp。</p>
+<p>成本：lerp 先算 b − a（一次减法），再算 a + t·(b − a)（一条 FMA），只有 b − a 预先算好时才是单条 FMA。fit 是两次减法 + 一次除法 + 一条 FMA + clamp（min / max），除法的延迟是乘加的数倍，是 fit 的主要开销；输入区间是常量时，可以预先算好 1/(omax − omin)，把除法换成乘法。浮点小细节：a + t(b − a) 在 t = 1 时不一定精确等于 b；(1 − t)a + tb 两个端点都精确，但多一次乘法。</p>
+<h2 id="一维值-值的曲线">一维：值 → 值的曲线</h2>
+<p>为什么要分段：一个高次多项式一次穿过所有点会剧烈振荡（上面的龙格现象），所以改成每两个相邻点之间用一段低次多项式，再拼起来，这就是样条插值。按每段多项式的次数分级：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>次数</th>
+<th>例子</th>
+<th>连续性</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>Constant / step</td>
+<td>跳变</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>lerp、fit、Linear ramp、lspline</td>
+<td>单段本身光滑；多段拼起来是折线，拐角处只有 C⁰</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>smooth、Catmull-Rom、Hermite、B-spline ramp</td>
+<td>段内光滑；拼接处 C¹（Catmull-Rom / Hermite）或 C²（B 样条）</td>
+</tr>
+</tbody>
+</table></div>
+<p>smooth(min, max, x)：先 invlerp 得到 t，钳制到 [0, 1]，再套 3t² − 2t³。VEX 里没有叫 smoothstep 的函数，对应的就是 smooth。它是三次 Hermite 的特例。三次 Hermite 的一般形式（端点 P₀、P₁，切线 M₀、M₁）：</p>
+<pre class="txt"><code>P(t) = (2t³ − 3t² + 1)·P₀ + (t³ − 2t² + t)·M₀ + (−2t³ + 3t²)·P₁ + (t³ − t²)·M₁
+取 P₀ = 0, P₁ = 1, M₀ = M₁ = 0，就得到 3t² − 2t³</code></pre>
+<p>多段曲线函数：lspline / lkspline 是折线；cspline / ckspline 是 Catmull-Rom；spline / kspline 可以选 basis；chramp 的曲线来自 Ramp 参数。名字带 k 的版本可以自己指定每个 key 的位置，不带 k 的，key 均匀分布。</p>
+<p>求值分三步，所以不只是加减乘：第一步找 t 落在哪一段，比较或二分查找，有分支；第二步把 t 归一化到这一段的 [0, 1]，一次 invlerp，含除法；第三步算这一段的三次多项式，一般用逐层乘加的写法（Horner 形式）((a·t + b)·t + c)·t + d，三条 FMA，而不是逐项算 t²、t³。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　Hermite、Bézier、Catmull-Rom、de Boor 这些人名要不要换描述名；这里先按建议当 Houdini 界面和函数里的标识符保留，你要改就说。</p>
+</blockquote>
+<h2 id="嵌套-lerp-曲线">嵌套 lerp → 曲线</h2>
+<p>“样条”这个词来自造船：木匠把一根有弹性的木条卡在几颗钉子之间，弯出光滑的船体线条，这根木条就叫样条。</p>
+<p>Bézier 曲线的求值就是逐层 lerp（de Casteljau 算法）。三个控制点 A、B、C：</p>
+<pre class="txt"><code>P1 = lerp(A, B, t)
+P2 = lerp(B, C, t)
+P  = lerp(P1, P2, t)      # P 走出的轨迹就是二次 Bézier；四个点套三层，就是三次 Bézier</code></pre>
+<p>曲线经过首尾两点，不经过中间的控制点，中间点只是把曲线”拉”过去。问题是：一段 Bézier 里，每个控制点都影响整条曲线（全局影响），控制点一多，次数就高，难以控制。下面的图可以拖控制点、拖 t，一层一层看。</p>
+<figure class="f-na-interp box"><span class="tag">图 · 嵌套 lerp</span>
+<style>
+.f-na-interp{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-interp svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-na-interp .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-interp button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-interp button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-interp button.main,.f-na-interp button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-interp input[type=range]{accent-color:var(--acc);width:150px}
+.f-na-interp label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-interp .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-interp .ro span{display:block;color:var(--mute)}
+.f-na-interp .tg{fill:var(--accfill)}
+.f-na-interp .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-interp .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-interp .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-na-interp .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-interp .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-interp .poly{stroke:var(--rule);stroke-width:1.2;fill:none;stroke-dasharray:4 3}
+.f-na-interp .l1{stroke:var(--hin);stroke-width:1.3;fill:none}
+.f-na-interp .l2{stroke:var(--hfl);stroke-width:1.3;fill:none}
+.f-na-interp .p1{fill:var(--hin)}
+.f-na-interp .p2{fill:var(--hfl)}
+.f-na-interp .cv{stroke:var(--faint);stroke-width:1.2;fill:none}
+.f-na-interp .tr{stroke:var(--acc);stroke-width:2.4;fill:none}
+.f-na-interp .pf{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-na-interp .cp{fill:var(--plane);stroke:var(--ink);stroke-width:1.6;cursor:grab;touch-action:none}
+.f-na-interp .cp:hover{stroke:var(--acc)}
+.f-na-interp .hit{fill:transparent;cursor:grab;touch-action:none}
+.f-na-interp .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="可拖动的控制点 A、B、C（三次时还有 D），对同一个比例 t 一层层做 lerp：第一层在控制多边形的每条边上取点，第二层在这些点之间再取点，最后一层的点走出 Bézier 曲线">
+<g class="f-na-interp-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="deg2">二次（3 点）</button>
+<button type="button" data-op="deg3">三次（4 点）</button>
+<label>t <input type="range" min="0" max="1" step="0.01" value="0.4" data-op="t"><b class="f-na-interp-tv">0.40</b></label>
+<button type="button" data-op="layer">显示到：最后一层</button>
+<button type="button" class="main" data-op="play">播放 t</button>
+<button type="button" data-op="reset">重置控制点</button>
+</div>
+<p class="ro" id="f-na-interp-ro"></p>
+<figcaption>灰虚线是控制多边形，白圈是可拖的控制点。每一层都用同一个比例 t 做 lerp：蓝点是第一层（在每条边上走 t），绿点是第二层，紫点是最后一层，它走过的紫线就是 Bézier 曲线。拖 t 或按播放看紫点划出曲线；曲线总是经过首尾两点，但不经过中间的控制点，中间点只是把曲线拉过去。按"显示到"可以只看前几层。</figcaption>
+<script>
+{
+/*CORE*/
+const lerp2 = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
+function layers(pts, t) {                 // 逐层 lerp：返回每一层的点，最后一层只有一个点
+  const out = [pts];
+  let cur = pts;
+  while (cur.length > 1) {
+    const nx = [];
+    for (let i = 0; i + 1 < cur.length; i++) nx.push(lerp2(cur[i], cur[i + 1], t));
+    out.push(nx); cur = nx;
+  }
+  return out;
+}
+function bez(pts, t) { const L = layers(pts, t); return L[L.length - 1][0]; }
+function lerpCount(n) { return n * (n - 1) / 2; }   // n 个控制点一共要做几次 lerp
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-interp');
+const svg = root.querySelector('svg'), dy = root.querySelector('.f-na-interp-dy');
+const ro = root.querySelector('#f-na-interp-ro'), tv = root.querySelector('.f-na-interp-tv');
+const slider = root.querySelector('input[data-op=t]');
+const INIT = { 2: [[70, 270], [250, 50], [470, 250]], 3: [[60, 270], [140, 60], [400, 50], [480, 260]] };
+const NAMES = 'ABCD';
+let deg = 2, t = 0.4, show = 9, pts = { 2: INIT[2].map(p => p.slice()), 3: INIT[3].map(p => p.slice()) };
+let drag = -1, raf = 0, dir = 1, last = 0;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const f = v => v.toFixed(1);
+function path(arr) { return arr.map((p, i) => (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1])).join(''); }
+
+function draw() {
+  const P = pts[deg], L = layers(P, t), maxShow = Math.min(show, deg);
+  let s = '';
+  s += tag(14, 12, deg === 2 ? '二次 Bézier · 套 2 层' : '三次 Bézier · 套 3 层');
+  // 整条曲线（淡）和已走过的部分（紫）
+  const full = [], done = [];
+  for (let k = 0; k <= 80; k++) { const u = k / 80, q = bez(P, u); full.push(q); if (u <= t + 1e-9) done.push(q); }
+  done.push(bez(P, t));
+  if (maxShow === deg) { s += `<path class="cv" d="${path(full)}"/>`; s += `<path class="tr" d="${path(done)}"/>`; }
+  s += `<path class="poly" d="${path(P)}"/>`;
+  // 中间层
+  for (let k = 1; k <= maxShow; k++) {
+    const lay = L[k];
+    if (lay.length > 1) s += `<path class="${k === 1 ? 'l1' : 'l2'}" d="${path(lay)}"/>`;
+    lay.forEach((q, i) => {
+      if (k === deg) return;
+      s += `<circle class="${k === 1 ? 'p1' : 'p2'}" cx="${f(q[0])}" cy="${f(q[1])}" r="4.5"/>`;
+      s += `<text class="lt" x="${f(q[0] + 7)}" y="${f(q[1] - 7)}">${k === 1 ? 'P' + (i + 1) : 'Q' + (i + 1)}</text>`;
+    });
+  }
+  // 控制点
+  P.forEach((q, i) => {
+    s += `<circle class="hit" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="18"/>`;
+    s += `<circle class="cp" data-i="${i}" cx="${q[0]}" cy="${q[1]}" r="7"/>`;
+    const below = q[1] < 160;
+    s += `<text class="nm" x="${q[0]}" y="${below ? q[1] - 14 : q[1] + 24}" text-anchor="middle">${NAMES[i]}</text>`;
+  });
+  // 最后一层的点 + 引线标签
+  if (maxShow === deg) {
+    const q = L[deg][0], lab = 'P(t)', lx = Math.min(Math.max(q[0] + 26, 20), 470), ly = q[1] < 150 ? q[1] + 34 : q[1] - 40;
+    s += `<path class="ldr" d="M${f(q[0])} ${f(q[1])}L${f(lx)} ${f(ly + 9)}"/>` + tag(lx, ly, lab);
+    s += `<circle class="pf" cx="${f(q[0])}" cy="${f(q[1])}" r="6"/>`;
+  }
+  // 第一条边上标出比例 t
+  const a = P[0], b = P[1], m = lerp2(a, b, t / 2), m2 = lerp2(a, b, (1 + t) / 2);
+  s += `<text class="mt" x="${f(m[0] - 16)}" y="${f(m[1] + 4)}" text-anchor="end">t</text>`;
+  s += `<text class="mt" x="${f(m2[0] - 16)}" y="${f(m2[1] + 4)}" text-anchor="end">1−t</text>`;
+  dy.innerHTML = s;
+
+  const fin = L[deg][0], n = deg + 1;
+  const desc = [];
+  for (let k = 1; k <= deg; k++) desc.push(`第 ${k} 层 ${L[k].length} 次 lerp`);
+  ro.innerHTML = `t = ${t.toFixed(2)}　P(t) = (${fin[0].toFixed(0)}, ${(320 - fin[1]).toFixed(0)})　共 ${lerpCount(n)} 次 lerp` +
+    `<span>${desc.join('，')}；每层用同一个 t。t = 0 时 P 落在 A，t = 1 时落在 ${NAMES[deg]}，中间不经过 ${deg === 2 ? 'B' : 'B、C'}。</span>`;
+  tv.textContent = t.toFixed(2);
+  root.querySelector('[data-op=layer]').textContent = '显示到：' + (maxShow === deg ? '最后一层' : '第 ' + maxShow + ' 层');
+}
+
+function toSvg(e) {
+  const r = svg.getBoundingClientRect();
+  return [(e.clientX - r.left) * 540 / (r.width || 540), (e.clientY - r.top) * 320 / (r.height || 320)];
+}
+svg.addEventListener('pointerdown', e => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-i]') : null;
+  if (!el || el.dataset.i === undefined) return;
+  drag = +el.dataset.i; if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  e.preventDefault && e.preventDefault();
+});
+svg.addEventListener('pointermove', e => {
+  if (drag < 0 || !pts[deg][drag]) return;
+  const p = toSvg(e);
+  pts[deg][drag] = [Math.min(520, Math.max(20, p[0])), Math.min(300, Math.max(20, p[1]))];
+  draw();
+});
+const end = () => { drag = -1; };
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
+function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; const b = root.querySelector('[data-op=play]'); b.textContent = '播放 t'; b.classList.add('main'); b.classList.remove('on'); }
+function tick(now) {
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+  t += dir * dt * 0.35;
+  if (t >= 1) { t = 1; dir = -1; } else if (t <= 0) { t = 0; dir = 1; }
+  slider.value = t; draw(); raf = requestAnimationFrame(tick);
+}
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'deg2' || op === 'deg3') {
+    deg = op === 'deg2' ? 2 : 3;
+    root.querySelector('[data-op=deg2]').classList.toggle('on', deg === 2);
+    root.querySelector('[data-op=deg3]').classList.toggle('on', deg === 3);
+    show = 9; draw();
+  } else if (op === 'layer') {
+    const cur = Math.min(show, deg); show = cur >= deg ? 1 : cur + 1; draw();
+  } else if (op === 'reset') { pts[deg] = INIT[deg].map(p => p.slice()); draw(); }
+  else if (op === 'play') {
+    if (raf) { stop(); return; }
+    b.textContent = '暂停'; b.classList.remove('main'); b.classList.add('on'); last = 0; raf = requestAnimationFrame(tick);
+  }
+});
+slider.addEventListener('input', () => { t = +slider.value || 0; draw(); });
+draw();
+}
+</script>
+</figure>
+<h2 id="b-样条与-nurbs">B 样条与 NURBS</h2>
+<p>B 样条的求值（de Boor 算法）也是嵌套 lerp。区别在于：每一层、每一对点用的比例不是同一个 t，而是由节点向量算出来的 (t − uᵢ)/(uⱼ − uᵢ)，这本身就是一次 invlerp。局部控制从这里来：每个基函数只在少数几段节点区间上不为零（紧支撑），所以一个控制点只影响附近几段，动它不会牵动整条曲线。节点向量决定在哪里分段：节点重复（重数增加）会降低该处的连续性；首尾节点各重复 degree + 1 次（clamped），曲线就会经过首尾控制点。三次 B 样条段与段之间 C² 连续，一般不经过控制点（逼近）。</p>
+<p>NURBS 的 R 是 Rational（有理）：每个控制点带一个权重 w。做法是把 (wx, wy, wz, w) 当成四维点，照样做 de Boor，最后再除以 w（和齐次坐标除以 w 是同一招，见 <a href="transform.html">仿射变换与齐次坐标</a>）。多出来的这一步除法，让 NURBS 能精确表示圆和圆锥曲线，这是普通 B 样条做不到的。</p>
+<p>次数和阶：degree（次数）= 多项式的最高次幂，order（阶）= degree + 1。线性 = degree 1 = order 2；三次 = degree 3 = order 4。Houdini 曲线参数里的 Order 是”阶”：Order 4 = 三次曲线。中文”一阶 / 二阶”经常被混用，笔记里用”一次 / 三次”指 degree 更不容易出错。</p>
+<p>这里只留曲线的数学；拿这些曲线做建模的用法在 Geometry Context 的曲线那组。</p>
+<h2 id="几何体上的插值primuv">几何体上的插值：primuv</h2>
+<p>primuv(geo, attr, prim, uvw)：在一个 prim 内，按参数坐标取属性值，内部按 prim 类型插值。常和 xyzdist 配合：xyzdist 找到最近的 prim 和 uv，primuv 再取那里的属性。</p>
+<p>线：polyline 先由 u 找到在哪一段，段内做 lerp；u 默认按段数等分，不是按弧长，需要弧长参数时用 primuvconvert 转换。NURBS / Bézier 曲线就是上一节的求值。面：三角形用重心坐标 (1 − u − v)A + uB + vC，可以看成两次 lerp；四边形是双线性，先沿 u 方向做两次 lerp，再沿 v 方向做一次，一共三次。体：volume 采样（volumesample）是三线性，4 + 2 + 1 = 7 次 lerp。uvsample 按 UV 属性（纹理坐标）找到位置再插值；prim_attribute 是 primuv 的旧写法。</p>
+<p>USD 的 interpolation 和 primuv 讲的是同一件事。USD 里每个 primvar（法线、UV、颜色等）都带一个 interpolation 标记，它同时回答两个问题：值存在哪儿，以及在面内部怎么插值。Houdini 的四种属性类型和它一一对应：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Houdini 属性存在</th>
+<th>USD interpolation</th>
+<th>在面内部怎么取值</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>detail</td>
+<td>constant</td>
+<td>整个物体一个值，不插值</td>
+</tr>
+<tr class="even">
+<td>prim</td>
+<td>uniform</td>
+<td>每个面一个值，面内不变</td>
+</tr>
+<tr class="odd">
+<td>point</td>
+<td>vertex</td>
+<td>角点共享一个值，面内插值（三角形用重心坐标，四边形用双线性）</td>
+</tr>
+<tr class="even">
+<td>vertex</td>
+<td>faceVarying</td>
+<td>每个面的每个角各存一个值，面内同样插值，但相邻面在共享点上可以取不同的值</td>
+</tr>
+</tbody>
+</table></div>
+<p>两个常见的例子。硬边法线：同一个点在两个面里需要不同的 normal，所以 normal 要存在 Houdini 的 vertex 上，导出后对应 faceVarying；存在 point 上就只能是平滑法线。UV 接缝：道理相同，同一个点在接缝两侧有两套 UV，所以 uv 通常是 vertex 属性，也就是 faceVarying。</p>
+<p>USD 里还有一个 varying，它和 vertex 的区别要放到细分曲面或曲线上才看得出来：vertex 按表面自己的基函数插值，细分曲面就按细分规则走，B 样条曲线就按 B 样条走，对应上面的嵌套 lerp；varying 不管表面是什么类型，一律只做线性或双线性插值，对应最前面的 lerp。所以这张表就是 primuv 的另一种说法：先看值存在点、角还是面上，再决定在面内套几层 lerp。Scene Graph 的 USD 笔记链到这张表，那边不再写一份。</p>
+<h2 id="旋转slerp">旋转：slerp</h2>
+<p>两个四元数直接 lerp，结果长度会变，转动速度也不均匀。slerp 沿球面上的大圆走，转速恒定；slerpv 对两个向量做同样的事。</p>
+<h2 id="一句话总结">一句话总结</h2>
+<p>fit = invlerp + lerp；曲线 = 分段 + 每段多项式（或嵌套 lerp）；几何体上的插值 = 在 1 / 2 / 3 个方向上各做 lerp。</p>
+<p>不同领域对同一个东西的叫法：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>数学本体</th>
+<th>数学 / 数值分析</th>
+<th>计算机图形 / 物理模拟</th>
+<th>机器学习 / 信号处理</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>线性插值函数</td>
+<td>线性插值（Linear Interpolation）</td>
+<td>lerp、Mix</td>
+<td></td>
+<td>就是一次 B 样条（degree 1，Linear B-Spline）</td>
+</tr>
+<tr class="even">
+<td>权重平均</td>
+<td>加权平均（Weighted Average）</td>
+<td>插值（Interpolation）</td>
+<td>卷积（Convolution）</td>
+<td>卷积就是滑动的加权和，连续、离散都成立</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（2 篇）：插值函数：lerp 套几层（VEX）、插值 加权平均 逼近 术语修正</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="poisson.html"><span>← 12</span>有源平衡方程与点源响应函数</a><a class="n" href="kernels.html"><span>14 →</span>权重函数家族</a></nav>
+</main>
+</body>
+</html>

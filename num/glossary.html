@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>术语去人名对照表（原名 → 描述名） · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="overview.html" aria-label="上一篇">←</a><span class="dim mono">02 / 22</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>02</b>　总纲　·　引用 1 篇笔记</div><h1>术语去人名对照表（原名 → 描述名）</h1></div>
+<article>
+<p>这页是全库（以及别的几个库）的命名源：每个以人名命名的术语换成一个说清计算在做什么的名字。表本身原样搬过来，一字没改；原页分类写的”线性方程组与迭代求解”不准，它是全库工具页，所以放在入口页旁边；末尾一节是这次分拣新发现、还没收进表的名字。（补写）</p>
+<p>原则：沿用“术”的传统，名字说清计算在做什么，不记谁的功劳。出现位置按 2026-11-17 搜索结果整理，不保证完整。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>原名</th>
+<th>新名</th>
+<th>一句话核心</th>
+<th>主要出现在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>雅可比矩阵 Jacobian</td>
+<td>局部拉伸矩阵</td>
+<td>某点附近把映射近似成线性变换</td>
+<td>数值分析：雅可比矩阵、黑塞矩阵页</td>
+</tr>
+<tr class="even">
+<td>约束雅可比 J</td>
+<td>约束敏感度矩阵</td>
+<td>每个自由度动一下，约束误差变多少</td>
+<td>约束：写成矩阵形式、Bullet Solver 流程图、线量与角量、Slider/Motor、底层约束解析</td>
+</tr>
+<tr class="odd">
+<td>黑塞矩阵 Hessian</td>
+<td>局部曲率矩阵</td>
+<td>某点附近是碗、山顶还是马鞍</td>
+<td>数值分析：黑塞、拉普拉斯、迭代页；Gas：Surface Pressure</td>
+</tr>
+<tr class="even">
+<td>拉普拉斯算子 Laplacian</td>
+<td>邻域不平衡算子</td>
+<td>中心值与邻居平均之差</td>
+<td>数值分析多页；Gas Multigrid；几何：法线与梯度、扩散项</td>
+</tr>
+<tr class="odd">
+<td>图拉普拉斯 / 余切拉普拉斯</td>
+<td>图不平衡矩阵 / 余切权重不平衡算子</td>
+<td>同上，在网格或图上带权重</td>
+<td>数值分析拉普拉斯页；几何：扩散项、数据结构</td>
+</tr>
+<tr class="even">
+<td>Laplace-Beltrami</td>
+<td>曲面不平衡算子</td>
+<td>在弯曲表面上算邻域不平衡</td>
+<td>几何：Laplace-Beltrami 页</td>
+</tr>
+<tr class="odd">
+<td>拉普拉斯方程 / 泊松方程</td>
+<td>零源平衡方程 / 有源平衡方程</td>
+<td>不平衡度 = 0，或 = 给定的源</td>
+<td>数值分析泊松页、PDE 分类；Gas：Non Divergent 系列、Surface Weights、narrowband</td>
+</tr>
+<tr class="even">
+<td>格林函数 Green</td>
+<td>点源响应函数</td>
+<td>单位点源产生的场</td>
+<td>数值分析格林函数页；Gas Blur</td>
+</tr>
+<tr class="odd">
+<td>Dirichlet / Neumann 边界</td>
+<td>定值边界 / 定斜率边界</td>
+<td>边界上钉死数值 / 钉死法向变化率</td>
+<td>数值分析泊松、对角占优；Gas：Enforce Boundary、Non Divergent、Blur</td>
+</tr>
+<tr class="even">
+<td>Dirichlet 能量</td>
+<td>变化量能量</td>
+<td>梯度平方的总和</td>
+<td>几何：黎曼积分页</td>
+</tr>
+<tr class="odd">
+<td>Helmholtz-Hodge 分解</td>
+<td>无散 / 无旋拆分</td>
+<td>速度场拆成旋涡部分和源汇部分</td>
+<td>Gas Non Divergent；数值分析总览</td>
+</tr>
+<tr class="even">
+<td>拉格朗日乘子</td>
+<td>约束力度系数</td>
+<td>为让约束成立需要施加多大的力</td>
+<td>约束：写成矩阵形式、底层约束解析；Gas Non Divergent（压力）</td>
+</tr>
+<tr class="odd">
+<td>拉格朗日视角 / 欧拉视角</td>
+<td>跟随视角 / 定点视角</td>
+<td>跟着流体微团走，还是盯住空间一点</td>
+<td>数值分析导数页；Gas Advect；Computing Language</td>
+</tr>
+<tr class="even">
+<td>半拉格朗日平流</td>
+<td>回溯取样平流</td>
+<td>沿速度往回找，取上游的值</td>
+<td>Gas：数值耗散、Advect Field</td>
+</tr>
+<tr class="odd">
+<td>拉格朗日插值</td>
+<td>过点多项式插值</td>
+<td>让多项式穿过给定的几个点</td>
+<td>数值分析：有限差分</td>
+</tr>
+<tr class="even">
+<td>前向欧拉 / 半隐式欧拉</td>
+<td>切线一步外推 / 先速度后位置一步法</td>
+<td>用当前斜率直接走一步</td>
+<td>数值分析阶数页；Gas Integrator；约束：Predict Positions、POP Solver 流程</td>
+</tr>
+<tr class="odd">
+<td>欧拉角</td>
+<td>三轴顺序转角</td>
+<td>按顺序绕 X、Y、Z 轴各转一次</td>
+<td>约束底层解析；几何：channel 原理、VEX 分类</td>
+</tr>
+<tr class="even">
+<td>Runge-Kutta / RK4</td>
+<td>多点试探积分 / 四点试探积分</td>
+<td>一步内先试探几个斜率再加权平均</td>
+<td>Gas Integrator；数值分析总览、阶数页</td>
+</tr>
+<tr class="odd">
+<td>牛顿法 / 拟牛顿 BFGS</td>
+<td>切线迭代 / 近似曲率切线迭代</td>
+<td>用切线（或曲率）直接跳到预测的根或谷底</td>
+<td>数值分析：牛顿迭代法、线性搜索、迭代页</td>
+</tr>
+<tr class="even">
+<td>泰勒展开</td>
+<td>局部逐阶多项式逼近</td>
+<td>在一点附近用斜率、曲率……逐阶拟合</td>
+<td>数值分析：阶数、有限差分、黑塞页；Gas P2G/G2P</td>
+</tr>
+<tr class="odd">
+<td>傅里叶展开 / FFT</td>
+<td>频率分解 / 快速频率分解</td>
+<td>拆成不同频率正弦波的叠加</td>
+<td>数值分析傅里叶页；Gas：Volume FFT、海洋流程图</td>
+</tr>
+<tr class="even">
+<td>高斯消元 / LU / Cholesky</td>
+<td>逐行消元 / 上下三角拆分 / 对称三角拆分</td>
+<td>把矩阵拆成三角矩阵，逐个回代</td>
+<td>数值分析：矩阵分解、线性方程组、MKL</td>
+</tr>
+<tr class="odd">
+<td>MIC 预条件</td>
+<td>近似对称三角预条件</td>
+<td>只保留稀疏结构的粗糙三角拆分</td>
+<td>Gas：Non Divergent、Multigrid、GPU nanovdb</td>
+</tr>
+<tr class="even">
+<td>高斯函数 / 高斯积分</td>
+<td>钟形衰减函数 / 最优取样点积分</td>
+<td>距离越远衰减越快 / 选最好的几个点求和</td>
+<td>数值分析：核函数、VEX 高斯函数、总览</td>
+</tr>
+<tr class="odd">
+<td>高斯散度定理</td>
+<td>通量守恒定理</td>
+<td>边界流出总量 = 内部散度总和</td>
+<td>Computing Language：连续介质</td>
+</tr>
+<tr class="even">
+<td>CFL / Courant 数</td>
+<td>单步跨格数</td>
+<td>一个子步里物质移动几个格子</td>
+<td>Gas：Volume Loss、Advect、TimeInc、Viscosity</td>
+</tr>
+<tr class="odd">
+<td>Navier-Stokes 方程</td>
+<td>黏性流体动量方程</td>
+<td>流体里的 F = ma 加黏性</td>
+<td>数值分析 N-S 页</td>
+</tr>
+<tr class="even">
+<td>黎曼积分</td>
+<td>切片求和积分</td>
+<td>切成薄片把面积加起来</td>
+<td>几何：黎曼积分页</td>
+</tr>
+<tr class="odd">
+<td>Phillips 谱 / Tessendorf 模型</td>
+<td>风浪能量谱 / 频域叠加海浪</td>
+<td>每个频率分到多少波浪能量</td>
+<td>Gas：ocean spectrum、海洋流程图</td>
+</tr>
+<tr class="even">
+<td>Gauss-Seidel</td>
+<td>即时回写式约束迭代</td>
+<td>一份状态，边算边改</td>
+<td>约束：即时回写 vs 冻结旧态；数值分析迭代、对角占优；Gas Multigrid</td>
+</tr>
+<tr class="odd">
+<td>Jacobi</td>
+<td>冻结旧态、归并修正式迭代</td>
+<td>两份状态，算完再合</td>
+<td>同上；Gas：Non Divergent、GPU nanovdb</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="这次分拣新发现还没收进表的名字">这次分拣新发现、还没收进表的名字</h2>
+<blockquote class="pend"><p><b>按建议先定</b>　下面这些名字是分拣时给的建议描述名，还没进上面的表；讲解页里先按这里的名字写（第一次出现时括号留一次原名），旋转那几个 Constraints Dynamics 和 Bullet 4 会天天用，最好你自己定，你要改就说。</p>
+</blockquote>
+<p>本库分拣时发现的（“一句话核心”和”出现在”两列是这次补的，补写）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>原名</th>
+<th>建议新名</th>
+<th>一句话核心</th>
+<th>出现在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>李群</td>
+<td>旋转群（连续变换群）</td>
+<td>旋转本身的集合，弯曲的，不能直接相加</td>
+<td>李群与李代数页（迁到 Constraints Dynamics）</td>
+</tr>
+<tr class="even">
+<td>李代数</td>
+<td>旋转切空间（角速度空间）</td>
+<td>单位元处的切空间，旋转往哪个方向转、转多快</td>
+<td>同上</td>
+</tr>
+<tr class="odd">
+<td>李括号</td>
+<td>交换差</td>
+<td>先 A 后 B 与先 B 后 A 差多少；在三维旋转里就是叉乘</td>
+<td>同上</td>
+</tr>
+<tr class="even">
+<td>Rodrigues 公式</td>
+<td>轴角转旋转公式</td>
+<td>给定转轴和角度，直接写出旋转矩阵</td>
+<td>同上</td>
+</tr>
+<tr class="odd">
+<td>Gershgorin 圆</td>
+<td>行和圆盘</td>
+<td>圆心 = 对角元，半径 = 这一行非对角元绝对值之和，特征值落在圆盘里</td>
+<td>对角占优页</td>
+</tr>
+<tr class="even">
+<td>Householder 变换</td>
+<td>镜面反射变换</td>
+<td>用一次镜面反射把一列下方清零</td>
+<td>矩阵分解页</td>
+</tr>
+<tr class="odd">
+<td>Givens 变换</td>
+<td>平面旋转变换</td>
+<td>在两个坐标组成的平面里转一下，清掉一个元素</td>
+<td>矩阵分解页</td>
+</tr>
+<tr class="even">
+<td>Gram-Schmidt</td>
+<td>逐个正交化</td>
+<td>每个新向量减去它在已有方向上的投影</td>
+<td>矩阵分解页</td>
+</tr>
+<tr class="odd">
+<td>SOR</td>
+<td>超量松弛</td>
+<td>即时回写时每步多走一点</td>
+<td>线性方程组解法、迭代页</td>
+</tr>
+<tr class="even">
+<td>Gauss–Newton</td>
+<td>一阶近似曲率切线迭代</td>
+<td>用 JᵀJ 代替局部曲率矩阵</td>
+<td>迭代页</td>
+</tr>
+<tr class="odd">
+<td>Levenberg–Marquardt</td>
+<td>带阻尼的切线迭代</td>
+<td>对角线上加阻尼，在切线迭代和梯度下降之间切换</td>
+<td>迭代页</td>
+</tr>
+<tr class="even">
+<td>Broyden</td>
+<td>近似拉伸矩阵切线迭代</td>
+<td>不重算局部拉伸矩阵，每步用差值修正它</td>
+<td>迭代页</td>
+</tr>
+<tr class="odd">
+<td>Hamilton–Jacobi 方程</td>
+<td>一阶非线性传播方程</td>
+<td>界面按梯度模长的函数传播</td>
+<td>Eikonal&amp;SDF 页（迁到 Geometry Context）；总览</td>
+</tr>
+<tr class="even">
+<td>Eikonal 方程</td>
+<td>梯度模长方程</td>
+<td>|∇φ| = 1，SDF 的根源</td>
+<td>同上</td>
+</tr>
+<tr class="odd">
+<td>Cauchy 动量方程</td>
+<td>应力形式的动量方程</td>
+<td>用应力张量写的 F = ma</td>
+<td>Navier–Stokes 页</td>
+</tr>
+<tr class="even">
+<td>Vandermonde 矩阵</td>
+<td>幂次排列矩阵</td>
+<td>每行是同一个数的 0、1、2……次幂；离散频率分解的矩阵是单位根排成的这种矩阵</td>
+<td>傅里叶页</td>
+</tr>
+<tr class="odd">
+<td>Clairaut 定理</td>
+<td>混合偏导次序无关</td>
+<td>先对 x 后对 y 求导和反过来一样</td>
+<td>黑塞页</td>
+</tr>
+<tr class="even">
+<td>龙格现象</td>
+<td>高次多项式在两端振荡</td>
+<td>等距点上的高次过点多项式在区间两端剧烈摆动</td>
+<td>插值术语页</td>
+</tr>
+<tr class="odd">
+<td>库仑解</td>
+<td>点电荷的势</td>
+<td>三维自由空间里点源响应函数的特例</td>
+<td>格林函数页</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hermite、Bézier、Catmull-Rom、de Boor、Wendland、Poly6、MacCormack、BFECC 是 Houdini 界面、函数或方法的名字，当标识符保留不改。</p>
+<p>分拣别的库时发现的（Scene Graph、Computing Language 两份分拣清单里给的建议名，同样还没进表）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>原名</th>
+<th>建议新名</th>
+<th>出现在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cook–Torrance</td>
+<td>微表面镜面反射公式</td>
+<td>Scene Graph：OpenPBR、标准曲面材质</td>
+</tr>
+<tr class="even">
+<td>Fresnel</td>
+<td>界面反射比</td>
+<td>Scene Graph：OpenPBR</td>
+</tr>
+<tr class="odd">
+<td>Smith 函数</td>
+<td>微表面遮蔽函数</td>
+<td>Scene Graph：标准曲面材质</td>
+</tr>
+<tr class="even">
+<td>Lambert 余弦定律</td>
+<td>余弦投影定律</td>
+<td>Scene Graph：标准曲面材质</td>
+</tr>
+<tr class="odd">
+<td>Monte Carlo</td>
+<td>随机抽样积分</td>
+<td>Scene Graph：OpenPBR、概率密度函数；本库总览</td>
+</tr>
+<tr class="even">
+<td>Walter 2007</td>
+<td>粗糙界面透射模型</td>
+<td>Scene Graph：OpenPBR</td>
+</tr>
+<tr class="odd">
+<td>Beer 定律</td>
+<td>指数衰减吸收</td>
+<td>Scene Graph：OpenPBR、Standard Volume</td>
+</tr>
+<tr class="even">
+<td>Abbe Number</td>
+<td>色散系数</td>
+<td>Scene Graph：OpenPBR</td>
+</tr>
+<tr class="odd">
+<td>Belcour–Barla</td>
+<td>薄膜干涉公式</td>
+<td>Scene Graph：OpenPBR</td>
+</tr>
+<tr class="even">
+<td>Schlick 近似</td>
+<td>反射比近似式</td>
+<td>Scene Graph：OpenPBR</td>
+</tr>
+<tr class="odd">
+<td>Henyey-Greenstein</td>
+<td>单参数前后向相函数</td>
+<td>Scene Graph：Standard Volume</td>
+</tr>
+<tr class="even">
+<td>诺特定理</td>
+<td>对称性对应守恒律</td>
+<td>Computing Language：理论物理</td>
+</tr>
+<tr class="odd">
+<td>柯西运动方程</td>
+<td>连续体的动量方程</td>
+<td>Computing Language：连续介质</td>
+</tr>
+<tr class="even">
+<td>雷诺输运定理</td>
+<td>随体积分的求导法则</td>
+<td>Computing Language：连续介质</td>
+</tr>
+<tr class="odd">
+<td>Clausius–Duhem 不等式</td>
+<td>连续体的熵增条件</td>
+<td>Computing Language：连续介质</td>
+</tr>
+<tr class="even">
+<td>Wick 旋转</td>
+<td>把时间转成虚时间</td>
+<td>Computing Language：理论物理</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意两处要对齐：柯西运动方程在 Computing Language 那边建议叫”连续体的动量方程”，本库建议叫”应力形式的动量方程”，是同一个方程，进表时选一个（补写）。</p>
+<blockquote class="src"><p>原笔记（1 篇）：术语去人名对照表（原名 → 描述名）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="overview.html"><span>← 01</span>数值求解的一条流水线（入口页）</a><a class="n" href="matrix.html"><span>03 →</span>矩阵：线性映射的编码</a></nav>
+</main>
+</body>
+</html>

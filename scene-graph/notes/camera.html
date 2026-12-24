@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>USD 相机与 Lens Model · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="volume-shading.html" aria-label="上一篇">←</a><span class="dim mono">08 / 12</span><a href="lighting.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>08</b>　相机与灯光　·　引用 2 篇笔记</div><h1>USD 相机与 Lens Model</h1></div>
+<article>
+<p>一个渲染用的相机分两层：标准相机参数（OpenUSD 的 UsdGeomCamera schema，所有渲染器都读）和可选的镜头层（Karma 专属，换渲染器会被忽略）。焦距、光圈、对焦、快门这些基础永远来自第一层；第二层只是在它之上改写”相机光线怎么生成”。</p>
+<pre class="txt"><code>/cam_main                      UsdGeomCamera prim
+  ├─ focalLength / horizontalAperture / focusDistance / fStop / shutter …   ← 标准参数（所有渲染器）
+  └─ karma:camera:use_lensshader                                               ← Karma 可选镜头层
+       ├─ karma:camera:material:binding   → ① 镜头材质（Lens Material）
+       └─ karma:camera:lensshadervop      → ② CVEX 镜头着色器（如 Karma Physical Lens）</code></pre>
+<h2 id="一概念相机是生成主光线的规则">一、概念：相机是”生成主光线的规则”</h2>
+<p>渲染器从每个像素发出一条主光线（camera ray）。标准参数描述的是一个薄透镜（thin lens）：传感器 + 一枚理想透镜 + 光圈 + 快门。它决定视角（焦距 ÷ 传感器）、景深（光圈 + 对焦距离）、运动模糊（快门）。</p>
+<p>镜头着色器（lens shader）和材质着色器是两类东西：材质着色器回答”光线打到表面后怎么反射 / 折射”；镜头着色器回答更前面一步——每条主光线从哪里出发、朝哪个方向、带多少权重（tint）、落在快门的哪个时刻、裁剪范围多少。所以它能做薄透镜做不到的：光圈叶片形状（多边形 bokeh）、畸变、色差、暗角、移轴、卷帘快门。</p>
+<h2 id="二标准相机参数usdgeomcamera">二、标准相机参数（UsdGeomCamera）</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>属性</th>
+<th>单位</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>projection</code></td>
+<td>token</td>
+<td><code>perspective</code> / <code>orthographic</code></td>
+</tr>
+<tr class="even">
+<td><code>focalLength</code></td>
+<td>场景单位的 1/10</td>
+<td>焦距。场景单位是米时，40mm 存成 <code>0.4</code></td>
+</tr>
+<tr class="odd">
+<td><code>horizontalAperture</code> / <code>verticalAperture</code></td>
+<td>场景单位的 1/10</td>
+<td>传感器宽 / 高。全画幅 36mm 存成 <code>0.36</code></td>
+</tr>
+<tr class="even">
+<td><code>horizontalApertureOffset</code> / <code>verticalApertureOffset</code></td>
+<td>场景单位的 1/10</td>
+<td>镜头平移（shift）</td>
+</tr>
+<tr class="odd">
+<td><code>focusDistance</code></td>
+<td>场景单位</td>
+<td>对焦距离</td>
+</tr>
+<tr class="even">
+<td><code>fStop</code></td>
+<td>无</td>
+<td>光圈数；<code>0</code> = 不做景深</td>
+</tr>
+<tr class="odd">
+<td><code>clippingRange</code></td>
+<td>场景单位</td>
+<td>近 / 远裁剪</td>
+</tr>
+<tr class="even">
+<td><code>shutter:open</code> / <code>shutter:close</code></td>
+<td>帧（相对当前帧）</td>
+<td>快门时间窗口，控制运动模糊</td>
+</tr>
+<tr class="odd">
+<td><code>exposure</code> 一组（exposure / iso / time / fStop）</td>
+<td>—</td>
+<td>相机曝光；Camera LOP 里 Exposure Time 是”传感器曝光的秒数”</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意 focalLength 和 aperture 的单位是”场景单位的十分之一”：Houdini 用米做单位时，obj 相机的 Focal Length 40（mm）导进 USD 后读出来是 0.4。只要焦距和传感器用同一单位，比值不变，视角就对。</p>
+<p>快门窗口控制的运动模糊和对象自己的 transform / deformation / velocity blur 设置是两层，后者写在几何 prim 上，见 <a href="render-settings.html">渲染设置</a> 的运动模糊一节。</p>
+<h2 id="三计算">三、计算</h2>
+<p>视角只取决于焦距和传感器的比值：</p>
+<pre class="txt"><code>FOV_h = 2·arctan( aperture_h / (2·f) )
+FOV_v = 2·arctan( tan(FOV_h / 2) · res_y / res_x )</code></pre>
+<p>例：36mm 传感器配 40mm → 水平约 48.5°；配 35mm → 约 54.4°，横向多装进约 14%。16:9 下 40mm 的竖向半视角约 14.2°（原文写作约 14.1°，按上面的公式重算 arctan(0.45 × 9/16) ≈ 14.2°，这里改正）。</p>
+<p>景深按薄透镜算：入瞳直径 D = f / N。对焦在 s_f 时，距离 s 处一点在传感器上的弥散圆直径</p>
+<pre class="txt"><code>c = D · |s − s_f| / s · f / (s_f − f)</code></pre>
+<p>N（fStop）越小、f 越长、对焦越近，背景越虚。</p>
+<figure class="f-sg-camera box"><span class="tag">图 · 俯视视锥与景深</span>
+<style>
+.f-sg-camera{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-camera svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-camera .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-camera button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-camera button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-camera button.main,.f-sg-camera button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-camera input[type=range]{accent-color:var(--acc)}
+.f-sg-camera label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-camera label b{font-weight:400;color:var(--ink);min-width:4.2em}
+.f-sg-camera .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-camera .ro span{display:block;color:var(--mute)}
+.f-sg-camera .tg{fill:var(--accfill)}
+.f-sg-camera .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-camera .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-camera .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-camera .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-camera .mta{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-sg-camera .axis{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 4}
+.f-sg-camera .ax{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-camera .tk{stroke:var(--faint);stroke-width:1}
+.f-sg-camera .fr{stroke:var(--acc);stroke-width:1.4;fill:none}
+.f-sg-camera .frf{fill:var(--acc);fill-opacity:.06;stroke:none}
+.f-sg-camera .gh{stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4;fill:none;opacity:.7}
+.f-sg-camera .cr{stroke:var(--acc);stroke-width:.8;opacity:.55}
+.f-sg-camera .sen{stroke:var(--ink);stroke-width:3}
+.f-sg-camera .body{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-camera .lens{fill:#8fe3f5;fill-opacity:.18;stroke:#8fe3f5;stroke-width:1.2}
+.f-sg-camera .blade{stroke:var(--ink);stroke-width:2.4}
+.f-sg-camera .dim{stroke:var(--mute);stroke-width:1;fill:none}
+.f-sg-camera .fp{stroke:var(--acc);stroke-width:1.6;stroke-dasharray:6 3}
+.f-sg-camera .dof{fill:var(--acc);fill-opacity:.16}
+.f-sg-camera .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-sg-camera .pt{fill:var(--ink)}
+.f-sg-camera .bl{fill:var(--hbd);fill-opacity:.18;stroke:var(--hbd);stroke-width:1}
+.f-sg-camera .bl.in{fill:var(--hfl);stroke:var(--hfl)}
+.f-sg-camera .hand{fill:transparent;cursor:grab;touch-action:none}
+</style>
+<svg viewBox="0 0 540 322" role="img" aria-label="俯视的相机：左边是传感器和镜头（按毫米放大画），右边是场景里的水平视锥、对焦平面和景深范围；可以拖动场景里的一个点看它的弥散圆">
+<defs><clipPath id="f-sg-camera-clip"><rect x="130" y="20" width="400" height="276"/></clipPath></defs>
+<g class="f-sg-camera-st"></g>
+<g class="f-sg-camera-dy"></g>
+</svg>
+<div class="ctl">
+<label>focalLength <input type="range" class="f-sg-camera-f" min="12" max="120" step="1" value="40"> <b class="f-sg-camera-fv">40 mm</b></label>
+<label>horizontalAperture <input type="range" class="f-sg-camera-a" min="8" max="50" step="0.1" value="36"> <b class="f-sg-camera-av">36.0 mm</b></label>
+<label>fStop <input type="range" class="f-sg-camera-n" min="0" max="9" step="1" value="3"> <b class="f-sg-camera-nv">2.8</b></label>
+<label>focusDistance <input type="range" class="f-sg-camera-s" min="0.5" max="12" step="0.1" value="5"> <b class="f-sg-camera-sv">5.0 m</b></label>
+<button type="button" data-op="ex">例：40mm → 35mm</button>
+<button type="button" class="main" data-op="reset">还原</button>
+</div>
+<p class="ro" id="f-sg-camera-ro"></p>
+<figcaption>俯视看一台薄透镜相机：左边的传感器和镜头按毫米放大画，右边是以米计的场景，紫色是水平视锥，虚线是 40mm 配 36mm 传感器的视锥作对照。视角只看焦距和传感器宽度的比值；fStop 决定镜头开口 D = f / N，和对焦距离一起决定紫色景深带。拖动场景里的点，看它在 1920 宽的画面上糊成多大的弥散圆（允许弥散圆取传感器宽度的 1/1200，全画幅即 0.03mm，示意取值）。</figcaption>
+<script>
+{
+/*CORE*/
+const FSTOPS = [0, 1.4, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+const DEG = 180 / Math.PI;
+function fovH(a, f) { return 2 * Math.atan(a / (2 * f)); }                               // 弧度
+function fovV(a, f, rx, ry) { return 2 * Math.atan(Math.tan(fovH(a, f) / 2) * ry / rx); }
+function pupil(f, N) { return N > 0 ? f / N : 0; }                                        // 入瞳直径 D = f / N（mm）
+function coc(f, N, sf, s) {                                                               // 弥散圆直径（mm）；f mm，sf、s 米
+  if (!(N > 0)) return 0; const SF = sf * 1000, S = s * 1000;
+  return pupil(f, N) * Math.abs(S - SF) / S * f / (SF - f);
+}
+function dofLimits(f, N, sf, c0) {                                                        // c ≤ c0 的近、远界（米）
+  if (!(N > 0)) return [0, Infinity];
+  const K = pupil(f, N) * f / (sf * 1000 - f), r = c0 / K;
+  return [sf / (1 + r), r >= 1 ? Infinity : sf / (1 - r)];
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-camera');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-sg-camera-st'), dy = root.querySelector('.f-sg-camera-dy');
+const ro = root.querySelector('#f-sg-camera-ro');
+const inF = root.querySelector('.f-sg-camera-f'), inA = root.querySelector('.f-sg-camera-a'), inN = root.querySelector('.f-sg-camera-n'), inS = root.querySelector('.f-sg-camera-s');
+const oF = root.querySelector('.f-sg-camera-fv'), oA = root.querySelector('.f-sg-camera-av'), oN = root.querySelector('.f-sg-camera-nv'), oS = root.querySelector('.f-sg-camera-sv');
+const LX = 130, AY = 158, XR = 528, YT = 20, YB = 296, PXM = (XR - LX) / 12, K = 0.8, RX = 1920, RY = 1080;
+let f, a, ni, sf, P, drag = false;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${(x + 6).toFixed(1)}" y="${y + 13}">${s}</text>`; }
+const X = d => LX + d * PXM;
+
+function staticLayer() {
+  let s = '';
+  s += `<line class="axis" x1="20" x2="${XR}" y1="${AY}" y2="${AY}"/>`;
+  s += `<path class="ax" d="M${LX} ${YB + 6}H${XR}"/>`;
+  for (let m = 0; m <= 12; m++) { const x = X(m); s += `<line class="tk" x1="${x}" x2="${x}" y1="${YB + 6}" y2="${YB + (m % 2 ? 9 : 11)}"/>`; if (m % 2 === 0 && m) s += `<text class="lt" x="${x}" y="${YB + 22}" text-anchor="middle">${m}m</text>`; }
+  s += `<text class="zh" x="20" y="${YB + 22}">镜头侧按 mm 放大</text>`;
+  st.innerHTML = s;
+}
+
+function draw() {
+  const N = FSTOPS[ni], h = fovH(a, f) / 2, t = Math.tan(h), t0 = 36 / 80;
+  const D = pupil(f, N), c0 = a / 1200, [dn, df] = dofLimits(f, N, sf, c0);
+  const sx = LX - f * K, sh = a / 2 * K, lh = Math.max(6, Math.min(40, D / 2 * K));
+  let s = '';
+  // 视锥（场景侧）
+  s += `<g clip-path="url(#f-sg-camera-clip)">`;
+  const far = 13;
+  s += `<path class="frf" d="M${LX} ${AY}L${X(far)} ${AY - far * PXM * t}L${X(far)} ${AY + far * PXM * t}Z"/>`;
+  if (N > 0) {
+    const xa = Math.max(dn, 0.02), xb = Math.min(df, far);
+    s += `<path class="dof" d="M${X(xa).toFixed(1)} ${(AY - xa * PXM * t).toFixed(1)}L${X(xb).toFixed(1)} ${(AY - xb * PXM * t).toFixed(1)}L${X(xb).toFixed(1)} ${(AY + xb * PXM * t).toFixed(1)}L${X(xa).toFixed(1)} ${(AY + xa * PXM * t).toFixed(1)}Z"/>`;
+  }
+  s += `<path class="gh" d="M${X(far)} ${AY - far * PXM * t0}L${LX} ${AY}L${X(far)} ${AY + far * PXM * t0}"/>`;
+  s += `<path class="fr" d="M${X(far)} ${(AY - far * PXM * t).toFixed(1)}L${LX} ${AY}L${X(far)} ${(AY + far * PXM * t).toFixed(1)}"/>`;
+  const xf = X(sf), yf = sf * PXM * t;
+  s += `<line class="fp" x1="${xf.toFixed(1)}" x2="${xf.toFixed(1)}" y1="${(AY - yf).toFixed(1)}" y2="${(AY + yf).toFixed(1)}"/>`;
+  s += `</g>`;
+  // 视角弧
+  const ar = 44; s += `<path class="fr" style="stroke-width:1" d="M${(LX + ar * Math.cos(h)).toFixed(1)} ${(AY - ar * Math.sin(h)).toFixed(1)}A${ar} ${ar} 0 0 1 ${(LX + ar * Math.cos(h)).toFixed(1)} ${(AY + ar * Math.sin(h)).toFixed(1)}"/>`;
+  s += `<text class="mta" x="${LX + ar + 6}" y="${AY - 5}">FOV_h</text>`;
+  // 镜头侧：主光线从传感器边缘穿过镜头中心
+  s += `<path class="body" d="M${(sx - 6).toFixed(1)} ${AY - sh - 8}H${LX - 4}V${AY + sh + 8}H${(sx - 6).toFixed(1)}Z"/>`;
+  s += `<line class="cr" x1="${sx.toFixed(1)}" y1="${AY - sh}" x2="${LX}" y2="${AY}"/><line class="cr" x1="${sx.toFixed(1)}" y1="${AY + sh}" x2="${LX}" y2="${AY}"/>`;
+  s += `<line class="sen" x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${(AY - sh).toFixed(1)}" y2="${(AY + sh).toFixed(1)}"/>`;
+  s += `<path class="lens" d="M${LX} ${AY - 42}Q${LX + 9} ${AY} ${LX} ${AY + 42}Q${LX - 9} ${AY} ${LX} ${AY - 42}Z"/>`;
+  if (N > 0) s += `<line class="blade" x1="${LX}" x2="${LX}" y1="${AY - 44}" y2="${(AY - lh).toFixed(1)}"/><line class="blade" x1="${LX}" x2="${LX}" y1="${(AY + lh).toFixed(1)}" y2="${AY + 44}"/>`;
+  // 标注：传感器
+  s += `<path class="ldr" d="M${sx.toFixed(1)} ${(AY - sh - 2).toFixed(1)}L${sx.toFixed(1)} 72L${Math.max(20, sx - 10).toFixed(1)} 62"/>`;
+  s += tag(20, 44, '传感器');
+  s += `<text class="mt" x="${(sx - 10).toFixed(1)}" y="${(AY + 4).toFixed(1)}" text-anchor="end">a</text>`;
+  // 标注：焦距尺寸线
+  const yd = AY + 58;
+  s += `<path class="dim" d="M${sx.toFixed(1)} ${yd - 5}V${yd + 5}M${sx.toFixed(1)} ${yd}H${LX}M${LX} ${yd - 5}V${yd + 5}"/>`;
+  s += `<text class="mt" x="${((sx + LX) / 2).toFixed(1)}" y="${yd - 6}" text-anchor="middle">f</text>`;
+  // 标注：光圈
+  s += `<path class="ldr" d="M${LX} ${AY + 46}L${LX - 14} 246L${LX - 22} 246"/>`;
+  s += tag(20, 237, N > 0 ? '光圈 D = f/N' : 'fStop 0');
+  // 标注：对焦面
+  const tx = Math.max(LX + 70, Math.min(XR - 100, xf - 50));
+  s += `<path class="ldr" d="M${xf.toFixed(1)} ${Math.max(YT + 26, AY - yf - 2).toFixed(1)}L${xf.toFixed(1)} ${YT + 22}"/>` + tag(tx, YT + 4, 'focusDistance');
+  if (N > 0) {
+    const xm = X(Math.min((Math.max(dn, 0.02) + Math.min(df, 12)) / 2, 11));
+    s += tag(Math.max(LX + 6, Math.min(XR - 48, xm - 24)), YB - 22, '景深');
+  }
+  // 可拖动的点和它的弥散圆
+  const px = X(P.s), py = AY + P.l * PXM, inside = Math.abs(P.l) <= P.s * t;
+  const c = coc(f, N, sf, P.s), cpx = c / a * RX, rr = Math.min(26, 2.5 + cpx * 0.6);
+  s += `<circle class="bl${c <= c0 ? ' in' : ''}" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${rr.toFixed(1)}"/>`;
+  s += `<circle class="pt" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.2"/>`;
+  const lx = px + rr + 4 > XR - 70 ? px - rr - 4 : px + rr + 4;
+  s += `<text class="lt" x="${lx.toFixed(1)}" y="${(py + 4).toFixed(1)}" text-anchor="${lx < px ? 'end' : 'start'}">${inside ? (N > 0 ? cpx.toFixed(1) + ' px' : '清晰') : '画外'}</text>`;
+  s += `<circle class="hand f-sg-camera-hand" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="18"/>`;
+  dy.innerHTML = s;
+
+  const fh = 2 * h * DEG, fv = fovV(a, f, RX, RY) * DEG, cov = (a / f) / (36 / 40);
+  const sp = n => (n === Infinity ? '∞' : n.toFixed(2) + ' m');
+  ro.innerHTML = `FOV_h = 2·arctan(${a.toFixed(1)} / (2·${f})) = ${fh.toFixed(1)}°　FOV_v（16:9）= ${fv.toFixed(1)}°　横向装进 40mm 的 ×${cov.toFixed(2)}`
+    + `<span>USD 里存（场景单位米）：focalLength ${(f / 100).toFixed(2)}　horizontalAperture ${(a / 100).toFixed(3)}　focusDistance ${sf.toFixed(1)}　fStop ${N}</span>`
+    + `<span>${N > 0 ? `D = f / N = ${D.toFixed(1)} mm　景深 ${sp(dn)} – ${sp(df)}（允许弥散圆 ${c0.toFixed(3)} mm）` : 'fStop = 0：不做景深，处处清晰'}　点在 ${P.s.toFixed(1)} m：c = ${c.toFixed(3)} mm ≈ ${(c / a * RX).toFixed(1)} px${inside ? '' : '（在视锥外）'}</span>`;
+}
+
+function readInputs() {
+  f = parseFloat(inF.value) || 40; a = parseFloat(inA.value) || 36; ni = parseInt(inN.value, 10) || 0; sf = parseFloat(inS.value) || 5;
+  oF.textContent = f + ' mm'; oA.textContent = a.toFixed(1) + ' mm'; oN.textContent = String(FSTOPS[ni]); oS.textContent = sf.toFixed(1) + ' m';
+  draw();
+}
+function setAll(fv, av, nv, sv) { inF.value = fv; inA.value = av; inN.value = nv; inS.value = sv; readInputs(); }
+[inF, inA, inN, inS].forEach(el => el.addEventListener('input', readInputs));
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.op === 'reset') { P = { s: 8.5, l: -1.2 }; setAll(40, 36, 3, 5); }
+  else if (b.dataset.op === 'ex') { setAll((parseFloat(inF.value) || 40) === 35 ? 40 : 35, 36, inN.value, inS.value); }
+}));
+function toView(e) {
+  const r = svg.getBoundingClientRect(), vb = 540 / (r.width || 540);
+  return [(e.clientX - r.left) * vb, (e.clientY - r.top) * vb];
+}
+function moveTo(e) {
+  const [x, y] = toView(e);
+  P.s = Math.max(0.6, Math.min(12, (x - LX) / PXM)); P.l = Math.max(-(AY - YT - 8) / PXM, Math.min((YB - 8 - AY) / PXM, (y - AY) / PXM));
+  draw();
+}
+svg.addEventListener('pointerdown', e => {
+  const [x] = toView(e); if (x < LX + 6) return;
+  const onHand = e.target && e.target.classList && e.target.classList.contains('f-sg-camera-hand');
+  if (onHand) { drag = true; if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId); if (e.preventDefault) e.preventDefault(); }
+  moveTo(e);
+});
+svg.addEventListener('pointermove', e => { if (drag) moveTo(e); });
+svg.addEventListener('pointerup', () => { drag = false; });
+svg.addEventListener('pointercancel', () => { drag = false; });
+P = { s: 8.5, l: -1.2 };
+staticLayer(); readInputs();
+}
+</script>
+</figure>
+<h2 id="四可选镜头层karma">四、可选镜头层（Karma）</h2>
+<p>打开 karma:camera:use_lensshader 后，Karma 不再按 USD 的 projection 生成主光线，改用下面两种之一。</p>
+<p>① 镜头材质（Lens Material）。属性是 karma:camera:material:binding，指向一个镜头着色器材质（Camera LOP 参数旁的按钮可以直接建一个）。USD 把它当成普通的材质绑定处理，所以视口里关掉材质显示，镜头材质也会跟着失效。Karma 相机文档说 Karma Lens Material 具有与 Physical Lens VOP 相同的功能并有改进，镜头材质更高效、可动画化，VOP 则仍保留用于向后兼容（文档转述，待查）。</p>
+<p>② CVEX 镜头着色器（Lens Shader VOP）。属性 karma:camera:lensshadervop 指向一个镜头着色器 VOP，最常用的是自带的 Karma Physical Lens（<code>kma_physicallens</code>）。USD 目前没法把镜头着色器直接交给渲染器，所以 Houdini 把它编码成一串字符串写进 karma:camera:lensshader（文档标为内部使用）：<code>opdef:/Vop/kma_physicallens?VflCode bokeh_shape "poly" numsides 5 …</code>，引用的是外部 HDA 里的 VEX 代码加参数值。自己写的镜头着色器也要做成 HDA 并勾 Save cached code。</p>
+<p>镜头着色器的输入：像素坐标 ix / iy、focal、focus、fstop、aperture、orthowidth、viewport 等相机参数；输出：光线起点、方向、tint、快门时刻、裁剪范围。</p>
+<p>SideFX 文档给的 VOP 挂法是四步：在 Solaris（例如 /stage）中创建或选择要渲染的相机；在相机旁创建 Material Network，在其中创建 Karma Physical Lens 节点并设置镜头效果；回到相机的 Karma 选项卡，启用 Use lens shader，在 Lens shader VOP 中指定该节点；从 Karma 视角检查渲染结果。这条路在 headless 下要注意字符串生成，见第五节。</p>
+<p>Karma Physical Lens 能做：bokeh 形状（圆 / 多边形 / 贴图）+ 多边形边数、旋转 + 各向异性；畸变（多种投影方式，无畸变、二次 / 三次曲率 curvature 或曲率贴图）和色差；Tint、Tint 贴图、Exposure、Intensity 和暗角；移轴（Tilt X/Y 倾斜焦平面，Shift X/Y 移动镜头）；卷帘快门（time offset / time scale，滚动快门方向、渐变 / 贴图控制和自定义快门曲线）。Lens Model 笔记从文档补了三条这里原来没写的：可以启用 OpenCV 相机内参畸变参数，径向 k1–k6 和切向 p1、p2；焦点映射，用贴图逐像素控制 F-stop 和焦点距离，并通过 near / far 范围映射贴图值；Time Scale 是影响时间随机采样范围和模糊程度的控制量，不要把它直接等同于相机的 shutter:open / shutter:close。</p>
+<p>CPU 和 XPU 的差别：Houdini 22 的 Karma 相机指南说 Karma CPU 支持更多种类的镜头着色器，也支持自定义镜头着色器；Karma XPU 目前不支持自定义镜头着色器。这条限制针对的是”自定义”的镜头着色器，不是预制的 Physical Lens：下面第五节的实测里，Physical Lens 在 XPU 下可以渲，只要字符串写全。</p>
+<h2 id="五实现与踩坑bullet-time-项目实测houdini-22-karma-xpu">五、实现与踩坑（bullet time 项目实测，Houdini 22 / Karma XPU）</h2>
+<p>这些踩坑来自化学仪器子弹时间（bullet time）工程。</p>
+<p>Camera LOP 的编辑模式会写默认值：用 Camera LOP 编辑 /cam_main 只想挂镜头，即使把所有 control 设成不改，它仍写入了自己的默认焦距 50mm、fStop 0、对焦 5m，覆盖了从 obj 导入的相机。改用 LOP Attribute Wrangle 只写镜头两个属性。（v017 起不再编辑导入的相机，直接用 Camera LOP 创建模式新建相机，见下条。）</p>
+<p>karma:camera:lensshader 字符串由界面回调生成：只对 Attribute Wrangle 的挂法成立——无界面的 hython（headless）里用 Wrangle 写 lensshadervop，不会自动生成 karma:camera:lensshader，要自己拼。用 Camera LOP（创建模式）就不用拼：打开 Use Lens Shader，Lens Shader VOP 填镜头节点路径，隐藏的 lensshader 参数是 shaderString() 表达式，headless 下也会生成完整字符串（含三条 ramp）。镜头 VOP 可以放在 Material Library 里（会多出一个同名材质 prim，不影响渲染）。bullet time v017 起用这种做法，渲染结果和 Wrangle 版一致。</p>
+<p>字符串必须写全：只写 bokeh / 畸变 / 色差 / 暗角几项，漏掉三条 ramp（<code>aramp_*</code>、<code>toffset_ramp_*</code>、<code>shutter_curve_*</code>）时，Karma XPU 直接崩溃（exit 139）。</p>
+<pre class="c"><code>// LOP Attribute Wrangle，Primitives = /cam_main
+string L = &quot;/stage/LENS/kma_physicallens1/&quot;;
+string shader = sprintf(&quot;opdef:/Vop/kma_physicallens?VflCode bokeh_shape \&quot;%s\&quot; numsides %d bokeh_rot %g &quot;
+                        &quot;curv_type \&quot;%s\&quot; curvature %g aberration %g lens_exposure %g vignetting %g &quot;
+                        &quot;aramp_the_basis_strings ( \&quot;linear\&quot; \&quot;linear\&quot; ) aramp_the_key_positions ( 0 1 ) aramp_the_key_values ( 1 0 ) &quot;
+                        &quot;toffset_ramp_the_basis_strings ( \&quot;linear\&quot; \&quot;linear\&quot; ) toffset_ramp_the_key_positions ( 0 1 ) toffset_ramp_the_key_values ( 0 1 ) &quot;
+                        &quot;shutter_curve_the_basis_strings ( \&quot;linear\&quot; ) shutter_curve_the_key_positions ( 1 ) shutter_curve_the_key_values ( 1 )&quot;,
+                        chs(L + &quot;bokeh_shape&quot;), chi(L + &quot;numsides&quot;), chf(L + &quot;bokeh_rot&quot;),
+                        chs(L + &quot;curv_type&quot;), chf(L + &quot;curvature&quot;), chf(L + &quot;aberration&quot;),
+                        chf(L + &quot;lens_exposure&quot;), chf(L + &quot;vignetting&quot;));
+usd_addattrib(0, @primpath, &quot;karma:camera:use_lensshader&quot;, &quot;bool&quot;);
+usd_setattrib(0, @primpath, &quot;karma:camera:use_lensshader&quot;, 1);
+usd_setattrib(0, @primpath, &quot;karma:camera:lensshader&quot;, shader);</code></pre>
+<p>项目里的取值（参考 lighting.hip）：五边形光圈、旋转 77.8°、二次畸变 curvature -0.01、色差 0.01、暗角 1、lens exposure 0.803。桶形畸变会让画面轻微放大，想要和无镜头时同样的取景就把 curvature 归零。</p>
+<h2 id="六和旧-lens-model-笔记的关系">六、和旧 Lens Model 笔记的关系</h2>
+<p>旧的 Lens Model 笔记里写的 <code>karma:physical:*</code> 属性和 <code>camera:lens = "karma:physical"</code>，在 Houdini 22 自带的全部帮助文档里都搜不到；实际在 stage 上看到、并且能渲染的是本页第二、四节的属性。Lens Model 后来已按文档删掉了那张属性表，它从文档补充的几条已经并进第四节，所以那一页不再需要单独看。</p>
+<p>相机是 UsdGeomCamera 这个 schema 的一个 prim，和 /Render 下的 UsdRenderSettings 是同一种”往 Stage 上写 prim 和属性”的描述，见 <a href="usd-compose.html">OpenUSD 场景图：数据层、合成运算、语义层</a>。</p>
+<blockquote class="src"><p>原笔记（2 篇）：USD 相机（USD Camera）、Lens Model</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="volume-shading.html"><span>← 07</span>Volume 着色：Standard Volume 与 Whitewater</a><a class="n" href="lighting.html"><span>09 →</span>人脸打光</a></nav>
+</main>
+</body>
+</html>

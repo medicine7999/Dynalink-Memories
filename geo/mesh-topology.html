@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拓扑与 mesh 合法性 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="mesh-halfedge.html" aria-label="上一篇">←</a><span class="dim mono">08 / 36</span><a href="vdb-tree.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>08</b>　mesh</div><h1>拓扑与 mesh 合法性</h1></div>
+<article>
+<p>拓扑是点、边、面之间的连接关系，和点的坐标无关，但它决定 mesh 能不能正确细分、绑定形变、拆 UV。“合法”的底线是二维流形：每条内部边恰好被两个面共享，每个点周围的面连成一圈（或边界上的半圈）；PolyDoctor 就是按这条底线检查并修 mesh 的节点。</p>
+<h2 id="好面">好面</h2>
+<p>单个多边形的形状决定法线插值精度、UV 畸变和细分稳定性。标准管线以四边面为主：四边面有明确的 U、V 两个参数方向，能直接对应细分曲面的双三次插值，也支持连续的循环边（Edge Loop）选择和切分；三角面会打断边流，N-gon 在三角化或细分时容易出现不可控的对角线和着色折痕。</p>
+<p>四边面的四个点应尽量共面。严重扭曲的四边面在渲染器里被拆成两个三角形时，对角线怎么划会让明暗跳变或轮廓出现伪影。理想四边面的内角接近 90°，相邻边长比接近 1:1；内角接近 180° 或 0° 就成了退化面或狭长三角面，顶点法线权重失衡、纹理拉伸，光线求交时还会出浮点精度问题。密度方面，相邻面的面积过渡要平缓：平坦处面片大，高曲率处（倒角、折痕、关节）加密，不要无意义地局部堆密（重新划分见 <a href="remesh.html">重新划分 mesh</a>）。</p>
+<h2 id="好拓扑">好拓扑</h2>
+<p>顶点价数：常规点连 4 条边；极点只用 3 价（N-pole）或 5 价（E-pole），数量受控。连 6 条以上边的星形极点细分后会出现放射状的凹凸（pinching）。</p>
+<p>边流：循环边沿曲面的主曲率方向或结构走向延伸。随机斜切或硬投影上去的 mesh，跨过结构线时会出锯齿状明暗带。</p>
+<p>极点位置：不可避免的 3 价、5 价极点藏在平坦区或低形变区，用来改变边流方向或减面；不要放在高光带、硬表面倒角过渡处、脸部或关节弯曲的核心区。</p>
+<p>流形完整性：每条内部边恰好被 2 个面共享，法线朝向一致，无自相交。常见问题是非流形边（一条边连 3 个以上面）、T 型顶点、重叠点、内部废面、法线翻转。</p>
+<p>支撑边：硬表面转折处要有均匀的护线（holding edges / bevel loops），在不破坏邻近曲率的前提下控制边缘锐度。布尔后留下的孤立点和斜拉边一细分就塌。</p>
+<p>形变适应：角色或柔体在关节、眼周、嘴周用同心环状循环边，骨骼旋转或混合变形时多边形沿受力方向均匀压缩拉伸，不塌体积。</p>
+<p>补充一条原页没有、但用来检查拓扑很方便的计数关系（点数 V、边数 E、面数 F）：对一个封闭、可定向、没有边界的流形 mesh，V − E + F = 2 − 2g，g 是洞（把手）的个数，球是 2，甜甜圈是 0；有 b 个边界圈时变成 V − E + F = 2 − 2g − b。另外封闭三角 mesh 每条边被两个面共享，所以 2E = 3F；封闭四边 mesh 则 2E = 4F。数字对不上，说明有裂缝、非流形边或多余的面。</p>
+<h2 id="好曲面几何连续性">好曲面：几何连续性</h2>
+<p>曲面质量用几何连续性 Gⁿ 衡量。G⁰ 位置连续：两片在边界处闭合无缝，但有折角，法线突变。G¹ 切线连续：边界处共享同一切平面，法线一致；常规圆角倒角一般满足 G¹，但曲率在接缝处阶跃，高光条纹在接缝处会折一下。G² 曲率连续：边界两侧法曲率也相等，斑马纹（zebra stripes）能平滑穿过接缝，这是消费电子和高精度硬表面的基础标准。G³ 曲率变化率连续：曲率的变化率也连续，常见于汽车外饰 A 级曲面，动态视角下反射完全没有顿挫（原文把 G³ 括注为 Torsion，挠率是曲线的扭转量，不是这里说的曲率变化率，这里去掉）。</p>
+<p>细分建模里要接近 G² 的效果，控制笼要尽量精简、点分布本身就呈光滑过渡。在未细分的控制 mesh 上堆太多密点，微小的坐标偏差会被放大成曲率的高频起伏，表面出现波纹（lumpiness）。</p>
+<h2 id="polydoctor按流形规则检查并修-mesh">PolyDoctor：按流形规则检查并修 mesh</h2>
+<p>PolyDoctor 的任务是检测并消除违反二维流形定义的缺陷，让 mesh 满足渲染、细分（Catmull-Clark）和碰撞计算的要求。它先遍历点、半边、面的邻接关系（见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>），检查三类问题。一是非流形：非流形边（一条边被 3 个及以上面共享，例如 T 形相交面、内部隔面），非流形点（两个或多个面只靠一个点相连，即领结面 bowtie，这个点周围的面不连成一圈）。二是退化图元：面的顶点数少于 3，或一个面的多个顶点引用同一个点；以及面积近零的面，点重合或共线导致面积 A &lt; ε（ε 是用户设的容差），法线没法用叉积算出来，得到零向量或 NaN。三是折叠：共用一条边的相邻面法线夹角接近 180° 且几乎贴合，面朝反方向折回去了。</p>
+<p>修复手段按轻重分几级：拆分（在领结点或非流形边处复制点，把多余的面从拓扑上切开，成为各自连续的曲面块）；剔除（删零面积面、共线面、引发非流形边的面，清理没被任何面引用的孤立点）；在容差内重新焊接断开的边缘点以消除浮点裂缝，但约束是合并后不得生成新的非流形边；对内凹、退化或平面度很差的 N-gon 重新剖分成三角形或凸多边形（原文举例耳切法或约束版的空外接圆三角剖分，这是推测的内部做法）。</p>
+<p>原文给的流程是：建立点-半边-面邻接缓存，按几何容差算面积、边长、法线有效性，标记非流形边、非流形点、自引用，再按”忽略 → 修复/拆分 → 剔除”分级执行，最后重建点表和面表。这部分是 AI 推测的内部流程，不是官方文档，理解思路即可。结论是 PolyDoctor 以拓扑有效性为先，遇到极度破碎的拓扑时，它倾向于把病态几何切开或删掉，保证剩下的 mesh 在数据结构上绝对合规。</p>
+</article>
+<nav class="pn"><a href="mesh-halfedge.html"><span>← 07</span>mesh 的半边与邻接</a><a class="n" href="vdb-tree.html"><span>09 →</span>VDB 树结构</a></nav>
+</main>
+</body>
+</html>

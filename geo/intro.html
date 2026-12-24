@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>引言 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><span class="dim mono">01 / 36</span><a href="structures.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>01</b>　总纲</div><h1>引言</h1></div>
+<article>
+<p>学习原理是为了重新获得对 Houdini 的推导权：知道怎样把一个问题拆解成点、边、面、邻接关系和场，再一步步把流程构建出来。</p>
+<h2 id="学习原理是为了重新获得对-houdini-的推导权">学习原理是为了重新获得对 houdini 的推导权</h2>
+<p>怎样把一个问题拆解成点、边、面、邻接关系和场的出发，再一步步将流程构建出来。</p>
+<p>按照我个人划分，houdini 内出现的几何体数据结构分三类：Point Cloud（point）、mesh（polygon）、Volume。为什么是三类而不是四类、三类之间真正的区别在哪里，见 <a href="structures.html">几何体的三类数据结构</a>。（原文这里写作”分两类，polygon/volume/point”，后面列的其实是三项，这里统一成三类。）</p>
+<p>无论是 NURBS 还是 Polygon，以及它们背后对应的解析微分几何（平滑微分几何）与离散微分几何（DDG），其核心目标都是在三维空间中对二维流形（Surface，即曲面）进行数学表示与几何属性计算。</p>
+<p>相比精确 B-Rep / NURBS 曲面建模软件，houdini 的 NURBS 曲面最高仅支持基础的相切/曲率近似过渡，缺乏现代边界约束求解器。<code>Skin</code>、<code>Rails</code>、<code>Fillet</code>、<code>Stitch</code> 等 NURBS 曲面节点设计于早期版本，仅能对未修剪的参数化曲面边缘进行 C0/C1 或近似 C2 缝合。一旦涉及修剪曲面构成的复杂拓扑，Houdini 无法在裁切边界上保持 G1/G2 连续性。（NURBS 与 B-Rep 的细节见 <a href="nurbs-brep.html">NURBS 与 B-Rep</a>。）</p>
+<p>基于 KDtree 的 point cloud 也属于 volume，后面为了适应用户的思维，强行将 KDtree 的数据结构和 volume 分离了。</p>
+<p>如此类似的还有 UV，强行被分离为了 texture 的一部分，而 UV 仅仅是对几何体表面的投影。</p>
+<p>这个系列要讲的是：几何体数据结构、空间划分、各类求解器，以及它们在 CPU/GPU 上怎样才能跑得快。</p>
+<ul>
+<li>polygon：以离散微分几何中的点、边和多边形面构成的离散 mesh拓扑为核心。mesh 的连通性由半边数据结构（Half-Edge Data Structure）维护，见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>。</li>
+<li>nurbs 解析几何。NURBS（Non-Uniform Rational B-Splines，非均匀有理 B 样条）是把一段段有理贝塞尔曲线按节点向量拼接起来的分段有理多项式，得到的是可以精确求值的解析形状。（原文写作”基于 NURBS 去近似有理贝塞尔数学公式得到的解析解”，这里改正：NURBS 不是在近似有理贝塞尔，而是它的分段推广。）</li>
+<li>volume 空间划分：需要考虑面向内存管理的密集体素网格和 OpenVDB 稀疏网格，自适应空间递归树 kd-tree / 物理划分 BVH，以及这两个的邻域查询。</li>
+<li>求解器原理：FLIP、Pyro、Vellum、Bullet 背后的数值方法，以及 microsolver 的拆解，这部分当然会反过来引用之前的数据结构和空间划分的内容。</li>
+<li>性能：内存布局、缓存、并行化，以及硬件对模拟的影响，这一部分会和求解器强绑定在一起，因为性能优化对求解器来说非常重要。例如 vellum 的图着色和 GPU batch 批处理其实是同构性。</li>
+</ul>
+<h2 id="动力学模块">动力学模块</h2>
+<p>动力学解算模块仅仅是将几何体运动起来，本质上是拥有一层状态和时间积分的几何体，求解器部分会大量调用几何体数据结构和几何体的工具。</p>
+<p>HDK 中 SIM_Geometry 的构造也证明了这一点，几何体的工具对应叫 UT 开头的 HDK 类，这在动力学的 microsolver 中被频繁调用。</p>
+<p>除此以外，sop 的节点并非是没有动力学的，比如 trail，比如 attribute blur，但都是单次循环内直接得到结果。其性质类似用 for each 内循环迭代的一串 sop operator。</p>
+<h2 id="houdini-长期累积的弊端">houdini 长期累积的弊端</h2>
+<p>houdini 并没有继续推进他的解算器模块。</p>
+<p>比如说引用了 bulletSDK 而非自己构造，这导致一些需要控制 bullet 内步骤的无法操作，例如我想尝试调用 bullet solver 中的 narrowphase（窄相碰撞检测）去解算集群碰撞的问题，但是因为耦合在一起只能强行用 bullet 的 packed object 解算，这导致动画没有抖动看着僵硬。（原文写作 narrowband，Bullet 里对应的阶段叫 narrowphase，这里改正。）</p>
+<p>需要删除清洗的历史垃圾，比如 flip 中涉及到 OpenCL 解算的节点也应该被废弃。</p>
+<p>近几年，它只是把原本属于 dop 的功能打包送到 sop 层级来调参，封装一些由特效师们自己实践出来的功能。</p>
+<p>大量的开发精力投入到了 OpenUSD 和新的角色绑定。</p>
+<p>至于 COP 的合成模块，都没有按照 NUKE 也就是特效师的使用习惯去写 UI。</p>
+<p>或许有人会说，你没有看到 houdini 最新推出的 cop pyro 吗？用 GPU 解算那么的快，你有没有看到他在改进 mpm solver 吗？那么的强大，可以多材料耦合。</p>
+<p>我不想花费太多时间去解释这些新解算器，但是我可以用我的直觉告诉你，真正强大且发挥着功能的，依然是 bullet、vellum、dop sparse pyro、flip 这四个解算器。</p>
+<p>dop sparse pyro 的压力求解在去除速度散度这一步上更逼近真实。这也是为什么它生产的火焰更加有撕裂的感觉，更符合真实的物理，而 cop pyro 是无法解决这个问题的，其压力求解项本质上是用静电法去解一个由散度求势的方程（Poisson 方程）：点电荷的 1/r 势是这个方程的基本解，把它和散度源叠加起来得到的是一个近似的结果。（原文写作”库伦是泊松方程的一个特解”，这里改正：点电荷势是基本解，不是特解。）</p>
+<p>无论怎么测试 cop pyro，依旧没有得到我想要的动态，但是这消耗了我大量的时间，而文档中也没有对此做任何描述。</p>
+</article>
+<nav class="pn"><div></div><a class="n" href="structures.html"><span>02 →</span>几何体的三类数据结构</a></nav>
+</main>
+</body>
+</html>

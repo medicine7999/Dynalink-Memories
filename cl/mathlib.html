@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Houdini 数学库架构 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="data-stack.html" aria-label="上一篇">←</a><span class="dim mono">05 / 25</span><a href="vex-opencl.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>05</b>　硬件与底层 · 编译与数据　·　引用 1 篇笔记</div><h1>Houdini 数学库架构</h1></div>
+<article>
+<p>Houdini 的数学库是 SideFX 自己的一套分层 C++ 库，DLL 名就是层名，第三方数学库（CORE-MATH、Eigen、Spectra、MKL、LLVM）都嵌在自有层的底部。最该记住的一条结论：FLIP、Pyro、Vellum、VDB、VEX 用的是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解这类路径上。</p><figure class="f-cl-mathlib box"><span class="tag">图 · 谁真正用到哪个库</span>
+<style>
+.f-cl-mathlib{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-mathlib svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-mathlib .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-mathlib button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-mathlib button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-mathlib button.main,.f-cl-mathlib button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-mathlib .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-mathlib .ro span{display:block;color:var(--mute)}
+.f-cl-mathlib .tg{fill:var(--accfill)}
+.f-cl-mathlib .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-mathlib .nd{fill:none;stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-cl-mathlib .nd.hi{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-mathlib .nd.sel{fill:var(--accfill);stroke:var(--accfill)}
+.f-cl-mathlib .nd.dim{stroke:var(--line)}
+.f-cl-mathlib .mk{fill:none;stroke:var(--acc);stroke-width:.9;stroke-dasharray:3 2;pointer-events:none}
+.f-cl-mathlib .tx{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);pointer-events:none}
+.f-cl-mathlib .tx.dim{fill:var(--faint)}
+.f-cl-mathlib .tx.sel{fill:var(--accink);font-weight:600}
+.f-cl-mathlib .ed{fill:none;stroke:var(--line);stroke-width:1}
+.f-cl-mathlib .ed.hi{stroke:var(--acc);stroke-width:1.6;filter:drop-shadow(0 0 3px var(--glow))}
+.f-cl-mathlib .ed.opt{stroke-dasharray:4 3}
+.f-cl-mathlib .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-mathlib .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-mathlib .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 384" role="img" aria-label="左列是 Houdini 里的求解器和节点，右列是库；点左边一项，高亮它真正用到的库；点右边一个库，反过来高亮用到它的求解器。MKL 只连着稀疏直接法和几何、骨骼里的分解">
+<g class="f-cl-mathlib-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="mkl">只看 MKL</button>
+<button type="button" data-op="next">下一个求解器</button>
+<button type="button" data-op="plat">平台：Windows / Linux</button>
+</div>
+<p class="ro" id="f-cl-mathlib-ro"></p>
+<figcaption>左列是 Houdini 里会做数学的东西（求解器、节点、VEX），右列是库。点左边一项，连线和右边高亮的就是它真正用到的库；点右边一个库，反过来看谁在用它。虚线框是 MKL：它只连着稀疏直接法和几何、骨骼里的分解，FLIP、Pyro、Vellum、VDB、VEX 都不经过它。切换平台看稀疏直接法的后端从 PARDISO 换成 Accelerate。连线依据是笔记里 22.0.368 的 DLL 导入表和节点内部实测。</figcaption>
+<script>
+{
+/*CORE*/
+const USERS = [
+  { n: 'FLIP·Pyro·Vellum·VDB', d: '求解是 SideFX 自己的代码，TBB 多线程，OpenCL 上 GPU，不经过 MKL。所以 Houdini 只能用自带的 MKL，对 AMD 机器影响不大。' },
+  { n: 'VEX 标量数学', d: 'libVEX 从 libSYS 导入 61 个 CORE-MATH 函数（cr_sin、cr_cos、cr_pow……），另从系统 UCRT 导入 sqrt、sqrtf、frexp、ldexp 4 个；SVML 0 个，MKL / LAPACK 0 个（24 种特征全部零命中）。22 起正确舍入、跨平台逐位一致。' },
+  { n: 'VEX 编译与执行', d: 'vcc 出字节码，运行时经静态链入的 LLVM 4.0.1 JIT 出本机码；TBB 按页切块并行（libVEX 的导入表里有 tbb12.dll）。' },
+  { n: 'Laplacian SOP', d: 'HDA，内部全是 wrangle，每个点一行：i[]@col 存列号，f[]@value 存值。Cotan、Mean Value、Tutte 都是一个 wrangle 直接算权重；只有 Wachspress 内部调 Linear Solver SOP 用 SVD 解权重（经 Eigen，虚线）。' },
+  { n: 'Linear Solver 稠密', d: 'PartialPivLU、FullPivLU、HouseholderQR、LLT、LDLT、BDCSVD、JacobiSVD、EigenSolver……菜单上的类名全来自 Eigen。' },
+  { n: 'Linear Solver 稀疏直接', d: 'LLT、LDLT、LU、QR：Windows / Linux 上后端是 MKL 的 PARDISO，macOS 上是 Accelerate，也可选 Eigen（虚线）。Zen 5 上大规模稀疏求解偏慢时可换成 Eigen 或迭代法。' },
+  { n: 'Linear Solver 迭代/预条件', d: 'GMRES、DGMRES、MINRES、ConjugateGradient、BiCGSTAB、IDRS，预条件 IncompleteLUT、IncompleteCholesky，都来自 Eigen（含 unsupported 模块）。' },
+  { n: 'Linear Solver 特征值', d: 'GenEigsSolver、SymEigsSolver、GenEigsRealShiftSolver、SymEigsShiftSolver，来自 Spectra。' },
+  { n: 'GU / KIN 里的分解', d: 'libGU（GA / GEO / GU 几何数据结构与算法）和 libKIN（骨骼运动学）内嵌 MKL / LAPACKE，用在 LAPACK 分解这类路径上。' }
+];
+const LIBS = [
+  { n: 'SideFX 自己的代码', d: 'SYS / VM / UT / GA / GU / KIN / SOP / VEX 各层自写部分，DLL 名就是层名。' },
+  { n: 'TBB', d: '多线程调度，按页切块分给各核。' },
+  { n: 'OpenCL', d: 'GPU 路径。' },
+  { n: 'LLVM', d: '静态链入 libVEX（4.0.1），用于 VEX 的 JIT。' },
+  { n: 'CORE-MATH', d: 'INRIA 的 math.h 正确舍入实现（≤ 0.5 ulp），22 起内嵌在 libSYS，导出 81 个 cr_ 函数。' },
+  { n: 'Eigen', d: 'UT_Eigen 包装层；稠密直接法、迭代法、预条件。' },
+  { n: 'Spectra', d: '特征值求解。' },
+  { n: 'MKL · PARDISO', d: 'MKL 静态链入 libUT 和 libGU（oneAPI MKL，Product 20250306）；PARDISO 是 Windows / Linux 上的稀疏直接法后端。', mkl: true },
+  { n: 'MKL · LAPACKE', d: 'MKL 的 LAPACK 接口，在 libUT、libGU、libKIN 里，用于分解。', mkl: true },
+  { n: 'Accelerate', d: 'Apple 的 MKL 对应物，仅 macOS；macOS 上的稀疏直接法后端。' }
+];
+// 边：[求解器, 库, 是否可选/条件路径]；平台相关的边单独处理
+function edges(mac) {
+  const E = [[0, 0], [0, 1], [0, 2], [1, 4], [2, 0], [2, 1], [2, 3], [3, 0], [3, 5, 1], [4, 5], [5, 5, 1], [6, 5], [7, 6], [8, 0], [8, 8]];
+  E.push(mac ? [5, 9] : [5, 7]);
+  return E;
+}
+function libsOf(u, mac) { return edges(mac).filter(e => e[0] === u).map(e => e[1]); }
+function usersOf(l, mac) { return edges(mac).filter(e => e[1] === l).map(e => e[0]); }
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-mathlib');
+const dy = root.querySelector('.f-cl-mathlib-dy');
+const ro = root.querySelector('#f-cl-mathlib-ro');
+const LX = 16, LW = 196, LY = 56, LS = 33, LH = 24;
+const RX = 334, RW = 190, RY = 56, RS = 30, RH = 22;
+let mode = 'u', sel = 0, mac = false, mklOnly = false;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const ly = i => LY + i * LS, ryy = i => RY + i * RS;
+
+function draw() {
+  const E = edges(mac);
+  let hiU = new Set(), hiL = new Set();
+  if (mklOnly) { LIBS.forEach((l, i) => { if (l.mkl) { hiL.add(i); usersOf(i, mac).forEach(u => hiU.add(u)); } }); }
+  else if (mode === 'u') { hiU.add(sel); libsOf(sel, mac).forEach(l => hiL.add(l)); }
+  else { hiL.add(sel); usersOf(sel, mac).forEach(u => hiU.add(u)); }
+  let s = '';
+  s += tag(LX, 14, '求解器 / 节点');
+  s += tag(RX, 14, '真正用到的库');
+  for (const e of E) {
+    const x1 = LX + LW, y1 = ly(e[0]) + LH / 2, x2 = RX, y2 = ryy(e[1]) + RH / 2;
+    const on = hiU.has(e[0]) && hiL.has(e[1]) && (mklOnly ? LIBS[e[1]].mkl : mode === 'u' ? e[0] === sel : e[1] === sel);
+    s += `<path class="ed${on ? ' hi' : ''}${e[2] ? ' opt' : ''}" d="M${x1} ${y1}C${x1 + 60} ${y1} ${x2 - 60} ${y2} ${x2} ${y2}"/>`;
+  }
+  USERS.forEach((u, i) => {
+    const isSel = !mklOnly && mode === 'u' && i === sel, hi = hiU.has(i);
+    s += `<rect class="nd${isSel ? ' sel' : hi ? ' hi' : ' dim'}" data-u="${i}" x="${LX}" y="${ly(i)}" width="${LW}" height="${LH}"/>`;
+    s += `<text class="tx${isSel ? ' sel' : hi ? '' : ' dim'}" x="${LX + 8}" y="${ly(i) + 16}">${u.n}</text>`;
+  });
+  LIBS.forEach((l, i) => {
+    const isSel = !mklOnly && mode === 'l' && i === sel, hi = hiL.has(i);
+    s += `<rect class="nd${isSel ? ' sel' : hi ? ' hi' : ' dim'}" data-l="${i}" x="${RX}" y="${ryy(i)}" width="${RW}" height="${RH}"/>`;
+    if (l.mkl) s += `<rect class="mk" x="${RX - 3}" y="${ryy(i) - 3}" width="${RW + 6}" height="${RH + 6}"/>`;
+    s += `<text class="tx${isSel ? ' sel' : hi ? '' : ' dim'}" x="${RX + 8}" y="${ryy(i) + 15}">${l.n}${i === 9 ? '（macOS）' : ''}</text>`;
+  });
+  s += `<text class="zh" x="${LX}" y="372">虚线框 = MKL：只在 PARDISO 和 LAPACK 分解路径上</text>`;
+  dy.innerHTML = s;
+  let head, body;
+  if (mklOnly) {
+    head = `只看 MKL　用到它的：${[...hiU].map(i => USERS[i].n).join('、')}`;
+    body = 'FLIP、Pyro、Vellum、VDB、VEX 都不连到 MKL；它只在稀疏直接法（PARDISO）和几何、骨骼里的 LAPACK 分解上。编译栈原来"FLIP 压力投影、Vellum、FEM 依赖 MKL"的说法就是按这张图改的。';
+  } else if (mode === 'u') {
+    const L = libsOf(sel, mac);
+    head = `${USERS[sel].n} → ${L.map(i => LIBS[i].n).join('、')}　经过 MKL：${L.some(i => LIBS[i].mkl) ? '是' : '否'}`;
+    body = USERS[sel].d;
+  } else {
+    const U = usersOf(sel, mac);
+    head = `${LIBS[sel].n} ← ${U.length ? U.map(i => USERS[i].n).join('、') : '（当前平台没人用）'}`;
+    body = LIBS[sel].d;
+  }
+  ro.innerHTML = `${head}<span>${body}</span><span>平台：${mac ? 'macOS' : 'Windows / Linux'}</span>`;
+}
+function setMkl(v) { mklOnly = v; const b = root.querySelector('[data-op=mkl]'); b.classList.toggle('on', v); b.textContent = v ? '退出只看 MKL' : '只看 MKL'; }
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const u = t.getAttribute('data-u'), l = t.getAttribute('data-l');
+  if (u !== null && u !== undefined) { mode = 'u'; sel = +u; setMkl(false); draw(); }
+  else if (l !== null && l !== undefined) { mode = 'l'; sel = +l; setMkl(false); draw(); }
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'mkl') { setMkl(!mklOnly); draw(); }
+  else if (op === 'next') { setMkl(false); sel = mode === 'u' ? (sel + 1) % USERS.length : 0; mode = 'u'; draw(); }
+  else if (op === 'plat') { mac = !mac; b.textContent = mac ? '平台：macOS' : '平台：Windows / Linux'; b.classList.toggle('on', mac); draw(); }
+});
+draw();
+}
+</script>
+</figure>
+
+<h2 id="分层dll-名就是层名">分层：DLL 名就是层名</h2>
+<p>以下除注明外，均在本机 Houdini 22.0.368（Windows）上解析 DLL 导入 / 导出表和节点内部实测确认。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层</th>
+<th>DLL</th>
+<th>SideFX 自写部分</th>
+<th>嵌入的第三方库</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SYS</td>
+<td>libSYS</td>
+<td>平台抽象、<code>SYSsin</code> 等标量函数包装、safe / Unsafe 版本</td>
+<td>CORE-MATH（22 起，导出 81 个 <code>cr_</code> 函数）</td>
+</tr>
+<tr class="even">
+<td>VM</td>
+<td>libVM</td>
+<td>SIMD 向量数学</td>
+<td>无</td>
+</tr>
+<tr class="odd">
+<td>UT</td>
+<td>libUT</td>
+<td><code>UT_Matrix</code>、<code>UT_SparseMatrix</code>、<code>UT_MatrixSolver</code>、<code>UT_Eigen</code> 包装层</td>
+<td>Eigen、Spectra、MKL（PARDISO、LAPACKE）</td>
+</tr>
+<tr class="even">
+<td>GA / GEO / GU</td>
+<td>libGU 等</td>
+<td>几何数据结构与算法</td>
+<td>MKL / LAPACKE</td>
+</tr>
+<tr class="odd">
+<td>KIN</td>
+<td>libKIN</td>
+<td>骨骼运动学</td>
+<td>MKL / LAPACKE</td>
+</tr>
+<tr class="even">
+<td>SOP / VEX</td>
+<td>libSOP、libVEX</td>
+<td>节点层；VEX 语言（沿袭 RenderMan Shading Language）</td>
+<td>LLVM（VEX 编译）</td>
+</tr>
+</tbody>
+</table></div>
+<p>表是从最底层往上排的：SYS 只管一个数怎么算，UT 管矩阵和求解器，GA / GU 管几何，排在最后的 SOP 和 VEX 才是你在网络里摸得到的东西（补写）。VEX 那一行的 LLVM 怎么被用来出本机码，见 <a href="compile.html">编译栈</a>；整条”一行 VEX 到硬件”的线见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a>。</p>
+<h2 id="标量数学22-起换成-core-math">标量数学：22 起换成 CORE-MATH</h2>
+<p>22 之前 <code>SYSsin</code> 等只是内联调用系统 libm（Linux 是 glibc，Windows 是 UCRT，macOS 是 Apple Libm），各平台实现不同，都不保证正确舍入。</p>
+<p>22 起换成 CORE-MATH，结果正确舍入、跨平台逐位一致。所以新旧版本出现最后一位差异时，知道是 CORE-MATH 的原因。</p>
+<p>VEX function 的数学调用全部可以从 libVEX 的导入表里查到：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>来源</th>
+<th>导入数量</th>
+<th>函数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>libSYS（CORE-MATH）</td>
+<td>61</td>
+<td><code>cr_sin</code> <code>cr_cos</code> <code>cr_tan</code> <code>cr_exp</code> <code>cr_log</code> <code>cr_pow</code> <code>cr_atan2</code> <code>cr_sinpi</code> <code>cr_sincos</code> 等，另有不带前缀的 sin / exp / pow</td>
+</tr>
+<tr class="even">
+<td>系统 UCRT</td>
+<td>4</td>
+<td>sqrt、sqrtf、frexp、ldexp（本来就精确：sqrt 由硬件按 IEEE 正确舍入，frexp / ldexp 只拆指数）</td>
+</tr>
+<tr class="odd">
+<td>SVML</td>
+<td>0</td>
+<td>无</td>
+</tr>
+<tr class="even">
+<td>MKL / LAPACK</td>
+<td>0</td>
+<td>无（24 种特征全部零命中）</td>
+</tr>
+</tbody>
+</table></div>
+<p>也就是说，VEX 里的 sin、cos 一个都不经过 MKL（补写）。尚未测试：单点 wrangle 和大批量 wrangle 的 <code>sin()</code> 是否逐位一致。</p>
+<h2 id="sop-层的矩阵流水线">SOP 层的矩阵流水线</h2>
+<p>SOP 层的矩阵计算是一条流水线：Laplacian（VEX 组装稀疏矩阵）→ Linear Solver（Eigen / Spectra / PARDISO 求解）。</p>
+<pre class="txt"><code>Laplacian SOP（HDA，内部全是 wrangle）            Linear Solver SOP（C++ 节点）
+  每个点 = 矩阵的一行                         ──▶   读点属性里的行，选后端求解
+  i[]@col   这一行非零元的列号                       Eigen / Spectra / PARDISO
+  f[]@value 对应的值
+  f@mass    separatemass 时单独放的质量矩阵</code></pre>
+<p>Laplacian SOP 是 HDA，内部全是 wrangle，用点属性存稀疏矩阵：每个点是一行，<code>i[]@col</code> 存非零元列号，<code>f[]@value</code> 存值。diffusion 输出 I + cL，separatemass 把质量矩阵单独放到 <code>f@mass</code>。这个”点属性存稀疏矩阵行”的套路可以复用：自己写的算子只要按这个格式把每行的列号和值写进点属性，就能直接接 Linear Solver（补写）。权重本身（余切权重、扩散）怎么推，见 Geometry Context 的拉普拉斯与扩散组和 Numerical Analysis 的邻域不平衡算子页。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Laplacian 模式</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cotan</td>
+<td>一个 wrangle 直接算权重</td>
+</tr>
+<tr class="even">
+<td>Mean Value</td>
+<td>一个 wrangle 直接算权重</td>
+</tr>
+<tr class="odd">
+<td>Tutte</td>
+<td>一个 wrangle，邻居取 1、对角取负的度数</td>
+</tr>
+<tr class="even">
+<td>Wachspress</td>
+<td>内部调用 Linear Solver SOP，用 SVD 解权重（Meyer et al. 2002）</td>
+</tr>
+</tbody>
+</table></div>
+<p>模式名是界面上的标识符，照原样留。Tutte 就是邻居等权：每个邻居权重相同，不看边长和角度。Wachspress 是多边形上的一种有理重心坐标（补写）。</p>
+<h2 id="linear-solver-sop菜单直接暴露底层库的类名">Linear Solver SOP：菜单直接暴露底层库的类名</h2>
+<p>Linear Solver SOP 是 C++ 节点，菜单直接暴露底层库的类名：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>选项</th>
+<th>来源库</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>稠密直接法</td>
+<td>PartialPivLU、FullPivLU、HouseholderQR、ColPivHouseholderQR、FullPivHouseholderQR、CompleteOrthogonalDecomposition、LLT、LDLT、BDCSVD、JacobiSVD、EigenSolver、SelfAdjointEigenSolver</td>
+<td>Eigen</td>
+</tr>
+<tr class="even">
+<td>稀疏直接法</td>
+<td>LLT、LDLT、LU、QR</td>
+<td>PARDISO（MKL，Windows / Linux）或 Accelerate（macOS），也可选 Eigen</td>
+</tr>
+<tr class="odd">
+<td>迭代法</td>
+<td>GMRES、DGMRES、MINRES、ConjugateGradient、LeastSquaresConjugateGradient、BiCGSTAB、IDRS</td>
+<td>Eigen（含 unsupported 模块）</td>
+</tr>
+<tr class="even">
+<td>预条件</td>
+<td>Identity、Diagonal、IncompleteLUT、IncompleteCholesky</td>
+<td>Eigen</td>
+</tr>
+<tr class="odd">
+<td>特征值</td>
+<td>GenEigsSolver、SymEigsSolver、GenEigsRealShiftSolver、SymEigsShiftSolver</td>
+<td>Spectra</td>
+</tr>
+<tr class="even">
+<td>矩阵存储</td>
+<td>位置：Volume / Points / Primitives / Detail；编码：稠密行主序、稠密列主序、COO、LIL</td>
+<td>Houdini 自有</td>
+</tr>
+</tbody>
+</table></div>
+<p>这些类名是菜单上的标识符，原样保留，几个带人名的看描述就知道在做什么：LLT / LDLT 是对称正定矩阵的平方根分解（Cholesky），A = L·Lᵀ，LDLT 是把对角单独拆出来、不用开方的版本；IncompleteCholesky 是不完全平方根分解，只在原矩阵的非零位置上做分解，当预条件用；JacobiSVD 是逐对旋转求奇异值，每次挑两行两列做一个小旋转把非对角元消掉；HouseholderQR 是反射法 QR，每一步用一个镜面反射把一列下面的元素清零（这几句描述是补写）。选求解器时直接查 Eigen / Spectra 的文档就行。</p>
+<h2 id="外部库各自的定位">外部库各自的定位</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>库</th>
+<th>是什么</th>
+<th>平台</th>
+<th>在 Houdini 中</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>CORE-MATH</td>
+<td>INRIA 项目，math.h 标量函数的正确舍入实现（≤ 0.5 ulp，四种舍入模式），含 erf / erfc / lgamma / tgamma，不含柱函数（Bessel）、椭圆积分、zeta；MIT 开源，定位是给 glibc、LLVM-libc、各家 libm 当上游零件</td>
+<td>可移植 C</td>
+<td>libSYS 内嵌，VEX 标量数学走这里</td>
+</tr>
+<tr class="even">
+<td>Intel MKL</td>
+<td>整套数值库：BLAS / LAPACK、FFT、稀疏、随机数、向量数学 VM；VM 用 HA ≈ 1 ulp、LA ≈ 4 ulp 等档位拿精度换吞吐（待查：页内没给出处）</td>
+<td>x86；Intel 走最优路径，AMD 上能跑但不保证最优</td>
+<td>静态链接，PARDISO 与 LAPACKE</td>
+</tr>
+<tr class="odd">
+<td>Intel Math Library</td>
+<td>编译器自带的 libimf / SVML，Intel 体系里真正和 CORE-MATH 对标的东西</td>
+<td>Intel 编译器</td>
+<td>未使用</td>
+</tr>
+<tr class="even">
+<td>Apple Accelerate</td>
+<td>Apple 的 MKL 对应物：BLAS / LAPACK、vDSP、vForce、稀疏求解；能用 M 系列矩阵单元，稀疏和随机数较弱</td>
+<td>仅 Apple</td>
+<td>macOS 上的稀疏直接法后端</td>
+</tr>
+<tr class="odd">
+<td>AMD AOCL</td>
+<td>AMD 的 MKL 对应物：BLIS、libFLAME、LibM、FFTW、Sparse、RNG，针对 Zen 调优</td>
+<td>AMD Zen</td>
+<td>不使用</td>
+</tr>
+</tbody>
+</table></div>
+<p>Houdini 只能用自带的 MKL，但对 AMD 机器影响不大：FLIP、Pyro、Vellum、VDB、VEX 用的是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解这类路径上。编译栈原来写的”FLIP 压力投影、Vellum、FEM 依赖 MKL”就是按这一条改的。</p>
+<p>MKL 这一行库里具体怎么实现分解，见 Numerical Analysis 的「Intel MKL」页（并在那边的矩阵分解页里）。那页说”QR、LU、SVD 代码完全严格对应数学定义”说过头了：高性能库会分块、选主元、重排计算顺序，浮点结果和教科书上的步骤并不逐步一致。</p>
+<h2 id="实用上记住什么">实用上记住什么</h2>
+<p>实用上记住”哪一层用哪个库”就够了：选求解器时直接查 Eigen / Spectra 文档；Laplacian SOP 可以打开抄、改权重或边界条件，“点属性存稀疏矩阵行”的套路可以复用；Zen 5 上大规模稀疏求解偏慢时，可把后端从 PARDISO 换成 Eigen 或迭代法；新旧版本出现最后一位差异时，知道是 CORE-MATH 的原因。尚未测试：单点 wrangle 和大批量 wrangle 的 <code>sin()</code> 是否逐位一致。</p>
+<p>参考（链接在原页）：HDK 22.0 Major Changes、CORE-MATH 项目主页、LWN 关于 glibc 2.43 的文章、oneMKL 指令集分发文档。</p>
+<blockquote class="src"><p>原笔记（1 篇）：Houdini 数学库架构</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="data-stack.html"><span>← 04</span>数据栈：模拟状态 → 字节</a><a class="n" href="vex-opencl.html"><span>06 →</span>VEX 与 OpenCL 的分工</a></nav>
+</main>
+</body>
+</html>

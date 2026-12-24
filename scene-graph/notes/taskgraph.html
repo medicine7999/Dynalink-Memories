@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Graph 调度模型 · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>12</b>　调度　·　引用 1 篇笔记</div><h1>Task Graph 调度模型</h1></div>
+<article>
+<p>Schedule 和 Graph 解耦。任务图描述了任务的先后顺序，也就是dependency，调度器是接近资源管理层面的概念了，调度器决定在哪里运行、同时跑几个，所以换调度器或改 slot 数，图都不用变。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　Task Graph 调度模型留在本库当”调度”一层，还是迁去 Dynalink 设计资料；这里先按留在本库写，Dynalink 的规格文档链接过来（schedule 与 graph 解耦、子步调度），你要改就说。</p>
+</blockquote>
+<p>只有开 All Frames in One Batch 或 Cook Frames as Single Work Item 时，才是一个 work item 描述 240 帧。ROP Fetch 默认是 240 个独立的 item，而且 batch 下面还带 240 个子项。</p>
+<p>Task Graph 把一件大工作拆成带依赖的小任务，能并行的就并行，并记住每个任务的结果。</p>
+<p>它的骨架很像 MapReduce：Processor 扇出相当于 map，Partition 扇入相当于 reduce 前的分组。但有三点不同：图可以是任意 DAG，不限于一轮 map 加一轮 reduce；图可以边运行边生长；任务和结果会保留下来，所以能跳过已完成的部分。</p>
+<pre class="txt"><code>generate(节点, 上游 items)   → 新 items + 依赖边
+partition(一组 items)        → 一个分区 item，依赖全组
+ready(item)                  = 所有依赖都已完成
+schedule(ready items, slots) → 派给调度器
+cook(item)                   → 输出文件 + 属性</code></pre>
+<p>这页放在 Scene Graph 库里，但它不在”场景描述 → 渲染”那条链上：调度器把整条链当成一个个任务去展开、排队和恢复，组织的是计算，不是计算本身（补写）。</p>
+<h2 id="总览调度图">总览：调度图</h2>
+<p>原页这里嵌着一张交互调度图 pdg_scheduler.html，在原页里，这里看不到；下面的图是照原页文字重做的同一个”2 个 wedge、4 帧”结构（补写），每个任务的耗时同样是演示值。</p>
+<p>图的左边是 TOP 节点，也就是生成任务的规则；右边是展开后的 work item，才是真正被调度的东西。这个”2 个 wedge、4 帧”的结构，和 Houdini 里实测的扇出扇入形状一致。节点名取自官方的渲染拼图示例，每个任务的耗时是演示值。</p>
+<p>运行时可以盯着三件事看。第一，圆点变成 ready 只取决于依赖，和节点顺序无关，所以 w0 和 w1 的同帧任务可以同时跑。第二，把 slot 数从 2 改成 4，图本身一条线都不变，只是完成得更快：这组演示耗时下，1、2、4 个 slot 分别用 32、17、10 步。这就是 schedule 和 graph 解耦。第三，方块是 Partition，它不占 slot，只负责等待和汇合，所以 f2 的分区不用等 f1 的分区。</p>
+<figure class="f-sg-taskgraph box"><span class="tag">图 · 2 wedge × 4 帧调度</span>
+<style>
+.f-sg-taskgraph{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-taskgraph svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-taskgraph .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-taskgraph button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-taskgraph button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-taskgraph button.main,.f-sg-taskgraph button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-taskgraph .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-taskgraph .ro span{display:block;color:var(--mute)}
+.f-sg-taskgraph .lab{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute)}
+.f-sg-taskgraph .tg{fill:var(--accfill)}
+.f-sg-taskgraph .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-taskgraph .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-taskgraph .sm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-taskgraph .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-taskgraph .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-taskgraph .ed{stroke:var(--line);stroke-width:1;fill:none}
+.f-sg-taskgraph .ed.ok{stroke:var(--acc);opacity:.55}
+.f-sg-taskgraph .sep{stroke:var(--rule);stroke-width:1}
+.f-sg-taskgraph .tk{stroke:var(--faint);stroke-width:1}
+.f-sg-taskgraph .it{stroke-width:1.3}
+.f-sg-taskgraph .wait{fill:var(--plane);stroke:var(--faint)}
+.f-sg-taskgraph .ready{fill:var(--plane);stroke:var(--acc);filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-taskgraph .run{fill:var(--hov);stroke:var(--acc)}
+.f-sg-taskgraph .done{fill:var(--acc);stroke:var(--acc)}
+.f-sg-taskgraph .arc{fill:none;stroke:var(--acc);stroke-width:2.4}
+.f-sg-taskgraph .lane{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-taskgraph .bw{fill:var(--faint)}
+.f-sg-taskgraph .br{fill:var(--acc);opacity:.8}
+.f-sg-taskgraph .bm{fill:var(--hin);opacity:.85}
+.f-sg-taskgraph .be{fill:var(--hfl);opacity:.85}
+.f-sg-taskgraph .now{stroke:var(--acc);stroke-width:1.4}
+</style>
+<svg viewBox="0 0 540 372" role="img" aria-label="左边是六个 TOP 节点，右边是展开出来的 15 个 work item 和 5 个分区；底部是每个 slot 的占用时间线">
+<g class="f-sg-taskgraph-bg"></g>
+<g class="f-sg-taskgraph-dy"></g>
+</svg>
+<div class="ctl">
+<span class="lab">slot 数</span>
+<button type="button" data-slots="1">1</button>
+<button type="button" data-slots="2">2</button>
+<button type="button" data-slots="4">4</button>
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="step">单步</button>
+<button type="button" data-op="reset">回到开头</button>
+</div>
+<p class="ro" id="f-sg-taskgraph-ro"></p>
+<figcaption>左边是 TOP 节点（生成任务的规则），右边是它们展开出来的 work item：圆点是要占 slot 去 cook 的任务，方块是 Partition，不占 slot，组内到齐就完成。空心灰是还在等依赖，紫色描边是 ready，带进度弧的是正在跑，实心紫是完成。底部时间线是每个 slot 在哪一步跑了什么（灰 wedge、紫 ropfetch、蓝 imagemagick、绿 ffmpeg）。切换 slot 数，上面的图一条线都不变，只是时间线变短。耗时是演示值：wedge 1、ropfetch 3、imagemagick 1、ffmpeg 2 步。</figcaption>
+<script>
+{
+/*CORE*/
+// 15 个 work item + 5 个分区；dur = 0 的是分区（不占 slot）
+function buildGraph() {
+  const N = [];
+  const add = (kind, label, dur, deps, f, w) => { N.push({ kind, label, dur, deps, f, w }); return N.length - 1; };
+  const W = [add('wedge', 'w0', 1, [], -1, 0), add('wedge', 'w1', 1, [], -1, 1)];
+  const R = [];
+  for (let f = 0; f < 4; f++) for (let w = 0; w < 2; w++) R.push(add('render', 'f' + (f + 1) + ' w' + w, 3, [W[w]], f, w));
+  const P = [];
+  for (let f = 0; f < 4; f++) P.push(add('part', 'f' + (f + 1) + ' 分区', 0, [R[2 * f], R[2 * f + 1]], f, -1));
+  const M = [];
+  for (let f = 0; f < 4; f++) M.push(add('montage', 'f' + (f + 1) + ' 拼图', 1, [P[f]], f, -1));
+  const A = add('waitall', 'Wait for All 分区', 0, M.slice(), -1, -1);
+  add('encode', 'ffmpeg', 2, [A], -1, -1);
+  return N;
+}
+// 贪心调度：ready 的 item 按变成 ready 的时间、再按生成顺序派给空闲 slot；分区到齐即完成
+function schedule(N, slots) {
+  const st = N.map(() => ({ start: -1, end: -1, lane: -1, ready: -1 }));
+  const lanes = new Array(slots).fill(-1);
+  let t = 0, left = N.length;
+  while (left > 0 && t < 500) {
+    for (let l = 0; l < slots; l++) if (lanes[l] >= 0 && st[lanes[l]].end === t) lanes[l] = -1;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      N.forEach((n, i) => {
+        if (st[i].end >= 0 || st[i].start >= 0) return;
+        if (!n.deps.every(d => st[d].end >= 0 && st[d].end <= t)) return;
+        if (st[i].ready < 0) st[i].ready = t;
+        if (n.dur === 0) { st[i].start = t; st[i].end = t; changed = true; }
+      });
+    }
+    const rq = N.map((n, i) => i).filter(i => st[i].ready >= 0 && st[i].start < 0).sort((a, b) => st[a].ready - st[b].ready || a - b);
+    for (const i of rq) {
+      const l = lanes.indexOf(-1); if (l < 0) break;
+      lanes[l] = i; st[i].start = t; st[i].end = t + N[i].dur; st[i].lane = l;
+    }
+    left = st.filter(s => s.end < 0 || s.end > t).length;
+    if (left > 0) t++;
+  }
+  return { st, total: Math.max(...st.map(s => s.end)) };
+}
+// 第 t 步时一个 item 的状态
+function stateAt(N, S, i, t) {
+  const s = S.st[i];
+  if (s.start >= 0 && s.end <= t) return 'done';
+  if (s.start >= 0 && s.start <= t && t < s.end) return 'run';
+  if (N[i].deps.every(d => S.st[d].start >= 0 && S.st[d].end <= t)) return 'ready';
+  return 'wait';
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-taskgraph');
+const bg = root.querySelector('.f-sg-taskgraph-bg'), dy = root.querySelector('.f-sg-taskgraph-dy');
+const ro = root.querySelector('#f-sg-taskgraph-ro');
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const N = buildGraph();
+const ROWY = { wedge: 58, render: 106, part: 150, montage: 192, waitall: 232, encode: 270 };
+const FX = [232, 310, 388, 466];
+const TOPS = [['wedge', 'wedge'], ['render', 'ropfetch'], ['part', 'partitionbyframe'], ['montage', 'imagemagick'], ['waitall', 'waitforall'], ['encode', 'ffmpegencodevideo']];
+const GX0 = 190, GX1 = 530, GY = 304, LH = 13;
+const KIND_CLS = { wedge: 'bw', render: 'br', montage: 'bm', encode: 'be' };
+const pos = N.map(n => {
+  let x;
+  if (n.kind === 'wedge') x = n.w ? 427 : 271;
+  else if (n.kind === 'render') x = FX[n.f] + (n.w ? 15 : -15);
+  else if (n.f >= 0) x = FX[n.f];
+  else x = 349;
+  return [x, ROWY[n.kind]];
+});
+let slots = 2, S = schedule(N, 2), t = 0, timer = null;
+
+function tag(x, y, s) { const w = s.length * 6.9 + 10; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 5}" y="${y + 13}">${s}</text>`; }
+
+function bgLayer() {
+  let s = tag(14, 8, 'TOP 节点') + tag(GX0, 8, 'work item');
+  FX.forEach((x, f) => { s += `<text class="mt" x="${x}" y="84" text-anchor="middle">f${f + 1}</text>`; });
+  TOPS.forEach(([k, name]) => { const y = ROWY[k]; s += `<text class="nm" x="16" y="${y + 4}">${name}</text><line class="tk" x1="${16 + name.length * 6.7 + 6}" x2="${GX0 - 8}" y1="${y}" y2="${y}" style="stroke-dasharray:2 4"/>`; });
+  s += `<line class="sep" x1="14" x2="530" y1="${GY - 12}" y2="${GY - 12}"/>`;
+  s += `<text class="zh" x="16" y="${GY + 12}">slot 占用</text>`;
+  bg.innerHTML = s;
+}
+
+function itemShape(i, st) {
+  const [x, y] = pos[i], n = N[i];
+  if (n.dur === 0) return `<rect class="it ${st === 'done' ? 'done' : st === 'ready' ? 'ready' : 'wait'}" x="${x - 6}" y="${y - 6}" width="12" height="12"/>`;
+  let s = `<circle class="it ${st}" cx="${x}" cy="${y}" r="7"/>`;
+  if (st === 'run') {
+    const p = (t - S.st[i].start + 1) / n.dur, a = Math.min(p, 0.999) * 2 * Math.PI;
+    const ex = x + 10 * Math.sin(a), ey = y - 10 * Math.cos(a);
+    s += `<path class="arc" d="M${x} ${y - 10}A10 10 0 ${a > Math.PI ? 1 : 0} 1 ${ex.toFixed(1)} ${ey.toFixed(1)}"/>`;
+  }
+  return s;
+}
+
+function draw() {
+  let s = '';
+  N.forEach((n, i) => n.deps.forEach(d => {
+    const [x1, y1] = pos[d], [x2, y2] = pos[i];
+    const ok = S.st[d].end <= t;
+    s += `<path class="ed${ok ? ' ok' : ''}" d="M${x1} ${y1 + 7}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2 - 7}"/>`;
+  }));
+  const states = N.map((n, i) => stateAt(N, S, i, t));
+  N.forEach((n, i) => { s += itemShape(i, states[i]); });
+  s += `<text class="sm" x="${pos[0][0] - 12}" y="${ROWY.wedge - 12}" text-anchor="end">w0</text><text class="sm" x="${pos[1][0] + 12}" y="${ROWY.wedge - 12}">w1</text>`;
+  // 时间线：按 32 步的总宽度画，slot 少时更长
+  const scale = (GX1 - GX0) / 32;
+  for (let l = 0; l < slots; l++) {
+    const y = GY + l * LH;
+    s += `<rect class="lane" x="${GX0}" y="${y}" width="${GX1 - GX0}" height="${LH - 3}"/>`;
+  }
+  N.forEach((n, i) => {
+    const q = S.st[i]; if (n.dur === 0 || q.start > t || q.start < 0) return;
+    const e = Math.min(q.end, t + 1);
+    s += `<rect class="${KIND_CLS[n.kind]}" x="${(GX0 + q.start * scale + 0.5).toFixed(1)}" y="${GY + q.lane * LH + 1}" width="${((e - q.start) * scale - 1).toFixed(1)}" height="${LH - 5}"/>`;
+  });
+  const nx = GX0 + Math.min(t, S.total) * scale;
+  s += `<line class="now" x1="${nx.toFixed(1)}" x2="${nx.toFixed(1)}" y1="${GY - 4}" y2="${GY + slots * LH + 1}"/>`;
+  s += `<line class="tk" x1="${(GX0 + S.total * scale).toFixed(1)}" x2="${(GX0 + S.total * scale).toFixed(1)}" y1="${GY - 4}" y2="${GY + slots * LH + 6}"/>`;
+  s += `<text class="sm" x="${Math.min(GX0 + S.total * scale + 4, 506).toFixed(1)}" y="${GY + slots * LH + 10}">${S.total} 步</text>`;
+  dy.innerHTML = s;
+  const cnt = k => states.filter((x, i) => x === k && N[i].dur > 0).length;
+  const parts = N.map((n, i) => i).filter(i => N[i].dur === 0);
+  const pd = parts.filter(i => states[i] === 'done').map(i => N[i].label);
+  ro.innerHTML = `第 ${t} 步 · ${slots} 个 slot · 运行 ${cnt('run')} · ready ${cnt('ready')} · 完成 ${cnt('done')} / 15` + (t >= S.total ? ' · 全部完成' : '') +
+    `<span>已完成的分区：${pd.length ? pd.join('、') : '无'}（分区不占 slot，只等组内到齐）</span>` +
+    `<span>这组耗时下 1 / 2 / 4 个 slot 分别用 32 / 17 / 10 步，和原页演示一致；当前 ${S.total} 步</span>`;
+  root.querySelectorAll('[data-slots]').forEach(b => b.classList.toggle('on', +b.dataset.slots === slots));
+  root.querySelector('[data-op=play]').textContent = timer ? '暂停' : (t >= S.total ? '重新播放' : '播放');
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } }
+function step() { if (t < S.total) t++; if (t >= S.total) stop(); draw(); }
+function play() {
+  if (timer) { stop(); draw(); return; }
+  if (t >= S.total) t = 0;
+  timer = setInterval(step, 420); draw();
+}
+
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.slots) { slots = +b.dataset.slots; S = schedule(N, slots); t = Math.min(t, S.total); draw(); return; }
+  const op = b.dataset.op;
+  if (op === 'play') play();
+  else if (op === 'step') { stop(); step(); }
+  else if (op === 'reset') { stop(); t = 0; draw(); }
+});
+bgLayer();
+t = 5; draw();
+if (!reduce && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); if (!timer && t < S.total) play(); } }, { threshold: 0.4 });
+  io.observe(root);
+}
+}
+</script>
+</figure>
+<h2 id="生成规则展开成任务">1. 生成：规则展开成任务</h2>
+<p>PDG 分两层。TOP 节点是生成任务的规则，work item 和依赖边是规则展开出来的任务图。Work item 带属性、状态和输出文件；属性沿父子关系向下传，用 <code>@attr</code> 驱动参数。</p>
+<p>Generate When 决定图何时展开：</p>
+<ul>
+<li>All Upstream Items are Generated：cook 前图就完整，能预估工作量。</li>
+<li>All Upstream Items are Cooked / Each Upstream Item is Cooked：要等上游结果才知道生成多少，图边跑边长。</li>
+<li>Automatic：由节点自动判断，一般用它。</li>
+</ul>
+<h2 id="依赖谁必须等谁">2. 依赖：谁必须等谁</h2>
+<p>依赖只来自图的结构：子 item 依赖父 item，分区依赖成员，Feedback 的后一轮依赖前一轮。同一节点的 item 之间默认没有依赖，所以并行是默认行为。PDG 不解析 DOP，也不会根据读写路径推断依赖。</p>
+<h2 id="汇聚partition">3. 汇聚：Partition</h2>
+<p>分区是一种特殊的 work item，自己不做计算，只做两件事：等组内全部完成，把组内结果合到一起交给下游。</p>
+<p>实测：2 个 wedge × 4 帧 = 8 个 item，接 Partition by Frame 得到 4 个分区，每个分区依赖同一帧的两个 wedge。下游每个 item 只依赖一个分区，最后的 Wait for All 只有 1 个分区，依赖前面全部 4 个。</p>
+<p>第 2 帧的分区不依赖第 1 帧的分区。分区只保证组内完成，不建立组与组之间的顺序，所以它表达不了模拟的帧间依赖。</p>
+<ul>
+<li>按什么分组：Wait for All 把全部分进一组，其余按属性、帧、索引、范围、表达式、节点、空间等分组。</li>
+<li>何时分组：Partition When 选 Input Items are Generated 时提前分好；分组依据要看 cook 结果时选 Input Items are Cooked。</li>
+<li>防止混组：Split by Attribute 先按属性切开再分区，值不同的 item 绝不进同一组，比如用 <code>wedgeindex</code> 隔开多个 wedge。</li>
+<li>属性合并：属性值默认取排序后第一个 item 的，要收集全部值用 Merge Operations，比如 Append to Array。输出文件默认全部并入。</li>
+<li>展开：Work Item Expand 可以把分区展开回原来的 item。</li>
+</ul>
+<h2 id="调度ready-的-item-派给谁">4. 调度：ready 的 item 派给谁</h2>
+<pre class="txt"><code>while 还有未完成的 item:
+    挑出依赖已满足的 item
+    有空闲 slot 就派发
+    item 完成后更新状态，下游变成 ready</code></pre>
+<p>调度器不关心 item 怎么生成。Local、HQueue、Deadline、Tractor 可以互换，任务图不用改，这就是 schedule 和 graph 解耦。</p>
+<p>并行分两层：slots 决定同时跑几个 item，一个 item 内部还可以再用多线程。内部多线程的任务要加大 Slots Per Work Item，否则会超额占用 CPU。</p>
+<h2 id="cookitem-在哪里运行">5. Cook：item 在哪里运行</h2>
+<ul>
+<li>In-Process：在当前 Houdini 会话里运行，能读会话数据，不能改场景。</li>
+<li>Out-of-Process：调度器起新进程，有启动开销，只拿到保存下来的属性数据。ROP Fetch 走这条路，用 <code>rop.py</code> 启动 hython 加载 hip 再运行。</li>
+<li>Service：复用常驻进程，省掉启动开销。</li>
+</ul>
+<h2 id="帧连续模拟怎么放进这个模型">6. 帧：连续模拟怎么放进这个模型</h2>
+<p>Work item 不存帧列表，只存范围。Frame 只是一个属性，由节点生成 item 时写入，不是调度器赋值。真正决定 item 算哪一段的是 <code>real_start</code> 和 <code>real_end</code>。<code>range</code> 记的是节点的整段范围，分批后仍是 1, 240, 1，不能用它判断这一批算哪几帧。</p>
+<p>以 1 到 240 帧为例：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>设置</th>
+<th>work item 结构</th>
+<th>作业数</th>
+<th>适合</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>默认逐帧</td>
+<td>240 个互不依赖的 item，每个 <code>real_start</code> = <code>real_end</code> = 本帧</td>
+<td>240</td>
+<td>渲染等帧间无关的任务</td>
+</tr>
+<tr class="even">
+<td>Frames per Batch = 5</td>
+<td>48 个 batch，各含 5 个子项，batch 之间无依赖</td>
+<td>48</td>
+<td>单帧很快的 ROP，省加载 hip 的开销</td>
+</tr>
+<tr class="odd">
+<td>All Frames in One Batch</td>
+<td>1 个 batch，含 240 个子项，范围 1 到 240</td>
+<td>1</td>
+<td>模拟</td>
+</tr>
+<tr class="even">
+<td>Cook Frames as Single Work Item</td>
+<td>1 个普通 item，范围 1 到 240，挂 240 个期望文件</td>
+<td>1</td>
+<td>Alembic、FBX、USD 这类单文件多帧输出</td>
+</tr>
+</tbody>
+</table></div>
+<p>Batch 和 Single Work Item 都是一个进程跑完，区别在于 batch 保留了逐帧子项，是”一个进程运行，逐帧记账”，所以能部分恢复。</p>
+<p>PDG 不知道第 2 帧依赖第 1 帧，逐帧模式下 item 的依赖是空的。结果不会错：实测每个新进程都从头解算，6 帧计数模拟在逐帧、2 帧一批、全部一批三种方式下数值都正确。代价是第 n 帧要把 1 到 n 全算一遍，240 帧总共要算 28920 帧。分批同理，第二批的新进程同样要从第 1 帧算起。所以模拟用 All Frames in One Batch。</p>
+<p>28920 就是 1 + 2 + … + 240 = 240 × 241 / 2（补写）。</p>
+<p>Evaluate Using 选 Frame Range 时用 TOP 上的范围，选 ROP Node Configuration 时用 ROP 自己的范围。模拟要跨多个节点串行时用 Feedback 块。</p>
+<h2 id="恢复靠文件">7. 恢复：靠文件</h2>
+<pre class="txt"><code>cook 前: 检查 item 的期望输出文件
+    存在 → 标记已完成，不调度
+    缺失 → 调度运行</code></pre>
+<p>PDG 只看路径是否存在，不校验文件内容。路径要用 <code>@attribute</code> 这种引用，PDG 才能提前算出文件名，中断后才能恢复。</p>
+<ul>
+<li>Automatic：有文件就跳过，没有就 cook，上游写了新文件则缓存失效。</li>
+<li>Automatic (Ignore Upstream)：只看自己的文件。</li>
+<li>Read Files：有文件就跳过，缺失就算失败。</li>
+<li>Write Files：总是 cook。</li>
+</ul>
+<p>Batch 还有 Resume Partially Cached Batches：</p>
+<pre class="txt"><code>resume(batch):
+    k = 第一个缺失文件的子项
+    子项 0..k-1 直接报告为已缓存
+    ROP 从第 k 项的帧开始运行到批尾</code></pre>
+<p>6 帧 batch 实测：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>Resume</th>
+<th>文件情况</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>关或开</td>
+<td>全都存在</td>
+<td>不调度，直接完成</td>
+</tr>
+<tr class="even">
+<td>关</td>
+<td>丢 4–6</td>
+<td>1–6 全部重写</td>
+</tr>
+<tr class="odd">
+<td>开</td>
+<td>丢 4–6</td>
+<td>保留 1–3，重写 4–6</td>
+</tr>
+<tr class="even">
+<td>开</td>
+<td>只丢 3</td>
+<td>保留 1–2，重写 3–6</td>
+</tr>
+<tr class="odd">
+<td>开</td>
+<td>只丢 1</td>
+<td>1–6 全部重写</td>
+</tr>
+</tbody>
+</table></div>
+<p>Resume 找的是第一个缺口，缺口之后的帧即使存在也会重写。没有 sim cache 时，它只省写文件，不省解算：实测新进程从第 4 帧开始写，结果仍然正确，说明前 3 帧在内存里又算了一遍。所以文档要求只有 DOP 网络已写 sim cache 时才对模拟开启。</p>
+<p>这个参数只对 batch 有意义。没开 All Frames in One Batch 且 Frames per Batch = 1 时它是灰的，开了 Single Work Item，或 Evaluate Using 选 ROP Node Configuration、Custom Range 时也是灰的。分布式解算时可用。</p>
+<h2 id="使用原则">8. 使用原则</h2>
+<ul>
+<li>先定粒度：一个 work item 应该是一个能独立失败、独立重跑的单位。</li>
+<li>无状态的工作展开成多个 item 并行，有连续状态的模拟放进一个 batch。</li>
+<li>要汇总用 Partition，要跨节点串行用 Feedback。</li>
+<li>输出路径用 <code>@attr</code> 表达，让 PDG 能预测文件。</li>
+<li>能提前展开就提前展开，进度和工作量都看得见。</li>
+<li>短任务不要每项都起新进程，用 batch 或 Service。</li>
+<li>任务内部多线程时加大 Slots Per Work Item。</li>
+</ul>
+<h2 id="实例拍屏流程">实例：拍屏流程</h2>
+<p><a href="flipbook.html">拍屏流程</a></p>
+<blockquote class="src"><p>原笔记（1 篇）：Task Graph 调度模型</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="flipbook.html"><span>← 11</span>拍屏流程</a><div></div></nav>
+</main>
+</body>
+</html>

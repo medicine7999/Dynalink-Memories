@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDG 调度图</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#2a2a28;--mut:#73726c;--line:#c9c7bd;--wait:#f1efe8;
+--rdy:#e4e3fb;--rdyL:#534ab7;--rdyT:#3c3489;--run:#fbe9c8;--runL:#b56f12;--runT:#633806;--don:#d9f2e7;--donL:#0f6e56;--donT:#085041}
+@media (prefers-color-scheme:dark){:root{--bg:#191918;--fg:#ecebe5;--mut:#a3a199;--line:#55544f;--wait:#262624;
+--rdy:#2e2a63;--rdyL:#9c95ec;--rdyT:#cecbf6;--run:#4d3208;--runL:#ef9f27;--runT:#fac775;--don:#0c3a2f;--donL:#3cc497;--donT:#9fe1cb;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;padding:12px 16px;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+svg{display:block;width:100%;max-width:680px;height:auto;margin:0 auto}
+text{font-family:inherit}
+.pn{transition:fill .25s,stroke .25s}
+.st-wait{fill:var(--wait);stroke:var(--line)}.st-ready{fill:var(--rdy);stroke:var(--rdyL)}
+.st-run{fill:var(--run);stroke:var(--runL);stroke-dasharray:4 3}.st-done{fill:var(--don);stroke:var(--donL)}
+.tx-wait{fill:var(--mut)}.tx-ready{fill:var(--rdyT)}.tx-run{fill:var(--runT)}.tx-done{fill:var(--donT)}
+.ed{fill:none;stroke:var(--line);stroke-width:.9;transition:stroke .25s}.ed.on{stroke:var(--donL);stroke-width:1.5}
+.rule{fill:var(--wait);stroke:var(--line);stroke-width:.6}
+.ln{font-size:13px;font-weight:600;fill:var(--fg)}.lb{font-size:12px;fill:var(--mut)}
+.bar{max-width:680px;margin:10px auto 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--mut)}
+button{font:inherit;padding:4px 11px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--fg);cursor:pointer}
+button:focus-visible{outline:2px solid var(--rdyL);outline-offset:1px}
+button.sel{background:var(--rdy);color:var(--rdyT);border-color:var(--rdyL)}
+.slot{min-width:66px;text-align:center;padding:4px 6px;border:1px dashed var(--line);border-radius:6px;font-size:12px}
+.slot.busy{background:var(--run);color:var(--runT);border-color:var(--runL)}
+.key{display:inline-flex;align-items:center;gap:5px;font-size:12px}
+.key i{width:11px;height:11px;border-radius:50%;border:1px solid}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 680 510" role="img"><title>PDG 调度结构</title><desc>左侧是 TOP 节点规则，右侧是展开后的 work item 依赖图，从 2 个 wedge 扇出到 8 个渲染任务，再按帧汇聚。</desc><g id="edges"></g><g id="rules"></g><g id="nodes"></g></svg>
+<div class="bar"><span>调度器 slots</span><span id="slots" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+<div class="bar">
+<button id="play">运行</button><button id="step">单步</button><button id="reset">重置</button>
+<span>slot 数</span><button data-s="1">1</button><button data-s="2" class="sel">2</button><button data-s="4">4</button>
+<span id="clock">时间步 0</span>
+</div>
+<div class="bar">
+<span class="key"><i style="background:var(--wait);border-color:var(--line)"></i>等依赖</span>
+<span class="key"><i style="background:var(--rdy);border-color:var(--rdyL)"></i>ready 排队</span>
+<span class="key"><i style="background:var(--run);border-color:var(--runL);border-style:dashed"></i>cook 中</span>
+<span class="key"><i style="background:var(--don);border-color:var(--donL)"></i>完成</span>
+</div>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const mk=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const rows=[['Wedge','生成参数',45],['ROP Fetch','每帧一个任务',155],['Partition by Frame','同帧汇合',275],['ImageMagick','合成一张图',375],['Wait for All','全部完成',470]];
+const rg=document.getElementById('rules');
+rows.forEach(r=>{mk(rg,'rect',{class:'rule',x:12,y:r[2]-22,width:136,height:44,rx:6});mk(rg,'text',{class:'ln',x:80,y:r[2]-7,'text-anchor':'middle','dominant-baseline':'central'},r[0]);mk(rg,'text',{class:'lb',x:80,y:r[2]+10,'text-anchor':'middle','dominant-baseline':'central'},r[1])});
+const N=[];const add=(id,label,x,y,deps,dur,shape,name)=>N.push({id,label,x,y,deps,dur,shape,name:name||label,st:'wait',left:dur});
+add('w0','w0',300,45,[],0,'c');add('w1','w1',530,45,[],0,'c');
+const fx=[[195,245,295,345],[440,490,540,590]],durs=[[3,2,4,3],[2,3,3,4]];
+for(let w=0;w<2;w++)for(let f=0;f<4;f++)add(`r${w}${f}`,`f${f+1}`,fx[w][f],155,[`w${w}`],durs[w][f],'c',`w${w} f${f+1}`);
+const px=[270,350,430,510];
+for(let f=0;f<4;f++)add(`p${f}`,`f${f+1}`,px[f],275,[`r0${f}`,`r1${f}`],0,'s');
+for(let f=0;f<4;f++)add(`c${f}`,`f${f+1}`,px[f],375,[`p${f}`],2,'c',`合成 f${f+1}`);
+add('all','all',390,470,['c0','c1','c2','c3'],0,'s');
+const by=Object.fromEntries(N.map(n=>[n.id,n]));
+const eg=document.getElementById('edges'),ng=document.getElementById('nodes');const E=[];
+N.forEach(n=>n.deps.forEach(d=>{const a=by[d],m=(a.y+n.y)/2;E.push({el:mk(eg,'path',{class:'ed',d:`M${a.x} ${a.y+16}C${a.x} ${m},${n.x} ${m},${n.x} ${n.y-16}`}),a})}));
+N.forEach(n=>{n.sh=n.shape=='c'?mk(ng,'circle',{cx:n.x,cy:n.y,r:16,'stroke-width':1}):mk(ng,'rect',{x:n.x-16,y:n.y-16,width:32,height:32,rx:5,'stroke-width':1});n.tx=mk(ng,'text',{x:n.x,y:n.y,'text-anchor':'middle','dominant-baseline':'central',style:'font-size:12px;font-weight:600'},n.label)});
+let slots=2,t=0,timer=null;
+const sl=document.getElementById('slots'),ck=document.getElementById('clock'),pb=document.getElementById('play');
+const allDone=()=>N.every(n=>n.st=='done');
+const paint=()=>{N.forEach(n=>{n.sh.setAttribute('class','pn st-'+n.st);n.tx.setAttribute('class','tx-'+n.st)});E.forEach(e=>e.el.classList.toggle('on',e.a.st=='done'));
+const run=N.filter(n=>n.st=='run');sl.innerHTML='';for(let i=0;i<slots;i++){const d=document.createElement('span');d.className='slot'+(run[i]?' busy':'');d.textContent=run[i]?run[i].name:'空闲';sl.appendChild(d)}
+ck.textContent=`时间步 ${t}`+(allDone()?'，完成':'')};
+const settle=()=>{let ch=true;while(ch){ch=false;N.forEach(n=>{if((n.st=='wait'||n.st=='ready')&&n.deps.every(d=>by[d].st=='done')){if(n.dur==0){n.st='done';ch=true}else if(n.st=='wait')n.st='ready'}})}
+for(const n of N){if(N.filter(x=>x.st=='run').length>=slots)break;if(n.st=='ready')n.st='run'}};
+const stop=()=>{clearInterval(timer);timer=null;pb.textContent='运行'};
+const tick=()=>{if(allDone()){stop();return}t++;N.forEach(n=>{if(n.st=='run'&&--n.left<=0)n.st='done'});settle();paint();if(allDone())stop()};
+const reset=()=>{stop();t=0;N.forEach(n=>{n.st='wait';n.left=n.dur});settle();paint()};
+pb.onclick=()=>{if(timer){stop();return}if(allDone())reset();pb.textContent='暂停';timer=setInterval(tick,650)};
+document.getElementById('step').onclick=()=>{stop();tick()};
+document.getElementById('reset').onclick=reset;
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{slots=+b.dataset.s;document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('sel',x==b));reset()});
+reset();
+</script>
+</body>
+</html>

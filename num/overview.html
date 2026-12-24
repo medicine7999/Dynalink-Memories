@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数值求解的一条流水线（入口页） · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><span class="dim mono">01 / 22</span><a href="glossary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>01</b>　总纲　·　引用 1 篇笔记</div><h1>数值求解的一条流水线（入口页）</h1></div>
+<article>
+<p>这个库是一次数值求解从头到尾的那串函数：先有线性空间和矩阵，导数把非线性局部拉直，按物理过程选算子，离散成稀疏矩阵，解 Ax = b，再一步步往前积分、量误差。每篇讲解页落在其中一步；读的时候”先看概念属于哪一层，再看数值方法层的展开，最后落到 Houdini 节点”。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　入口页原来按物理 / 数学 / 数值方法 / 工程实现四层排，这次的骨架是一条求解流水线；这里先按”行 = 流水线六步、列 = 四层”写，压力投影那条线放在表下面当走通的例子，整理边界规则和合并记录原样留在页尾，你要改就说。</p>
+</blockquote>
+<h2 id="一次求解的六步">一次求解的六步</h2>
+<p>学模拟先看离散的一步一步怎么算最顺，这个库正好可以写成一串函数，每行后面的注释是这一步在说什么，“页”是这一步对应的讲解页（slug）：</p>
+<pre class="txt"><code>space   = linear_space(元素, 加法, 数乘)    # 底座：线性空间 → 线性映射 → 矩阵（列 = 基向量落点）→ 变换矩阵、向量的积
+                                           #   页：matrix · transform · products · fourier
+local   = linearize(f, x0)                 # 导数是局部线性化：导数 = 率、微分 = 量；局部拉伸矩阵 J，局部曲率矩阵 H = J(∇f)，
+                                           #   邻域不平衡算子 = tr H = 邻居差的加权和
+                                           #   页：derivative · jacobian · autodiff · laplacian
+op      = choose_operator(物理过程)         # 选算子：双曲 = 平流，抛物 = 扩散，椭圆 = 压力投影（有源平衡方程、点源响应函数）
+                                           #   页：pde · poisson
+A, b    = discretize(op, grid)             # 离散：插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种造法
+                                           #   页：interp · kernels · finite-diff · fem
+x       = solve(A, b)                      # 解：直接拆分（上下三角 / 对称三角 / 正交 / SVD），迭代（冻结旧态 / 即时回写 /
+                                           #   共轭梯度 / 多重网格），非线性就套一层切线迭代 + 线搜索
+                                           #   页：solve · local-iter · diag-dominant · decomp
+u       = step(u, dt)                      # 时间积分：Gas Integrator 从 Gas Dynamics 迁来，放在这一步
+report  = error_order(h), cost(n)          # 误差阶 O(h^k)（越大越好）vs 复杂度 O(n^k)（越小越好）
+                                           #   页：step · order</code></pre>
+<p>下面这张表把每一步按四层摊开。物理层是物理量和方程，数学层是连续世界的符号和算子，数值方法层把连续模型变成离散算法，工程实现层是代码里的数据结构、节点和函数。表里的链接就是本库的全部讲解页；别的库只写名字。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>一步</th>
+<th>物理层</th>
+<th>数学层</th>
+<th>数值方法层</th>
+<th>工程实现层（Houdini / 别库）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>底座：线性代数</td>
+<td>位置、速度、力都是向量；物体的位移、旋转、缩放；质量矩阵、刚度矩阵来源于物理</td>
+<td>线性空间 → 线性映射 → <a href="matrix.html">矩阵：线性映射的编码</a>；<a href="transform.html">仿射变换与齐次坐标</a>；<a href="products.html">向量的积</a></td>
+<td>矩阵乘法 = 映射复合；离散频率分解就是一次矩阵乘法 y = F x，见 <a href="fourier.html">频率分解与球谐函数</a></td>
+<td>Transform SOP、packed full transform、VEX 的 4×4（行向量约定）；MVP 和球谐光照接 Scene Graph；内存布局、Tensor Core 接 Computing Language</td>
+</tr>
+<tr class="even">
+<td>局部线性化</td>
+<td>速度和位置互为时间的微分和积分；物质导数是跟着流体微团看</td>
+<td><a href="derivative.html">导数、微分与积分</a>（导数 = 率、微分 = 量）；<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>；<a href="laplacian.html">邻域不平衡算子</a> = 局部曲率矩阵的迹</td>
+<td>链式法则 = 局部拉伸矩阵连乘，前向 / 反向两种算法，见 <a href="autodiff.html">计算图与自动微分</a>；f_xx 的差分式</td>
+<td>约束敏感度矩阵接 Constraints Dynamics；物质导数接 Gas Advect Field；mesh 上的余切权重接 Geometry Context</td>
+</tr>
+<tr class="odd">
+<td>选算子</td>
+<td>平流（物质随速度迁移）、扩散（黏性）、不可压（压力）；动量方程、能量方程</td>
+<td>双曲 / 抛物 / 椭圆和判别式 B² − 4AC，见 <a href="pde.html">PDE 三类型</a>；<a href="poisson.html">有源平衡方程与点源响应函数</a></td>
+<td>双曲有实特征线，可以逐点回溯取样；椭圆没有，只能解全局线性系统</td>
+<td>Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent（Gas Dynamics）</td>
+</tr>
+<tr class="even">
+<td>离散</td>
+<td>连续的场放进格子或粒子</td>
+<td><a href="interp.html">插值：嵌套 lerp</a>；核、形函数、样条都是 <a href="kernels.html">权重函数家族</a></td>
+<td>插值权重 → 差分模板 → 稀疏矩阵的一行，见 <a href="finite-diff.html">离散</a>；<a href="fem.html">有限元刚度矩阵</a> 是另一种造法</td>
+<td>VEX 的 lerp / fit / smooth；MAC 模板与遮罩场、P2G / G2P 权重接 Gas Dynamics；曲线建模接 Geometry Context；SPGrid、OpenVDB、uniform grid 存场</td>
+</tr>
+<tr class="odd">
+<td>求解</td>
+<td>压力、约束力</td>
+<td>Ax = b；<a href="diag-dominant.html">对角占优与迭代收敛</a>；<a href="decomp.html">矩阵分解</a></td>
+<td><a href="solve.html">线性求解</a>：直接拆分、迭代、切线迭代 + 线搜索；<a href="local-iter.html">局部迭代</a>：一遍迭代信息只走一格</td>
+<td>Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事；PCG、多重网格接 Gas Dynamics；稀疏矩阵存储（CSR / ELL）、Intel MKL 接 Computing Language</td>
+</tr>
+<tr class="even">
+<td>时间积分与误差</td>
+<td>运动随时间推进</td>
+<td>误差阶 O(h^k) vs 复杂度 O(n^k)，见 <a href="order.html">阶数与 Big-O</a></td>
+<td>切线一步外推、多点试探积分、自适应步长，见 <a href="step.html">时间积分</a></td>
+<td>Gas Integrator（粒子）；Gas Advect Field 的 Trace Method 和 Advection Scheme（网格）</td>
+</tr>
+<tr class="odd">
+<td>全库工具</td>
+<td>—</td>
+<td>命名源：<a href="glossary.html">术语去人名对照表</a></td>
+<td>—</td>
+<td>跨库路由：本页</td>
+</tr>
+</tbody>
+</table></div>
+<p>一条线走完四层，拿压力投影举例：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层</th>
+<th>压力投影里是什么</th>
+<th>在哪</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>物理层</td>
+<td>不可压</td>
+<td><a href="pde.html">PDE 三类型</a> 里的黏性流体动量方程（Navier–Stokes）一节</td>
+</tr>
+<tr class="even">
+<td>数学层</td>
+<td>∇·u = 0 和有源平衡方程</td>
+<td><a href="poisson.html">有源平衡方程与点源响应函数</a></td>
+</tr>
+<tr class="odd">
+<td>数值方法层</td>
+<td>七点模板加 PCG</td>
+<td><a href="finite-diff.html">离散</a>、<a href="solve.html">线性求解</a></td>
+</tr>
+<tr class="even">
+<td>工程实现层</td>
+<td>Gas Project Non Divergent</td>
+<td>Gas Dynamics 的压力投影页</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="f-na-overview box"><span class="tag">图 · 六步 × 四层</span>
+<style>
+.f-na-overview{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-overview svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-overview .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-overview button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-overview button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-overview button.main,.f-na-overview button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-overview .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:9.5em}
+.f-na-overview .ro span{display:block;color:var(--mute)}
+.f-na-overview .ro a{color:var(--acc)}
+.f-na-overview .hb{fill:var(--bg,transparent);fill-opacity:0;stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-na-overview .hb.on{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-na-overview .hn{font:12px sans-serif;fill:var(--ink);pointer-events:none}
+.f-na-overview .hf{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-na-overview .hn.on,.f-na-overview .hf.on{fill:var(--accink)}
+.f-na-overview .ha{fill:var(--faint)}
+.f-na-overview .ly{font:12px sans-serif;fill:var(--mute)}
+.f-na-overview .sep{stroke:var(--line);stroke-width:1}
+.f-na-overview .vs{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.f-na-overview .col{fill:var(--hov);opacity:0}
+.f-na-overview .col.on{opacity:1}
+.f-na-overview .cx{font:11px sans-serif;fill:var(--mute)}
+.f-na-overview .cx.dim{fill:var(--faint)}
+.f-na-overview .cx.on{fill:var(--ink)}
+.f-na-overview .it{cursor:pointer}
+.f-na-overview .it rect{fill:transparent}
+.f-na-overview .dt{fill:var(--mute)}
+.f-na-overview .dt.dim{fill:var(--faint)}
+.f-na-overview .dt.on{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-overview .dr{fill:none;stroke:var(--acc);stroke-width:1;opacity:0}
+.f-na-overview .dr.on{opacity:1}
+.f-na-overview .pl{font:11px sans-serif;fill:var(--ink)}
+.f-na-overview .pl.dim{fill:var(--faint)}
+.f-na-overview .pl.on{fill:var(--acc)}
+.f-na-overview .pa{fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 3}
+.f-na-overview .ph{fill:var(--acc)}
+.f-na-overview .tg{fill:var(--accfill)}
+.f-na-overview .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-overview .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 392" role="img" aria-label="数值求解流水线：横排六步（底座、局部线性化、选算子、离散、求解、积分与误差），竖排四层（物理、数学、数值方法、工程实现），每格里是对应的讲解页；点一步或一页看说明">
+<g class="f-na-overview-st"></g>
+<g class="f-na-overview-dy"></g>
+<g class="f-na-overview-hit"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="prev">← 上一步</button>
+<button type="button" class="main" data-op="next">下一步 →</button>
+<button type="button" data-op="play">▶ 走一遍</button>
+<button type="button" data-op="path">压力投影一条线</button>
+<button type="button" data-op="all">全部</button>
+</div>
+<p class="ro" id="f-na-overview-ro"></p>
+<figcaption>横排是一次求解的六步，竖排是四层：物理量和方程、连续的符号和算子、离散算法、节点和代码。点上面一步，这一列的页亮起来，读数行写这一步吃进什么、吐出什么，四层各是什么，以及对应页的链接；点格子里的一页，看这页的一句话核心。"压力投影一条线"画出同一件事怎么从物理层的不可压一路走到 Gas Project Non Divergent。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-na-overview');
+const st = root.querySelector('.f-na-overview-st'), dy = root.querySelector('.f-na-overview-dy'), hit = root.querySelector('.f-na-overview-hit');
+const ro = root.querySelector('#f-na-overview-ro');
+const X0 = 62, CW = 79, TOP = 68, RH = 72;
+const LAYERS = ['物理', '数学', '数值方法', '工程实现'];
+const STEPS = [
+  { n: '底座', f: 'space', code: 'space = linear_space(元素, 加法, 数乘)', io: '元素、加法、数乘（能做线性组合的东西） → 矩阵：列 = 基向量的落点',
+    L: ['位置、速度、力都是向量；物体的位移、旋转、缩放', '线性空间 → 线性映射 → 矩阵；仿射空间与齐次坐标；点积、叉积、外积', '矩阵乘法 = 映射复合；离散频率分解就是 y = F x', 'Transform SOP、packed full transform、VEX 的 4×4（行向量约定）'],
+    phys: ['位置·速度', '力是向量'], eng: ['Transform', 'SOP'], math: ['matrix', 'transform', 'products'], num: ['fourier'] },
+  { n: '局部线性化', f: 'local', code: 'local = linearize(f, x0)', io: '非线性函数 f 和一个点 x0 → 局部拉伸矩阵 J、局部曲率矩阵 H = J(∇f)、邻域不平衡算子 = tr H',
+    L: ['速度和位置互为时间的微分和积分；物质导数跟着微团看', '导数 = 率、微分 = 量；J、H 与 ∇² = tr H', '链式法则 = 局部拉伸矩阵连乘，前向 / 反向；f_xx 的差分式', '约束敏感度矩阵（Constraints Dynamics）、Gas Advect Field 的物质导数、mesh 余切权重（Geometry Context）'],
+    phys: ['速度是位置', '的变化率'], eng: ['约束敏感度', '矩阵'], math: ['derivative', 'jacobian', 'laplacian'], num: ['autodiff'] },
+  { n: '选算子', f: 'op', code: 'op = choose_operator(物理过程)', io: '物理过程（平流、扩散、不可压） → 算子：双曲 / 抛物 / 椭圆',
+    L: ['物质随速度迁移、黏性把差异摊平、压力维持不可压', '判别式 B² − 4AC；有源平衡方程 ∇²p = f、点源响应函数', '双曲：沿特征线逐点回溯取样；椭圆：只能解全局线性系统', 'Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project Non Divergent（Gas Dynamics）'],
+    phys: ['平流·扩散', '不可压'], eng: ['Gas Advect', 'Gas Project'], math: ['pde', 'poisson'], num: [], numNote: ['逐点回溯', '或全局求解'] },
+  { n: '离散', f: 'A, b', code: 'A, b = discretize(op, grid)', io: '算子 + 格子或粒子 → 稀疏矩阵 A（每个格点一行）和右端 b',
+    L: ['连续的场放进格点或粒子', '插值 = 嵌套 lerp；核、形函数、样条都是权重函数', '插值权重 → 差分模板 → 稀疏矩阵的一行；有限元刚度矩阵是另一种造法', 'VEX 的 lerp / fit / smooth；P2G / G2P 权重、MAC 模板与遮罩场（Gas Dynamics）'],
+    phys: ['连续的场', '放进格点'], eng: ['P2G / G2P', 'MAC 模板'], math: ['interp', 'kernels'], num: ['finite-diff', 'fem'] },
+  { n: '求解', f: 'x', code: 'x = solve(A, b)', io: 'A、b → 解 x（压力、约束力度系数……）',
+    L: ['压力、约束力', 'Ax = b；对角占优判断迭代能否收敛；矩阵分解', '直接拆分（上下三角 / 对称三角 / 正交 / SVD）；迭代（冻结旧态 / 即时回写 / 共轭梯度 / 多重网格）；非线性套切线迭代 + 线搜索', 'Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事；PCG、多重网格（Gas Dynamics）'],
+    phys: ['压力', '约束力'], eng: ['Iterations', 'PCG'], math: ['diag-dominant', 'decomp'], num: ['solve', 'local-iter'] },
+  { n: '积分·误差', f: 'u · err', code: 'u = step(u, dt);  report = error_order(h), cost(n)', io: '当前状态 u、时间步 dt → 下一时刻的 u；误差阶 O(h^k)、复杂度 O(n^k)',
+    L: ['运动随时间推进', '误差阶 O(h^k) 越大越好，复杂度 O(n^k) 越小越好', '切线一步外推、多点试探积分、自适应步长', 'Gas Integrator（粒子）、Gas Advect Field 的 Trace Method / Advection Scheme（网格）'],
+    phys: ['随时间', '推进'], eng: ['Gas', 'Integrator'], math: ['order'], num: ['step'] },
+];
+const PAGES = {
+  matrix: ['矩阵', '矩阵：线性映射的编码', '列 = 基向量的落点；乘法是复合，行列式是体积缩放倍数'],
+  transform: ['仿射变换', '仿射变换与齐次坐标', '升一维，把平移变成剪切；4×4 里真信息 12 个数'],
+  products: ['向量的积', '向量的积：点积、外积、叉积', '点积是投影；叉积模长是垂直分量乘 |b|；外积 abᵀ 每列都是 a 的倍数'],
+  fourier: ['频率分解', '频率分解与球谐函数', '用正交基把信号分成频率分量；离散频率分解就是一次矩阵乘法 y = F x'],
+  derivative: ['导数微分', '导数、微分与积分', '导数是率、微分是量；速度和位置互为时间的微分和积分'],
+  jacobian: ['拉伸·曲率', '局部拉伸矩阵与局部曲率矩阵', 'H = J(∇f)：局部曲率矩阵是梯度的局部拉伸矩阵'],
+  autodiff: ['自动微分', '计算图、链式法则与自动微分', '链式法则 = 局部拉伸矩阵连乘；前向一遍、反向一遍'],
+  laplacian: ['不平衡算子', '邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵', '邻居平均减自己；等于局部曲率矩阵的迹；图上是 L = D − A'],
+  pde: ['PDE 三类', 'PDE 三类型：平流、扩散、压力投影', '判别式 B² − 4AC 分双曲 / 抛物 / 椭圆；黏性流体动量方程三项正好落在三类'],
+  poisson: ['有源平衡', '有源平衡方程与点源响应函数', '∇²p = f；离散后必须解全局线性方程组，不能逐点推进'],
+  interp: ['插值 lerp', '插值：嵌套 lerp', 'VEX 里所有插值类函数，都是 lerp 套几层'],
+  kernels: ['权重函数', '权重函数家族', '核、形函数、样条、径向基都是特定语义化的权重函数'],
+  'finite-diff': ['差分模板', '离散：插值权重 → 差分模板 → 稀疏矩阵的一行', '有限差分的本质就是插值；每个格点生成稀疏矩阵的一行'],
+  fem: ['刚度矩阵', '有限元刚度矩阵', '位置编码网格拓扑，数值编码材料物理，谱决定求解难度'],
+  solve: ['线性求解', '线性求解：为什么一切都化成 Ax = b', '非线性每一步都在切线上解线性方程'],
+  'local-iter': ['局部迭代', '局部迭代：信息传播距离与迭代次数', '一遍迭代信息只走一格，迭代数至少要够宽度'],
+  'diag-dominant': ['对角占优', '对角占优与迭代收敛', '对角元压过同行其余元素绝对值之和时，冻结旧态 / 即时回写迭代一定收敛'],
+  decomp: ['矩阵分解', '矩阵分解', '拆成三角、正交、对角这些好解的矩阵；SVD 是旋转 · 拉伸 · 旋转'],
+  step: ['时间积分', '时间积分（Gas Integrator）', '切线一步外推、多点试探积分并排看能量漂移'],
+  order: ['阶数 Big-O', '阶数与 Big-O：误差阶 vs 复杂度', '误差阶 O(h^k) 越大越好，复杂度 O(n^k) 越小越好'],
+  glossary: ['术语去人名对照表', '术语去人名对照表', '原名 → 描述名，全库的命名源'],
+};
+// 每页在图里的位置：列、行、序号
+const POS = {};
+STEPS.forEach((s, c) => { s.math.forEach((p, i) => POS[p] = [c, 1, i]); s.num.forEach((p, i) => POS[p] = [c, 2, i]); });
+POS.glossary = [-1, 4, 0];
+const PATH = [['phys', 2], ['poisson'], ['finite-diff'], ['solve'], ['eng', 2]];
+
+let sel = 0, page = null, path = false, timer = null;
+const colL = c => X0 + CW * c, colM = c => X0 + CW * c + CW / 2, rowT = r => TOP + RH * r;
+function itemXY(p) { const [c, r, i] = POS[p]; if (c < 0) return [80, 377]; return [colL(c) + 11, rowT(r) + 18 + 20 * i]; }
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = '';
+  for (let r = 0; r <= 4; r++) s += `<line class="sep" x1="6" x2="534" y1="${rowT(r)}" y2="${rowT(r)}"/>`;
+  for (let c = 1; c < 6; c++) s += `<line class="vs" x1="${colL(c)}" x2="${colL(c)}" y1="${TOP}" y2="${rowT(4)}"/>`;
+  LAYERS.forEach((l, r) => { s += `<text class="ly" x="8" y="${rowT(r) + 40}">${l}</text>`; });
+  for (let c = 0; c < 5; c++) {
+    const x = colL(c) + CW - 1, y = 36;
+    s += `<path class="ha" d="M${x - 3} ${y - 4}L${x + 3} ${y}L${x - 3} ${y + 4}Z"/>`;
+  }
+  s += `<text class="ly" x="8" y="382">全库工具</text><text class="cx" x="200" y="381">入口页（本页）</text>`;
+  st.innerHTML = s;
+  // 可点区域：表头、每页
+  let h = '';
+  STEPS.forEach((_, c) => { h += `<rect class="hz" data-step="${c}" x="${colL(c) + 4}" y="14" width="${CW - 8}" height="44" fill="transparent" style="cursor:pointer"/>`; });
+  Object.keys(POS).forEach(p => { const [x, y] = itemXY(p); const w = p === 'glossary' ? 112 : 66; h += `<rect class="hz" data-page="${p}" x="${x - 8}" y="${y - 9}" width="${w}" height="18" fill="transparent" style="cursor:pointer"/>`; });
+  hit.innerHTML = h;
+}
+
+function draw() {
+  const pc = page ? POS[page][0] : -2;
+  const activeCol = page ? pc : sel;
+  let s = '';
+  STEPS.forEach((stp, c) => {
+    const on = c === activeCol;
+    s += `<rect class="col${on ? ' on' : ''}" x="${colL(c) + 2}" y="${TOP + 1}" width="${CW - 4}" height="${RH * 4 - 2}"/>`;
+    s += `<rect class="hb${c === sel && !page ? ' on' : ''}" x="${colL(c) + 4}" y="14" width="${CW - 8}" height="44"/>`;
+    const hon = c === sel && !page ? ' on' : '';
+    s += `<text class="hn${hon}" x="${colM(c)}" y="33" text-anchor="middle">${stp.n}</text>`;
+    s += `<text class="hf${hon}" x="${colM(c)}" y="50" text-anchor="middle">${stp.f}</text>`;
+    const dim = activeCol >= 0 && !on ? ' dim' : (on ? ' on' : '');
+    const txt = (lines, r) => lines.map((t, i) => `<text class="cx${dim}" x="${colM(c)}" y="${rowT(r) + 32 + 16 * i}" text-anchor="middle">${t}</text>`).join('');
+    s += txt(stp.phys, 0) + txt(stp.eng, 3);
+    if (stp.numNote) s += txt(stp.numNote, 2);
+  });
+  Object.keys(POS).forEach(p => {
+    const [x, y] = itemXY(p), c = POS[p][0];
+    const inCol = c === activeCol, me = p === page;
+    const cls = me || (inCol && !page) ? ' on' : (activeCol >= 0 && !inCol && c >= 0 ? ' dim' : '');
+    s += `<circle class="dt${cls}" cx="${x}" cy="${y}" r="${me ? 5 : 4}"/>`;
+    if (me) s += `<circle class="dr on" cx="${x}" cy="${y}" r="8.5"/>`;
+    s += `<text class="pl${me ? ' on' : (activeCol >= 0 && !inCol && c >= 0 ? ' dim' : '')}" x="${x + 8}" y="${y + 4}">${PAGES[p][0]}</text>`;
+  });
+  if (path) {
+    const pts = PATH.map(q => q.length === 1 ? itemXY(q[0]) : (q[0] === 'phys' ? [colM(q[1]), rowT(0) + 38] : [colM(q[1]), rowT(3) + 38]));
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
+      const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      const a = [x1 + ux * 9, y1 + uy * 9], b = [x2 - ux * 10, y2 - uy * 10];
+      s += `<path class="pa" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`;
+      s += `<path class="ph" d="M${b[0].toFixed(1)} ${b[1].toFixed(1)}L${(b[0] - ux * 6 - uy * 3).toFixed(1)} ${(b[1] - uy * 6 + ux * 3).toFixed(1)}L${(b[0] - ux * 6 + uy * 3).toFixed(1)} ${(b[1] - uy * 6 - ux * 3).toFixed(1)}Z"/>`;
+    }
+    s += `<path class="ldr" d="M${colM(2) + 22} ${rowT(0) + 26}L${colM(2) + 34} ${rowT(0) + 12}"/>` + tag(colM(2) + 34, rowT(0) + 2, '压力投影');
+  }
+  dy.innerHTML = s;
+  readout();
+}
+
+function link(p) { return `<a href="${p}.html">${PAGES[p][1]}</a>`; }
+function readout() {
+  if (path) {
+    ro.innerHTML = '压力投影一条线走完四层' +
+      '<span>物理｜不可压（PDE 三类型里的黏性流体动量方程一节）</span>' +
+      '<span>数学｜∇·u = 0 和有源平衡方程 ∇²p = (ρ/Δt)∇·u*</span>' +
+      '<span>数值方法｜七点模板造出稀疏矩阵的每一行，再用 PCG 解</span>' +
+      '<span>工程实现｜Gas Project Non Divergent（Gas Dynamics）</span>' +
+      `<span>页：${link('pde')} · ${link('poisson')} · ${link('finite-diff')} · ${link('solve')}</span>`;
+    return;
+  }
+  if (page) {
+    const [c] = POS[page];
+    ro.innerHTML = `${PAGES[page][1]}<span>${PAGES[page][2]}</span>` +
+      (c >= 0 ? `<span>属于第 ${c + 1} 步「${STEPS[c].n}」的${LAYERS[POS[page][1]]}层</span>` : '<span>全库工具，放在入口页旁边</span>') +
+      `<span>打开：${link(page)}</span>`;
+    return;
+  }
+  const stp = STEPS[sel], pages = stp.math.concat(stp.num);
+  ro.innerHTML = `第 ${sel + 1} 步 / 6　${stp.code}<span>${stp.io}</span>` +
+    stp.L.map((t, i) => `<span>${LAYERS[i]}｜${t}</span>`).join('') +
+    `<span>页：${pages.map(link).join(' · ')}</span>`;
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '▶ 走一遍'; }
+function pathBtn() { const b = root.querySelector('[data-op=path]'); b.classList.toggle('on', path); }
+function go(c) { sel = (c + 6) % 6; page = null; path = false; pathBtn(); draw(); }
+
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target.closest('[data-step],[data-page]'); if (!t) return;
+  stop();
+  if (t.dataset.step !== undefined) go(+t.dataset.step);
+  else if (t.dataset.page && PAGES[t.dataset.page]) { page = t.dataset.page; path = false; pathBtn(); draw(); }
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'prev') { stop(); go((page ? POS[page][0] : sel) - 1); }
+  else if (op === 'next') { stop(); go((page ? POS[page][0] : sel) + 1); }
+  else if (op === 'path') { stop(); path = !path; page = null; pathBtn(); draw(); }
+  else if (op === 'all') { stop(); go(0); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '❚❚ 暂停';
+    go(0);
+    timer = setInterval(() => { if (sel >= 5) { stop(); return; } go(sel + 1); }, 1700);
+  }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="三个判断">三个判断</h2>
+<p>下面三条是分拣时把各页串起来得出的判断（补写），引号里是各页的原文。</p>
+<p>第一，这条线是闭合的，起点和终点是同一个东西。底座说”矩阵是线性映射的编码”，终点说”线性求解器是整个数值计算的底座”，中间每一步都在往 Ax = b 上压：非线性靠切线迭代，“每一步都是在切线上求解线性方程”；隐式积分和约束求解同理。所以讲解页的顺序按上面的代码块走，不按教材章节。</p>
+<p>第二，“系数矩阵 = 连接骨架 + 物理权重”在本库出现了四次，是几何和数值的接口。<a href="laplacian.html">邻域不平衡算子</a> 页说 L = D − A 是”穿上了’物理外衣’的连接矩阵”，非零分布是网格连接的”倒模”；<a href="fem.html">有限元刚度矩阵</a> 页说”五点差分模板正是一个特例下的有限元刚度矩阵”，“它的位置编码网格拓扑，数值编码材料物理，谱（特征值）决定求解难度”；<a href="finite-diff.html">离散</a> 页的差分模板一节说”每处理一个中心体素 = 生成稀疏矩阵一行”；<a href="matrix.html">矩阵</a> 页的形状一节说压力矩阵每行 7 个非零，可以不存矩阵、直接按模板算。这正是整理几何时说的两个视角在数值这边的落点：数据结构给出非零位置，运算给出数值。</p>
+<p>第三，第三步选的算子决定了第五步怎么解。双曲有实特征线，所以平流能逐点回溯取样；椭圆没有实特征线，“所以平流能用特征线，压力只能解全局线性系统”，“特征线法和 PDE 三分类是同一件事的两面”。全局系统用局部迭代解，“一遍迭代信息只走一步”，迭代数至少要够宽度、真收敛约 n² 遍，这就是 Vellum 和 Gas Project 的 Iterations 是同一件事的原因。这条链从 <a href="pde.html">PDE 三类型</a> 走到 <a href="poisson.html">有源平衡方程</a>，再到 <a href="local-iter.html">局部迭代</a> 和 <a href="diag-dominant.html">对角占优</a>。</p>
+<h2 id="数值分析管哪三件事">数值分析管哪三件事</h2>
+<p>数值分析研究怎么用计算机近似求解连续数学问题，落到模拟上是三件互相关联的事。模型离散化：连续的场怎么放进计算机（网格、粒子、存储效率），节点上对应 MAC 网格、P2G / G2P、窄带与 sink 场、Gas Project Non Divergent Adaptive、Gas SDF to Fog，离散曲率见表面张力页。数值方法设计：方程写出来了，用什么算法解（逐行消元、共轭梯度、多点试探积分、快速频率分解），节点上对应压力投影的 Gas Project Non Divergent / Multigrid、平流的 Gas Advect Field，海面的快速频率分解是谱方法。性能与误差分析：收敛阶、稳定域、谱半径、复杂度，也就是怎么和截断误差、数值耗散作斗争，节点上对应数值耗散、涡度、Volume Loss 几页，高阶平流（MacCormack / BFECC）在 Gas Advect Field 里。</p>
+<p>当网格精度受算力限制、底层 FLIP 支撑不了更细的细节时，就轮到”技巧”分类里的程序化补偿（白水、泡沫等）。</p>
+<p>教科书的其余分支（误差与稳定性、数值线性代数、非线性方程与优化、数值积分与数值微分、常微分 / 偏微分方程的数值解法、插值与拟合、随机数与随机抽样积分）原页列了一份大纲，这里压成这一句；本库只展开和模拟有关的那几支，没有直接对应节点的纯数学（线性空间、仿射空间、矩阵表示、矩阵分解、局部拉伸 / 曲率矩阵、导数与微积分、插值与样条、PDE 分类、Big-O）是上面所有节点共同的底层，留在本库。</p>
+<h2 id="落到节点">落到节点</h2>
+<p>已经挪走或并进节点页的：多重网格 V-cycle、AMGPCG、PCG 并行在 Gas Project Non Divergent Multigrid（FLIP Solver 的 Use Multigrid Preconditioner）；定值 / 定斜率 / 混合边界（Dirichlet / Neumann / Robin）在 Gas Enforce Boundary；无散 / 无旋拆分（Helmholtz–Hodge）的文字在 Gas Project Non Divergent 第 1 节；误差指示器、细化准则在 Gas Project Non Divergent Adaptive；多点试探积分、自适应步长、时间截断误差在 Gas Integrator（粒子）和 Gas Advect Field 的 Trace Method（网格），Gas Integrator 现在迁进本库成了 <a href="step.html">时间积分</a>；概率分布在 Geometry Context 的 Attribute Randomize 统计分布；约束敏感度矩阵 J、MLCP、偏差项和约束力度系数（拉格朗日乘子）在 Constraints Dynamics 的”将约束条件写成矩阵形式”。</p>
+<p>留在本库的数学页和它们的节点落地：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>本库的页</th>
+<th>在哪些节点里用到</th>
+<th>节点页在哪</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="poisson.html">有源平衡方程</a></td>
+<td>压力投影</td>
+<td>Gas Dynamics：Gas Project Non Divergent</td>
+</tr>
+<tr class="even">
+<td><a href="laplacian.html">邻域不平衡算子</a></td>
+<td>压力投影、Gas Diffuse、Gas Viscosity</td>
+<td>Gas Dynamics：Gas Viscosity &amp; Gas Diffuse</td>
+</tr>
+<tr class="odd">
+<td><a href="finite-diff.html">离散</a>（含差分模板）</td>
+<td>所有网格微解算器的差分；Stencil Field 参数是另一回事（遮罩）；Gas Analysis（梯度 / 散度 / 旋度 / 不平衡算子）</td>
+<td>Gas Dynamics：Multigrid 页；Gas Analysis 暂无节点页</td>
+</tr>
+<tr class="even">
+<td><a href="solve.html">线性求解</a>、<a href="diag-dominant.html">对角占优</a></td>
+<td>压力投影、黏度的隐式求解</td>
+<td>Gas Dynamics：Multigrid 页</td>
+</tr>
+<tr class="odd">
+<td><a href="kernels.html">权重函数家族</a></td>
+<td>P2G / G2P 的插值权重</td>
+<td>Gas Dynamics：P2G / G2P 页</td>
+</tr>
+<tr class="even">
+<td><a href="order.html">阶数与 Big-O</a></td>
+<td>Gas Advect Field 的 Advection Scheme（回溯取样 / MacCormack / BFECC）</td>
+<td>Gas Dynamics：Gas Advect Field</td>
+</tr>
+<tr class="odd">
+<td>原文这一格链的数学页已经读不到（待查）</td>
+<td>Volume Mix（SOP）/ Gas Calculate（DOP）</td>
+<td>Gas Dynamics：Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix</td>
+</tr>
+<tr class="even">
+<td><a href="fourier.html">频率分解与球谐函数</a></td>
+<td>Volume FFT、Ocean Spectrum</td>
+<td>Gas Dynamics 的海面层</td>
+</tr>
+<tr class="odd">
+<td><a href="fem.html">有限元刚度矩阵</a>、<a href="solve.html">线性求解</a>（切线迭代与线搜索两节）</td>
+<td>FEM Solver（切线迭代 + 线搜索解非线性弹性）</td>
+<td>暂无节点页；原文这一格还链了一个读不到的页面，现在改指有限元刚度矩阵页</td>
+</tr>
+<tr class="even">
+<td><a href="interp.html">插值：嵌套 lerp</a></td>
+<td>VEX 函数（fit / lerp / smooth 等），不是节点</td>
+<td>Computing Language 的”VEX 与 VOP：按语义查找”</td>
+</tr>
+</tbody>
+</table></div>
+<p>梯度模长方程与 SDF（Eikonal&amp;SDF）原来也在这张表里（对应 Gas Extrapolate 和 Gas Particle to SDF），这次迁到了 Geometry Context 的 SDF 那组。同样离开本库的还有两页：AI 的本质去了 Computing Language 的方法论，旋转群与旋转切空间（李群与李代数）去了 Constraints Dynamics 讲刚体旋转积分的地方。密切圆只有一个交互附件，暂时挂在 <a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a> 页。</p>
+<h2 id="不同领域的叫法在哪里">不同领域的叫法在哪里</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>主题</th>
+<th>去哪页</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>为什么同一个东西有好几个名字；样条核函数、基函数展开、卷积核</td>
+<td><a href="kernels.html">权重函数家族</a></td>
+</tr>
+<tr class="even">
+<td>线性插值函数；加权平均，手段 vs 目的 vs 类别</td>
+<td><a href="interp.html">插值：嵌套 lerp</a></td>
+</tr>
+<tr class="odd">
+<td>一阶导数矩阵、二阶导数矩阵</td>
+<td><a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a></td>
+</tr>
+<tr class="even">
+<td>离散差分</td>
+<td><a href="finite-diff.html">离散</a></td>
+</tr>
+<tr class="odd">
+<td>残差</td>
+<td><a href="solve.html">线性求解</a></td>
+</tr>
+<tr class="even">
+<td>内积</td>
+<td><a href="products.html">向量的积</a></td>
+</tr>
+<tr class="odd">
+<td>原名 → 描述名</td>
+<td><a href="glossary.html">术语去人名对照表</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="三库交叉与整理边界">三库交叉与整理边界</h2>
+<p>按”同一数学骨架，不同工程语境”来读：数值分析放通用理论；Gas Dynamics 保留网格/流体节点实现；Constraints Dynamics 保留 Bullet/Vellum 的约束、接触与求解细节。公式和通用概念尽量只维护一个理论入口，工程页链接回理论页，不互相复制整段推导。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>重叠主题</th>
+<th>本库：理论入口</th>
+<th>Gas Dynamics：流体实现</th>
+<th>Constraints Dynamics：约束实现</th>
+<th>整理边界</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>有源平衡方程、邻域不平衡算子与压力投影</td>
+<td><a href="poisson.html">有源平衡方程</a>、<a href="laplacian.html">邻域不平衡算子</a>、<a href="finite-diff.html">离散</a></td>
+<td>Gas Project Non Divergent、Multigrid、Adaptive</td>
+<td>—</td>
+<td>推导与离散算子留在数值分析；压力投影、边界条件、网格/多重网格参数留在 Gas 页。Multigrid 页已注明合并过原数值分析内容。</td>
+</tr>
+<tr class="even">
+<td>稀疏线性系统与迭代求解</td>
+<td><a href="solve.html">线性求解</a>、<a href="local-iter.html">局部迭代</a>、<a href="diag-dominant.html">对角占优</a></td>
+<td>Gas Project Non Divergent、Multigrid、Gas Viscosity &amp; Gas Diffuse</td>
+<td>将约束条件写成矩阵形式、物理引擎底层约束解析</td>
+<td>共同部分是矩阵、残差、迭代；Gas 保留有源平衡方程 / PCG 细节，Constraints 保留 MLCP、冲量与投影即时回写迭代（PGS）细节。不要把它们当成同一个具体方程。</td>
+</tr>
+<tr class="odd">
+<td>空间/时间离散、插值与误差</td>
+<td><a href="finite-diff.html">离散</a>、<a href="order.html">阶数与 Big-O</a>、<a href="interp.html">插值</a>、<a href="step.html">时间积分</a></td>
+<td>Gas Advect Field、Gas Viscosity &amp; Gas Diffuse</td>
+<td>预测（Predict Positions）、位置约束与速度约束</td>
+<td>数值分析解释误差阶、插值和积分方法；工程页保留各自的回溯、稳定性、子步与求解器语境。</td>
+</tr>
+<tr class="even">
+<td>局部拉伸矩阵、线性化与约束迭代</td>
+<td><a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>、<a href="solve.html">线性求解</a></td>
+<td>—</td>
+<td>将约束条件写成矩阵形式、物理引擎底层约束解析、位置约束与速度约束</td>
+<td>数值分析保留局部拉伸矩阵、线性化与通用迭代理论；约束库保留约束函数、接触、冲量和具体求解流程。</td>
+</tr>
+</tbody>
+</table></div>
+<p>快速判断是否重复：如果一页主要在解释定义、公式或通用算法，放在数值分析并由工程页链接；如果主要讲 Houdini 节点参数、流体边界/网格、Bullet/Vellum 约束实现，则保留在对应工程库，只引用理论入口。已有的两类明确合并记录是 Multigrid（合并过原数值分析 PCG 内容）和 Adaptive（合并过”误差指示器”内容），后续整理时不要再把旧内容复制回来。</p>
+<blockquote class="src"><p>原笔记（1 篇）：总览</p>
+</blockquote>
+</article>
+<nav class="pn"><div></div><a class="n" href="glossary.html"><span>02 →</span>术语去人名对照表（原名 → 描述名）</a></nav>
+</main>
+</body>
+</html>

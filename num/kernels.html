@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>权重函数家族 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="interp.html" aria-label="上一篇">←</a><span class="dim mono">14 / 22</span><a href="finite-diff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>14</b>　离散　·　引用 2 篇笔记</div><h1>权重函数家族</h1></div>
+<article>
+<p>「核函数」「形函数」「样条函数」「径向基函数」等，都是特定语义化的权重函数（Weight Function）。它们做的是同一件事：以局部加权重构连续场，用一个按距离分配权重的函数，把离散的粒子信息（如质量、速度）平滑或插值到一个连续的场里；名字不同，只是来自不同的学科。</p>
+<h2 id="同一个东西为什么有好几个名字">同一个东西为什么有好几个名字</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>名称</th>
+<th>来源领域</th>
+<th>语义核心</th>
+<th>为什么这么叫</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>核函数（Kernel Function）</td>
+<td>统计 / SPH</td>
+<td>邻域加权平滑</td>
+<td>源自核平滑（kernel smoothing）</td>
+</tr>
+<tr class="even">
+<td>形函数（Shape Function）</td>
+<td>有限元 / MPM</td>
+<td>插值形态控制</td>
+<td>决定单元的”形”</td>
+</tr>
+<tr class="odd">
+<td>基函数（Basis Function）</td>
+<td>泛函分析</td>
+<td>空间基底</td>
+<td>定义函数空间</td>
+</tr>
+<tr class="even">
+<td>样条函数（Spline Function）</td>
+<td>数学逼近</td>
+<td>分段光滑插值</td>
+<td>来自造船的”样条”木条</td>
+</tr>
+<tr class="odd">
+<td>径向基函数（RBF）</td>
+<td>数值分析</td>
+<td>以距离为变量</td>
+<td>常用于光滑插值</td>
+</tr>
+</tbody>
+</table></div>
+<p>原因有三条。学科传统不同：数学偏抽象命名（导数、映射），工程偏功能命名（滤波、插值）。实现语境不同：在 CG 里”核函数”是采样权重，在机器学习里是特征映射的内积，在 SPH 里是光滑核（按距离归一化的权重）。历史独立演化：样条最早来自造船的木条建模，而插值来自天文学数表。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>数学本体</th>
+<th>数学 / 数值分析</th>
+<th>计算机图形 / 物理模拟</th>
+<th>机器学习 / 信号处理</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>样条核函数</td>
+<td>样条函数（Spline）</td>
+<td>核函数（Kernel Function）</td>
+<td>权重函数（Weight Function）</td>
+<td>SPH 叫 Kernel，MPM、有限元叫 Shape Function，FLIP / PIC 两种叫法都有</td>
+</tr>
+<tr class="even">
+<td>基函数展开</td>
+<td>线性组合（Linear Combination）</td>
+<td>形函数（Shape Function）</td>
+<td>基函数（Basis Function）</td>
+<td>各领域表达线性空间分解时用的不同语言</td>
+</tr>
+<tr class="odd">
+<td>卷积核</td>
+<td>核函数（Kernel Function）</td>
+<td>滤波器（Filter）</td>
+<td>权重矩阵（Weight Matrix）</td>
+<td>CNN 与信号处理的语言差异</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="统一形式">统一形式</h2>
+<p>按距离给权重的核，一般都能写成同一个径向形式：</p>
+<pre class="txt"><code>W(r, h) = (1 / hᵈ) · ω(|r| / h)
+
+d    空间维度
+h    平滑长度（核有多宽）
+ω(q) 无量纲的径向函数，q = |r| / h</code></pre>
+<p>前面的 1/hᵈ 让核变宽时变矮，保证整个核的积分始终是 1（补写）。这就是”权重和 = 1”的连续版本：把核放在任何位置，它分给周围的权重加起来都该是 1，否则重构出来的场会整体变亮或变暗。下面 SPH 和 MPM 的几个核，只是 ω 选得不同。</p>
+<h2 id="sph-里的两个核">SPH 里的两个核</h2>
+<p>SPH（Smoothed Particle Hydrodynamics）用核函数实现对粒子属性的平滑插值。令粒子间距离 r = |x − xᵢ|，平滑长度 h，无量纲距离 q = r / h。</p>
+<p>钟形衰减核（高斯核）。钟形衰减函数是指数函数的负二次型变换，C^∞ 光滑，距离越远衰减越快，做频率分解后仍是钟形。三维形式和梯度：</p>
+<pre class="txt"><code>W_G(r, h) = (π h²)^(−3/2) · exp(−q²)
+∇W_G(r, h) = −(2 / h²) · W_G(r, h) · (x − xᵢ)</code></pre>
+<p>它的平滑性最好（C^∞），缺点是支撑无限远，每个粒子都和所有粒子有关，主要用于理论分析和验证。</p>
+<p>三次样条核（M4）。三维形式：</p>
+<pre class="txt"><code>W_C(r, h) = (1 / (π h³)) · f(q)
+
+f(q) = 1 − (3/2)q² + (3/4)q³     0 ≤ q &lt; 1
+       (1/4)(2 − q)³              1 ≤ q &lt; 2
+       0                          q ≥ 2</code></pre>
+<p>它的支撑紧凑（只在 r &lt; 2h 内有效），C² 连续，计算稳定。（原文写”是工业级 SPH 的标准核函数”，没有出处，这里删掉。）它其实就是三次 B 样条换了缩放：一维时乘上归一化常数 2/3，正好是 2/3 − q² + q³/2 和 (2 − q)³/6 这两段（补写）。所以 SPH 的三次样条核和下面 MPM 的三次 B 样条形函数是同一条曲线。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>核函数</th>
+<th>支撑半径</th>
+<th>连续性</th>
+<th>主要应用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>钟形衰减核（高斯）</td>
+<td>∞</td>
+<td>C^∞</td>
+<td>理论分析、验证</td>
+</tr>
+<tr class="even">
+<td>三次样条（M4）</td>
+<td>2h</td>
+<td>C²</td>
+<td>通用流体模拟</td>
+</tr>
+<tr class="odd">
+<td>五次样条</td>
+<td>3h</td>
+<td>C⁴</td>
+<td>高精度 SPH</td>
+</tr>
+<tr class="even">
+<td>Wendland C²</td>
+<td>2h</td>
+<td>C²</td>
+<td>稳定性增强</td>
+</tr>
+<tr class="odd">
+<td>Wendland C⁴</td>
+<td>2h</td>
+<td>C⁴</td>
+<td>光滑度增强</td>
+</tr>
+<tr class="even">
+<td>Poly6</td>
+<td>h</td>
+<td>C²</td>
+<td>密度估计</td>
+</tr>
+</tbody>
+</table></div>
+<p>表里的支撑半径依赖各家对 h 的定义：三次、五次样条和这里的 Wendland 按 q = r / h 写，支撑落在 q = 2 或 3；Poly6 的 h 本身就是支撑半径。所以 2h 和 h 不能直接比谁宽（原文表格没有说明约定，这里补上）。</p>
+<h2 id="mpm-与-flip-的形函数">MPM 与 FLIP 的形函数</h2>
+<p>在 MPM 和 FLIP 里，形函数用于粒子和背景网格之间的信息传递。你在原页的评论：</p>
+<blockquote>
+<p>双线性插值是最常用的信息传递方式，它在数学上等价于使用一次 B 样条（degree 1，即 order 2）作为形函数。</p>
+</blockquote>
+<p>（评论原文写作”一阶B样条 (1st-order B-spline)“，和正文”一次 B 样条（degree 1）“冲突；按 <a href="interp.html">插值</a> 页的约定，order 1 是常数（盒子函数），线性是 degree 1 = order 2，这里改正。）</p>
+<p>一次 B 样条就是帐篷函数 N₁(r) = 1 − |r|（|r| &lt; 1，r 以格子边长为单位），也就是双线性 / 三线性插值；多维时是各轴帐篷函数的乘积，N(x, y) = N₁(x)·N₁(y)（补写）。帐篷函数只有 C⁰，粒子跨过格线时权重的导数会跳，为减少这种穿格误差（cell-crossing），可以换三次 B 样条或 GIMP。</p>
+<p>盒子、帐篷、三次 B 样条有一个好性质：当 h 等于格子间距（或它的整数倍）时，不管查询点在哪，分给各格点的权重加起来恰好是 1（补写）。h 不是整数倍，或者换成钟形衰减核，和就只是近似 1，这时 pcfilter 那种”再除以权重之和”的归一化才派上用场。下面的图可以切换四种核、拖查询点、调 h，看权重和与重构出来的曲线：帐篷函数重构出的是穿过每个采样点的折线（插值），三次 B 样条和钟形衰减核重构出的是不穿过采样点的平滑曲线（逼近）。</p>
+<p>P2G / G2P 的公式、强度量与广延量的两种撒法，以及在 Houdini 节点上的对应，在 Gas Dynamics 的 PIC / FLIP / APIC 页；MPM 的整体流程也在那边。形函数在有限元里的另一种用法见 <a href="fem.html">有限元刚度矩阵</a>。</p>
+<figure class="f-na-kernels box"><span class="tag">图 · 权重函数</span>
+<style>
+.f-na-kernels{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-kernels svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-na-kernels .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-kernels button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-kernels button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-kernels button.main,.f-na-kernels button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-kernels input[type=range]{accent-color:var(--acc);width:150px}
+.f-na-kernels label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-kernels .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-kernels .ro span{display:block;color:var(--mute)}
+.f-na-kernels .tg{fill:var(--accfill)}
+.f-na-kernels .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-kernels .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-kernels .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-kernels .wv{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-na-kernels .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-kernels .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-kernels .ax{stroke:var(--rule);stroke-width:1}
+.f-na-kernels .tk{stroke:var(--rule);stroke-width:1}
+.f-na-kernels .sep{stroke:var(--line);stroke-width:1}
+.f-na-kernels .kc{stroke:var(--mute);stroke-width:1.3;fill:var(--hov);fill-opacity:.5}
+.f-na-kernels .sp{stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-na-kernels .st{stroke:var(--acc);stroke-width:2}
+.f-na-kernels .sd{fill:var(--acc)}
+.f-na-kernels .sv{fill:var(--ink)}
+.f-na-kernels .rc{stroke:var(--acc);stroke-width:2;fill:none}
+.f-na-kernels .gd{stroke:var(--acc);stroke-width:.8;stroke-dasharray:2 3}
+.f-na-kernels .q{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow));cursor:grab;touch-action:none}
+.f-na-kernels .hit{fill:transparent;cursor:grab;touch-action:none}
+.f-na-kernels .rq{fill:var(--plane);stroke:var(--acc);stroke-width:2}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="上半：一排等距采样点，一个可拖动的查询点，以它为中心画出权重函数，每个采样点分到的权重画成竖线；下半：采样值和用这些权重重构出来的曲线">
+<g class="f-na-kernels-st"></g>
+<g class="f-na-kernels-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-k="box">盒子（零次）</button>
+<button type="button" class="on" data-k="tent">帐篷（一次）</button>
+<button type="button" data-k="cubic">三次 B 样条</button>
+<button type="button" data-k="gauss">钟形衰减</button>
+<label>h <input type="range" min="0.5" max="3" step="0.05" value="1" data-op="h"><b class="f-na-kernels-hv">1.00</b></label>
+<button type="button" data-op="norm">除以权重和：关</button>
+<button type="button" class="main" data-op="play">扫过整条线</button>
+</div>
+<p class="ro" id="f-na-kernels-ro"></p>
+<figcaption>采样点间距为 1 格。上半拖紫色查询点 x，灰色钟形是以 x 为中心的权重函数 W(x − xᵢ) = ω(|x − xᵢ| / h) / h，紫色竖线是每个采样点分到的权重；下半白点是采样值 fᵢ，紫线是 Σ wᵢ fᵢ 重构出的曲线。h 取整数（1、2、3）时盒子、帐篷、三次 B 样条的权重和处处等于 1；把 h 调成非整数或换钟形衰减核，权重和会随位置起伏，打开"除以权重和"就把它拉回 1。帐篷重构出的折线穿过每个采样点（插值），三次 B 样条和钟形衰减不穿过（逼近）。</figcaption>
+<script>
+{
+/*CORE*/
+const SQPI = Math.sqrt(Math.PI);
+const KER = {                                     // 一维、积分为 1 的径向函数 ω(q)，和支撑半径（以 h 为单位）
+  box:   { name: '盒子（零次 B 样条）', r: 0.5, w: q => (Math.abs(q) < 0.5 ? 1 : Math.abs(q) === 0.5 ? 0.5 : 0) },
+  tent:  { name: '帐篷（一次 B 样条）', r: 1, w: q => Math.max(0, 1 - Math.abs(q)) },
+  cubic: { name: '三次 B 样条（M4）', r: 2, w: q => { const a = Math.abs(q); return a < 1 ? 2 / 3 - a * a + a * a * a / 2 : a < 2 ? Math.pow(2 - a, 3) / 6 : 0; } },
+  gauss: { name: '钟形衰减（高斯）', r: Infinity, w: q => Math.exp(-q * q) / SQPI },
+};
+const F = [0.25, 0.55, 0.9, 0.62, 0.3, 0.38, 0.82, 0.7, 0.42, 0.2, 0.5];   // 采样值，向两端周期延拓
+const fval = i => F[((i % F.length) + F.length) % F.length];
+function weights(k, h, x) {                        // 返回 [i, w_i] 列表，采样点在整数位置
+  const K = KER[k], R = (K.r === Infinity ? 4 : K.r) * h, out = [];
+  for (let i = Math.floor(x - R) - 1; i <= Math.ceil(x + R) + 1; i++) { const w = K.w((x - i) / h) / h; if (w > 1e-9) out.push([i, w]); }
+  return out;
+}
+function sumW(k, h, x) { return weights(k, h, x).reduce((s, p) => s + p[1], 0); }
+function recon(k, h, x, norm) {
+  const ws = weights(k, h, x); let s = 0, sw = 0;
+  for (const [i, w] of ws) { s += w * fval(i); sw += w; }
+  return norm ? (sw > 1e-9 ? s / sw : 0) : s;
+}
+function sumRange(k, h) { let lo = 9, hi = -9; for (let x = 2; x <= 8; x += 0.01) { const s = sumW(k, h, x); lo = Math.min(lo, s); hi = Math.max(hi, s); } return [lo, hi]; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-kernels');
+const svg = root.querySelector('svg'), st = root.querySelector('.f-na-kernels-st'), dy = root.querySelector('.f-na-kernels-dy');
+const ro = root.querySelector('#f-na-kernels-ro'), hv = root.querySelector('.f-na-kernels-hv'), hs = root.querySelector('input[data-op=h]');
+const X0 = 50, SX = 44, AX = 158, SY = 56, BY = 318, BH = 100;
+const px = v => X0 + v * SX;
+let k = 'tent', h = 1, x = 3.4, norm = false, drag = false, raf = 0, last = 0, dir = 1;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 7; return w; }
+function tag(x0, y0, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x0}" y="${y0}" width="${w}" height="18"/><text class="tt" x="${x0 + 6}" y="${y0 + 13}">${s}</text>`; }
+const f1 = v => v.toFixed(1);
+
+function staticLayer() {
+  let s = '';
+  s += `<line class="ax" x1="${px(0) - 14}" x2="${px(10) + 14}" y1="${AX}" y2="${AX}"/>`;
+  for (let i = 0; i <= 10; i++) s += `<line class="tk" x1="${px(i)}" x2="${px(i)}" y1="${AX}" y2="${AX + 5}"/><text class="lt" x="${px(i)}" y="${AX + 17}" text-anchor="middle">${i}</text>`;
+  s += `<line class="sep" x1="10" x2="530" y1="${AX + 26}" y2="${AX + 26}"/>`;
+  s += `<line class="ax" x1="${px(0) - 14}" x2="${px(10) + 14}" y1="${BY}" y2="${BY}"/>`;
+  s += tag(14, AX + 34, '重构 Σ wᵢ fᵢ');
+  for (let i = 0; i <= 10; i++) s += `<circle class="sv" cx="${px(i)}" cy="${f1(BY - fval(i) * BH)}" r="3.5"/>`;
+  st.innerHTML = s;
+}
+
+function draw() {
+  const K = KER[k], ws = weights(k, h, x), sw = ws.reduce((a, p) => a + p[1], 0);
+  let s = '';
+  s += tag(14, 10, '权重 wᵢ = W(x − xᵢ)');
+  // 权重函数曲线（以 x 为中心，裁到 0..10）
+  const R = (K.r === Infinity ? 3 : K.r) * h, pts = [];
+  const a0 = Math.max(-0.3, x - R - 0.02), a1 = Math.min(10.3, x + R + 0.02);
+  for (let j = 0; j <= 160; j++) { const u = a0 + (a1 - a0) * j / 160; const w = K.w((x - u) / h) / h; pts.push([px(u), AX - Math.min(130, w * SY)]); }
+  s += `<path class="kc" d="M${f1(pts[0][0])} ${AX}` + pts.map(p => `L${f1(p[0])} ${f1(p[1])}`).join('') + `L${f1(pts[pts.length - 1][0])} ${AX}Z"/>`;
+  if (K.r !== Infinity) {
+    for (const e of [x - R, x + R]) if (e > -0.3 && e < 10.3) s += `<line class="sp" x1="${f1(px(e))}" x2="${f1(px(e))}" y1="${AX - 128}" y2="${AX}"/>`;
+    const lab = '支撑半径 ' + (K.r * h).toFixed(2), lx = Math.min(px(x + R) + 6, 530 - tw(lab));
+    s += `<text class="zh" x="${f1(lx)}" y="${AX - 116}">${lab}</text>`;
+  } else s += `<text class="zh" x="${f1(Math.min(px(x) + 40, 390))}" y="${AX - 116}">支撑无限远（画到 3h）</text>`;
+  // 每个采样点的权重竖线
+  const shown = ws.filter(([i]) => i >= 0 && i <= 10);
+  shown.forEach(([i, w]) => {
+    const y = AX - Math.min(130, w * SY);
+    s += `<line class="st" x1="${px(i)}" x2="${px(i)}" y1="${AX}" y2="${f1(y)}"/><circle class="sd" cx="${px(i)}" cy="${f1(y)}" r="3.5"/>`;
+    if (w > 0.015 && shown.length <= 7) s += `<text class="wv" x="${px(i)}" y="${f1(y - 7)}" text-anchor="middle">${w.toFixed(2)}</text>`;
+  });
+  // 重构曲线
+  const rc = [];
+  for (let j = 0; j <= 300; j++) { const u = j / 30; rc.push([px(u), BY - Math.max(-0.1, Math.min(1.35, recon(k, h, u, norm))) * BH]); }
+  s += `<path class="rc" d="` + rc.map((p, i) => (i ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1])).join('') + `"/>`;
+  // 查询点 + 竖向引线
+  const rv = recon(k, h, x, norm), ry = BY - Math.max(-0.1, Math.min(1.35, rv)) * BH;
+  s += `<line class="gd" x1="${f1(px(x))}" x2="${f1(px(x))}" y1="${AX}" y2="${f1(ry)}"/>`;
+  s += `<circle class="rq" cx="${f1(px(x))}" cy="${f1(ry)}" r="5"/>`;
+  s += `<circle class="hit" data-q="1" cx="${f1(px(x))}" cy="${AX}" r="18"/><circle class="q" data-q="1" cx="${f1(px(x))}" cy="${AX}" r="7"/>`;
+  s += `<text class="mt" x="${f1(px(x) + 10)}" y="${AX - 6}">x</text>`;
+  dy.innerHTML = s;
+
+  const [lo, hi] = sumRange(k, h);
+  const exact = hi - lo < 1e-6 && Math.abs(lo - 1) < 1e-6, near = !exact && hi - lo < 5e-3 && Math.abs(lo - 1) < 5e-3;
+  ro.innerHTML = `核 ${K.name}　h = ${h.toFixed(2)}　x = ${x.toFixed(2)}　非零权重 ${ws.length} 个　Σw = ${sw.toFixed(3)}　重构值 ${rv.toFixed(3)}` +
+    `<span>拖遍 x ∈ [2, 8]：Σw 在 ${lo.toFixed(3)} 到 ${hi.toFixed(3)} 之间，${exact ? '处处等于 1。' : near ? '几乎等于 1（只差千分之几以内）。' : '随位置起伏，' + (norm ? '重构时已除以 Σw 拉回 1。' : '重构值会跟着整体偏高偏低；打开"除以权重和"可以修正。')}</span>`;
+  hv.textContent = h.toFixed(2);
+}
+
+function toX(e) { const r = svg.getBoundingClientRect(); const sx = (e.clientX - r.left) * 540 / (r.width || 540); return Math.min(9.8, Math.max(0.2, (sx - X0) / SX)); }
+svg.addEventListener('pointerdown', e => {
+  const el = e.target && e.target.closest ? e.target.closest('[data-q]') : null;
+  if (!el || !el.dataset.q) return;
+  drag = true; stop(); if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  e.preventDefault && e.preventDefault();
+});
+svg.addEventListener('pointermove', e => { if (!drag) return; x = toX(e); draw(); });
+const end = () => { drag = false; };
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
+function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; const b = root.querySelector('[data-op=play]'); b.textContent = '扫过整条线'; b.classList.add('main'); b.classList.remove('on'); }
+function tick(now) {
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+  x += dir * dt * 1.2; if (x > 9.5) { x = 9.5; dir = -1; } else if (x < 0.5) { x = 0.5; dir = 1; }
+  draw(); raf = requestAnimationFrame(tick);
+}
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k && KER[b.dataset.k]) {
+    k = b.dataset.k; root.querySelectorAll('[data-k]').forEach(n => n.classList.toggle('on', n.dataset.k === k)); draw(); return;
+  }
+  const op = b.dataset.op;
+  if (op === 'norm') { norm = !norm; b.classList.toggle('on', norm); b.textContent = '除以权重和：' + (norm ? '开' : '关'); draw(); }
+  else if (op === 'play') {
+    if (raf) { stop(); return; }
+    b.textContent = '暂停'; b.classList.remove('main'); b.classList.add('on'); last = 0; raf = requestAnimationFrame(tick);
+  }
+});
+hs.addEventListener('input', () => { h = +hs.value || 1; draw(); });
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="钟形衰减函数在-vex-里怎么写">钟形衰减函数在 VEX 里怎么写</h2>
+<p>VEX 没有内建的高斯函数，用 exp 和常数组合实现。四种常见写法：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>数学定义</th>
+<th>VEX 写法</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>f(x) = e^(−x²)</td>
+<td><code>float g = exp(-x*x);</code></td>
+<td>一维核，最简不归一化</td>
+</tr>
+<tr class="even">
+<td>f(x) = e^(−x² / (2σ²))</td>
+<td><code>float g = exp(-x*x / (2*sigma*sigma));</code></td>
+<td>标准分布形状，σ 为标准差</td>
+</tr>
+<tr class="odd">
+<td>f(r) = e^(−r² / w²)</td>
+<td><code>float g = exp(-dot(@P, @P) / (w*w));</code></td>
+<td>以原点为中心的球对称衰减，用来做密度衰减（Density falloff）</td>
+</tr>
+<tr class="even">
+<td>f(x) = (1 / √(2πσ²)) · e^(−x² / (2σ²))</td>
+<td>自定义 <code>gauss(x, sigma)</code></td>
+<td>归一化版本，用于随机采样、噪声滤波、核平滑</td>
+</tr>
+</tbody>
+</table></div>
+<p>第三种写法按 position 到原点的距离平方衰减，w 控制衰减宽度。归一化版本的自定义函数：</p>
+<pre class="c"><code>float gauss(float x; float sigma)
+{
+    float s2 = sigma * sigma;
+    return exp(-x*x / (2*s2)) / sqrt(2*M_PI*s2);
+}</code></pre>
+<p>原页还有一行”fit01(exp(-r*r), 0, 1) 将高斯结果映射至 0~1 区间”，这是错的：fit01(x, nmin, nmax) 是把 0 到 1 的输入映射到 [nmin, nmax]，取 0、1 等于原样输出（只多一次钳制），而 exp(−r²) 本来就落在 (0, 1]。真要把某段范围拉满 0 到 1，用 fit(g, gmin, gmax, 0, 1)（原文写作 fit01，这里改正）。原页开头的 pow / exp / log 速查表太浅，没有搬过来。当钟形曲线难以精确控制时，也可以用 smooth() 或 spline() 做平滑近似（见 <a href="interp.html">插值</a>）。</p>
+<h2 id="核的另外两种意思">“核”的另外两种意思</h2>
+<p>“核”这个字在别处还有两种意思，和权重函数不是一回事，只是同名。分析里的积分核：积分变换 f(x) = ∫ K(x, y) g(y) dy 里的 K(x, y) 叫核，它把一个函数变成另一个函数；SPH 的平滑 Σ W(x − xᵢ)·Aᵢ 正是这种积分的离散版，所以权重函数也算积分核的一种（补写）。机器学习里的核：支持向量机（SVM）等模型里，K(x, y) = ⟨φ(x), φ(y)⟩，不显式写出映射 φ，直接算高维空间里的内积。代数里的核：线性映射的零空间（Kernel space），被映射成 0 的那些输入，和权重完全无关。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>语义类别</th>
+<th>含义</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>分析语义</td>
+<td>算子的核心函数</td>
+<td>积分核</td>
+</tr>
+<tr class="even">
+<td>代数语义</td>
+<td>映射的零空间</td>
+<td>Kernel space</td>
+</tr>
+<tr class="odd">
+<td>算法语义</td>
+<td>特征空间内积的桥梁</td>
+<td>SVM 核函数</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（2 篇）：核函数、数学函数与高斯函数在 VEX 中的实现</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="interp.html"><span>← 13</span>插值：嵌套 lerp</a><a class="n" href="finite-diff.html"><span>15 →</span>离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a></nav>
+</main>
+</body>
+</html>

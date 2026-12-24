@@ -1,0 +1,35 @@
+<div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary);">
+  <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 14px; height: 3px; background: #E24B4A;"></span>Disabled（圆点）</span>
+  <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 14px; height: 3px; background: #1D9E75;"></span>Single-Project（方点）</span>
+  <span style="display: flex; align-items: center; gap: 5px;"><span style="width: 14px; height: 3px; background: #378ADD; border-top: 2px dashed #378ADD;"></span>Double-Project（虚线，三角点）</span>
+</div>
+<div style="position: relative; width: 100%; height: 330px;">
+  <canvas id="keChart" role="img" aria-label="折线图：无外力阶段动能保留率随时间衰减，Single-Project 与 Double-Project 显著高于 Disabled">Disabled 衰减到 29%，Single-Project 保留 63%，Double-Project 保留 65%。</canvas>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+new Chart(document.getElementById('keChart'), {
+  type: 'line',
+  data: {
+    labels: [15,19,23,27,31,35,39,43,47,51,55],
+    datasets: [
+      { label:'Disabled', data:[1.0000,0.7527,0.6096,0.5168,0.4663,0.4132,0.3852,0.3510,0.3314,0.3027,0.2927],
+        borderColor:'#E24B4A', backgroundColor:'#E24B4A', pointStyle:'circle', pointRadius:4, borderWidth:2, tension:0.25 },
+      { label:'Single-Project', data:[1.0000,0.9375,0.8969,0.8434,0.8248,0.7775,0.7507,0.7038,0.6884,0.6515,0.6339],
+        borderColor:'#1D9E75', backgroundColor:'#1D9E75', pointStyle:'rect', pointRadius:4, borderWidth:2, tension:0.25 },
+      { label:'Double-Project', data:[1.0000,0.9279,0.8746,0.8308,0.7912,0.7610,0.7352,0.7094,0.6885,0.6703,0.6479],
+        borderColor:'#378ADD', backgroundColor:'#378ADD', pointStyle:'triangle', pointRadius:5, borderWidth:2, borderDash:[6,3], tension:0.25 }
+    ]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{ display:false } },
+    scales:{
+      x:{ title:{ display:true, text:'帧（第 15 帧起无外力）', color:'#B4B2A9', font:{size:12} },
+          ticks:{ color:'#B4B2A9', autoSkip:false }, grid:{ color:'rgba(255,255,255,0.10)' } },
+      y:{ min:0.2, max:1.0, title:{ display:true, text:'E(t) / E(f15)', color:'#B4B2A9', font:{size:12} },
+          ticks:{ color:'#B4B2A9', callback:v=>v.toFixed(2) }, grid:{ color:'rgba(255,255,255,0.10)' } }
+    }
+  }
+});
+</script>

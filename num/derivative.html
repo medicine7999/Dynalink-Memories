@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>导数、微分与积分 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="fourier.html" aria-label="上一篇">←</a><span class="dim mono">07 / 22</span><a href="jacobian.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>07</b>　局部线性化　·　引用 1 篇笔记</div><h1>导数、微分与积分</h1></div>
+<article>
+<p>速度和位置也是互为时间的微分和积分，也是互相可以逆运算</p>
+<p>微分和积分是互为逆运算。<br />
+微分表示求变化率，积分表示把变化率累加回去。</p>
+<h2 id="导数-vs-微分率-vs-量">1. 导数 vs 微分：率 vs 量</h2>
+<ul>
+<li>导数是「变化率」：一个商（如 df/dt），描述一个量对另一个量有多敏感。它本身是一个确定大小的物理量。流体里真正要算的——某一刻的速度、加速度、温度变化率——都是「率」。</li>
+<li>微分是「变化量」：一个无限小的改变量（如 df、dt），是线性近似给出的增量。</li>
+<li>两者的关系：df = f′ dx，量 = 率 × 步长。所以不能拿「微小的距离」去取代「时速」这个概念。</li>
+</ul>
+<p>几何上看，它们是同一条切线的两种读法。在 x 处画一条切线：</p>
+<ul>
+<li>导数 f′(x)：切线的斜率，是一个比率。像仪表盘上的时速 100 km/h。</li>
+<li>微分 df = f′(x) dx：沿切线走 dx 之后上升的高度，是一个增量。像极短时间里走的那一小段距离 ds。</li>
+</ul>
+<p>微分是线性近似给出的增量，导数是这个线性近似的系数。多元时 df = ∇f · dx（向量函数是 J dx，J 是局部拉伸矩阵），导数就换成梯度或局部拉伸矩阵（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
+<p>数值计算里两者都在用：切线一步外推 Δf ≈ f′ Δt，就是拿导数乘步长得到增量。</p>
+<figure class="f-na-derivative box"><span class="tag">图 · 率与量</span>
+<style>
+.f-na-derivative{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-derivative svg{width:100%;height:auto;display:block;touch-action:none;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-derivative .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-derivative button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-derivative button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-derivative button.main,.f-na-derivative button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-derivative input[type=range]{accent-color:var(--acc)}
+.f-na-derivative label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-derivative .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-derivative .ro span{display:block;color:var(--mute)}
+.f-na-derivative .tg{fill:var(--accfill)}
+.f-na-derivative .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-derivative .ax{stroke:var(--rule);stroke-width:1}
+.f-na-derivative .tk{stroke:var(--rule);stroke-width:1}
+.f-na-derivative .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-derivative .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-derivative .mi{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-na-derivative .cv{fill:none;stroke:var(--ink);stroke-width:1.6}
+.f-na-derivative .vc{fill:none;stroke:#8fe3f5;stroke-width:1.6}
+.f-na-derivative .tan{stroke:var(--acc);stroke-width:1.2;stroke-dasharray:5 4}
+.f-na-derivative .leg{stroke:var(--mute);stroke-width:1.2}
+.f-na-derivative .dx{stroke:var(--acc);stroke-width:2.4}
+.f-na-derivative .er{stroke:var(--hbd);stroke-width:2.4}
+.f-na-derivative .ar{fill:var(--acc);opacity:.28}
+.f-na-derivative .ar2{fill:var(--acc);opacity:.13;stroke:var(--acc);stroke-width:.6}
+.f-na-derivative .eu{fill:none;stroke:var(--acc);stroke-width:1.4}
+.f-na-derivative .eud{fill:var(--acc)}
+.f-na-derivative .pt{fill:var(--acc);stroke:var(--accink);stroke-width:1;filter:drop-shadow(0 0 4px var(--glow));cursor:grab}
+.f-na-derivative .ho{fill:none;stroke:var(--ink);stroke-width:1.2}
+.f-na-derivative .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-derivative .hit{fill:transparent;cursor:ew-resize}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="上面是位置随时间的曲线，可以拖动曲线上的点；切线斜率是速度，沿切线走 dt 上升的高度是 dx；下面是速度随时间的曲线，宽 dt 高 v 的矩形面积就是 dx">
+<g class="f-na-derivative-st"></g>
+<g class="f-na-derivative-dy"></g>
+<rect class="hit f-na-derivative-hit" x="50" y="20" width="474" height="310"/>
+</svg>
+<div class="ctl">
+<label>步长 dt <input type="range" class="f-na-derivative-dt" min="0.05" max="2" step="0.05" value="1"><b class="f-na-derivative-dtv">1.00</b></label>
+<button type="button" class="f-na-derivative-acc" data-op="acc">把增量累加回去：关</button>
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="reset">重置</button>
+</div>
+<p class="ro" id="f-na-derivative-ro"></p>
+<figcaption>上面是位置 x 随时间 t 的曲线，拖动紫点换一个时刻：虚线切线的斜率就是速度 v（率），沿切线走 dt 上升的那段紫色竖线就是 dx = v·dt（量），红线是它和曲线上真实增量 Δx 的差，dt 越小差得越快（大约按 dt² 缩）。下面是速度曲线，宽 dt、高 v 的矩形面积就是同一个 dx。打开"把增量累加回去"，从 t = 0 起每步都拿当前的率乘步长、一段段接起来，这就是切线一步外推，也就是用矩形面积近似积分。</figcaption>
+<script>
+{
+/*CORE*/
+const T1 = 8;
+const X = t => 1 + 0.5 * t + 1.2 * Math.sin(0.8 * t);           // 位置
+const V = t => 0.5 + 0.96 * Math.cos(0.8 * t);                  // 速度 = 位置的导数
+function march(dt) {                                            // 切线一步外推：每步 x += v(t)·dt
+  const pts = [[0, X(0)]]; let t = 0, x = X(0);
+  while (t < T1 - 1e-9) { const h = Math.min(dt, T1 - t); x += V(t) * h; t += h; pts.push([t, x]); }
+  return pts;
+}
+/*CORE-END*/
+const root = document.querySelector('.f-na-derivative');
+const st = root.querySelector('.f-na-derivative-st'), dy = root.querySelector('.f-na-derivative-dy');
+const hit = root.querySelector('.f-na-derivative-hit'), svg = root.querySelector('svg');
+const sl = root.querySelector('.f-na-derivative-dt'), slv = root.querySelector('.f-na-derivative-dtv');
+const ro = root.querySelector('#f-na-derivative-ro');
+const L = 56, R = 516, sx = (R - L) / T1;
+const TY0 = 200, TY1 = 30, XMAX = 6;                             // 上：位置 0..6
+const BY0 = 326, BY1 = 238, VMIN = -0.8, VMAX = 1.8;             // 下：速度
+const px = t => L + t * sx, py = x => TY0 - (x / XMAX) * (TY0 - TY1), pv = v => BY0 - (v - VMIN) / (VMAX - VMIN) * (BY0 - BY1);
+let t0 = 2.6, dt = 1, acc = false, timer = null, drag = false;
+const f = n => n.toFixed(2);
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="18"/><text class="tt" x="${(x + 6).toFixed(1)}" y="${(y + 13).toFixed(1)}">${s}</text>`; }
+function path(fn, map) { let d = ''; for (let i = 0; i <= 160; i++) { const t = T1 * i / 160; d += (i ? 'L' : 'M') + px(t).toFixed(1) + ' ' + map(fn(t)).toFixed(1); } return d; }
+function staticLayer() {
+  let s = '';
+  s += `<line class="ax" x1="${L}" x2="${R}" y1="${TY0}" y2="${TY0}"/><line class="ax" x1="${L}" x2="${L}" y1="${TY0}" y2="${TY1 - 6}"/>`;
+  s += `<line class="ax" x1="${L}" x2="${R}" y1="${pv(0)}" y2="${pv(0)}"/><line class="ax" x1="${L}" x2="${L}" y1="${BY0}" y2="${BY1 - 4}"/>`;
+  for (let t = 0; t <= T1; t++) {
+    s += `<line class="tk" x1="${px(t)}" x2="${px(t)}" y1="${TY0}" y2="${TY0 + 4}"/><line class="tk" x1="${px(t)}" x2="${px(t)}" y1="${BY0}" y2="${BY0 - 4}"/>`;
+    s += `<text class="lt" x="${px(t)}" y="${BY0 + 12}" text-anchor="middle">${t}</text>`;
+  }
+  for (let x = 0; x <= XMAX; x += 2) s += `<line class="tk" x1="${L - 4}" x2="${L}" y1="${py(x)}" y2="${py(x)}"/><text class="lt" x="${L - 7}" y="${py(x) + 4}" text-anchor="end">${x}</text>`;
+  [0, 1].forEach(v => { s += `<text class="lt" x="${L - 7}" y="${pv(v) + 4}" text-anchor="end">${v}</text>`; });
+  s += `<text class="mt" x="${L - 30}" y="${TY1 + 2}">x</text><text class="mt" x="${R + 8}" y="${TY0 + 4}">t</text><text class="mt" x="${L - 30}" y="${BY1 + 6}">v</text>`;
+  s += `<path class="cv" d="${path(X, py)}"/><path class="vc" d="${path(V, pv)}"/>`;
+  s += tag(L + 6, 6, '位置 x(t)') + tag(L + 6, 212, '速度 v(t) = 位置的导数');
+  st.innerHTML = s;
+}
+function draw() {
+  const x0 = X(t0), v0 = V(t0), dx = v0 * dt, X1 = X(t0 + dt), DX = X1 - x0;
+  let s = '';
+  if (acc) {
+    const pts = march(dt);
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const a = pts[k][0], b = pts[k + 1][0], v = V(a), y0 = pv(0), y1 = pv(v);
+      s += `<rect class="ar2" x="${px(a).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${(px(b) - px(a)).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}"/>`;
+    }
+    s += `<path class="eu" d="${pts.map((p, i) => (i ? 'L' : 'M') + px(p[0]).toFixed(1) + ' ' + py(p[1]).toFixed(1)).join('')}"/>`;
+    pts.forEach(p => { s += `<circle class="eud" cx="${px(p[0]).toFixed(1)}" cy="${py(p[1]).toFixed(1)}" r="2.6"/>`; });
+  }
+  // 下：矩形面积 = v·dt = dx
+  const ya = pv(0), yb = pv(v0);
+  s += `<rect class="ar" x="${px(t0).toFixed(1)}" y="${Math.min(ya, yb).toFixed(1)}" width="${(dt * sx).toFixed(1)}" height="${Math.abs(yb - ya).toFixed(1)}"/>`;
+  s += `<circle class="pt" cx="${px(t0).toFixed(1)}" cy="${yb.toFixed(1)}" r="4"/>`;
+  // 上：切线、三角形
+  const ta = Math.max(0, t0 - 1.6), tb = Math.min(T1, t0 + Math.max(1.6, dt + 0.4));
+  s += `<line class="tan" x1="${px(ta).toFixed(1)}" y1="${py(x0 + v0 * (ta - t0)).toFixed(1)}" x2="${px(tb).toFixed(1)}" y2="${py(x0 + v0 * (tb - t0)).toFixed(1)}"/>`;
+  const qx = px(t0 + dt);
+  s += `<line class="leg" x1="${px(t0).toFixed(1)}" y1="${py(x0).toFixed(1)}" x2="${qx.toFixed(1)}" y2="${py(x0).toFixed(1)}"/>`;
+  s += `<line class="er" x1="${qx.toFixed(1)}" y1="${py(x0 + dx).toFixed(1)}" x2="${qx.toFixed(1)}" y2="${py(X1).toFixed(1)}"/>`;
+  s += `<line class="dx" x1="${qx.toFixed(1)}" y1="${py(x0).toFixed(1)}" x2="${qx.toFixed(1)}" y2="${py(x0 + dx).toFixed(1)}"/>`;
+  s += `<circle class="ho" cx="${qx.toFixed(1)}" cy="${py(X1).toFixed(1)}" r="4"/>`;
+  s += `<text class="mt" x="${((px(t0) + qx) / 2 - 7).toFixed(1)}" y="${(py(x0) + (dx >= 0 ? 15 : -7)).toFixed(1)}">dt</text>`;
+  // 标签：量 dx 在竖线右侧，率 v 在切线左端上方
+  const my = Math.max(TY1, Math.min(TY0 - 20, py(x0 + dx / 2) - 9));
+  const lx = Math.min(R - 92, qx + 10);
+  s += tag(lx, my, '量 dx = v·dt');
+  if (lx > qx + 3) s += `<path class="ldr" d="M${lx} ${(my + 9).toFixed(1)}L${(qx + 2).toFixed(1)} ${py(x0 + dx / 2).toFixed(1)}"/>`;
+  const rx = Math.max(L + 4, px(ta) - 10), ry = Math.max(TY1 - 4, Math.min(TY0 - 22, py(x0 + v0 * (ta - t0)) - 26));
+  s += tag(rx, ry, '率 v = 斜率');
+  s += `<circle class="pt f-na-derivative-pt" cx="${px(t0).toFixed(1)}" cy="${py(x0).toFixed(1)}" r="6"/>`;
+  dy.innerHTML = s;
+  let txt = `t = ${f(t0)}　x = ${f(x0)}　率 v = ${f(v0)}　步长 dt = ${f(dt)}<br>量 dx = v·dt = ${f(dx)}　真实增量 Δx = ${f(DX)}　差 = ${(DX - dx).toFixed(3)}`;
+  if (acc) { const pts = march(dt), e = pts[pts.length - 1][1]; txt += `<br>从 t = 0 累加 ${pts.length - 1} 步 Σ v·dt = ${f(e - X(0))}　真值 x(8) − x(0) = ${f(X(T1) - X(0))}　差 = ${(e - X(T1)).toFixed(3)}`; }
+  ro.innerHTML = txt + '<span>率是切线斜率，带单位"每秒"；量是率乘步长，带单位"米"。dt 减半，红色的差大约变成四分之一。</span>';
+}
+function setT(t) { t0 = Math.max(0, Math.min(T1 - dt, t)); draw(); }
+function tFromEvent(e) { const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) / (r.width || 540) * 540; return (x - L) / sx; }
+hit.addEventListener('pointerdown', e => { drag = true; stop(); if (hit.setPointerCapture) hit.setPointerCapture(e.pointerId); setT(tFromEvent(e)); });
+hit.addEventListener('pointermove', e => { if (drag) setT(tFromEvent(e)); });
+hit.addEventListener('pointerup', () => { drag = false; });
+hit.addEventListener('pointercancel', () => { drag = false; });
+sl.addEventListener('input', () => { dt = parseFloat(sl.value) || 1; slv.textContent = dt.toFixed(2); setT(t0); });
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.textContent = '播放'; b.classList.remove('on'); }
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'acc') { acc = !acc; b.classList.toggle('on', acc); b.textContent = '把增量累加回去：' + (acc ? '开' : '关'); draw(); }
+  else if (op === 'reset') { stop(); dt = 1; sl.value = '1'; slv.textContent = '1.00'; acc = false; const a = root.querySelector('.f-na-derivative-acc'); a.classList.remove('on'); a.textContent = '把增量累加回去：关'; t0 = 2.6; draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.textContent = '暂停'; b.classList.add('on');
+    timer = setInterval(() => { let t = t0 + 0.04; if (t > T1 - dt) t = 0; setT(t); }, 40);
+  }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="物质导数跟着流体微团看变化">2. 物质导数：跟着流体微团看变化</h2>
+<pre class="txt"><code>Df/Dt = ∂f/∂t + v · ∇f</code></pre>
+<ul>
+<li>∂f/∂t：站在空间中一个固定点看到的变化（定点视角）。</li>
+<li>v · ∇f：流体流过来，把别处的值带到这里（对流项）。</li>
+<li>Df/Dt：跟着一个流体微团一起走时看到的变化（跟随视角）。</li>
+</ul>
+<p>如果 Df/Dt = 0，说明这个量只是被流体搬运、本身不变，这就是纯对流。Gas Advect Field 沿特征线回溯取值，解的就是它（见 Gas Dynamics 的 Gas Advect Field 页）。</p>
+<p>来源：<a href="https://www.bilibili.com/video/BV1934y1X7MD?p=3">太极图形课 S1 第 11 讲：流体仿真 02</a></p>
+<h2 id="微积分基本定理微分和积分互为逆运算">3. 微积分基本定理：微分和积分互为逆运算</h2>
+<pre class="txt"><code>∫[a→b] f′(x) dx = f(b) − f(a)
+d/dx ∫[a→x] f(t) dt = f(x)</code></pre>
+<ul>
+<li>微分：在极小的局部，把曲线近似成直线（切线）。</li>
+<li>积分：把无数个局部增量累加回整体。</li>
+<li>例：速度积分得路程，路程求导又得回速度。</li>
+</ul>
+<p>对应到数值方法：有限差分近似导数（<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>），时间积分（切线一步外推 / 多点试探积分）近似积分（<a href="order.html">阶数与 Big-O：误差阶 vs 复杂度</a>）。</p>
+<h2 id="历史">4. 历史</h2>
+<p>求切线（微分的前身）和求面积（积分的前身，古希腊穷竭法）各自独立发展了上千年。17 世纪牛顿和莱布尼茨发现这两个问题其实是一枚硬币的两面，微积分才成为完整的学科。</p>
+<h2 id="术语约定">术语约定</h2>
+<p>导数和微分不是新旧译名，而是两个不同的量：导数是比率 f′，微分是增量 df = f′dx。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>术语</th>
+<th>英文原词</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>导数</td>
+<td>derivative</td>
+<td>函数在某点的变化率，是极限的结果值。同义词：微分系数（differential coefficient）。</td>
+</tr>
+<tr class="even">
+<td>导函数</td>
+<td>derivative function</td>
+<td>每点的导数组成的函数，例如 f′(x)。</td>
+</tr>
+<tr class="odd">
+<td>求导 / 微分运算</td>
+<td>to differentiate</td>
+<td>指运算本身，两种说法都对。</td>
+</tr>
+<tr class="even">
+<td>微分</td>
+<td>differential</td>
+<td>线性近似给出的增量 df = f′(x)dx。</td>
+</tr>
+<tr class="odd">
+<td>偏导数</td>
+<td>partial derivative</td>
+<td>只让一个变量变化时的变化率 ∂f/∂x。</td>
+</tr>
+<tr class="even">
+<td>偏微分</td>
+<td>partial differential</td>
+<td>对应的增量 (∂f/∂x)dx。“偏微分方程”是固定译名，不用改。</td>
+</tr>
+<tr class="odd">
+<td>高阶导数</td>
+<td>higher-order derivative</td>
+<td>多次求导的结果。</td>
+</tr>
+<tr class="even">
+<td>方向导数</td>
+<td>directional derivative</td>
+<td>沿某一方向的变化率，f 可微时等于 ∇f·v。</td>
+</tr>
+<tr class="odd">
+<td>可导 / 可微</td>
+<td>differentiable</td>
+<td>一元函数两者等价。多元函数里“偏导数存在”不等于“可微”：偏导数全部存在，函数仍可能不可微，甚至不连续。</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层级</th>
+<th>推荐术语</th>
+<th>常用说法</th>
+<th>用法规则</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>数学层</td>
+<td>时间导数 / 时间微分算子</td>
+<td>时间项、时间导数、时间微分</td>
+<td>指 ∂/∂t 这个率；定点视角下写 ∂f/∂t，跟随视角下写物质导数 Df/Dt，两者不混用。（补写）</td>
+</tr>
+<tr class="even">
+<td>数学层</td>
+<td>导数、偏导数（率） / 微分（增量）</td>
+<td>导数、微分、偏微分混用</td>
+<td>导数是比率 f′，微分是增量 df = f′dx，两者不互换，见上表。</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（1 篇）：导数、微分与积分</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="fourier.html"><span>← 06</span>频率分解与球谐函数</a><a class="n" href="jacobian.html"><span>08 →</span>局部拉伸矩阵与局部曲率矩阵</a></nav>
+</main>
+</body>
+</html>

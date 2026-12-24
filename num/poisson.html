@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有源平衡方程与点源响应函数 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="pde.html" aria-label="上一篇">←</a><span class="dim mono">12 / 22</span><a href="interp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>12</b>　选算子　·　引用 2 篇笔记</div><h1>有源平衡方程与点源响应函数</h1></div>
+<article>
+<p>有源平衡方程 ∇²u = f（泊松方程）是二阶、线性、椭圆型的方程：给一个已知的源 f，求一个场 u，让它每一点的邻域不平衡量恰好等于那里的源；f = 0 时就是零源平衡方程（拉普拉斯方程）。用你在页边写的一句话说，它”描述压力如何分布”。椭圆意味着解全局耦合，离散后只能解一个全局线性方程组；线性意味着任意源的解都能由单位点源的响应（点源响应函数）叠加出来。</p>
+<h2 id="先看离散后怎么算">先看离散后怎么算</h2>
+<p>在格子上它就是四步，压力投影、静电势、引力势走的都是这条线，只是源换了（补写）：</p>
+<pre class="txt"><code>f = source(...)               # 压力投影里 f = (ρ/Δt)·∇·u*
+A = assemble(stencil, grid)   # 每个格子写一行：中心 −4，四个邻居 +1，再除以 h²
+A = apply_boundary(A, ...)    # 定值边界 / 定斜率边界
+u = solve(A, f)               # 全局求解：PCG、多重网格</code></pre>
+<p>一维用三点差分：(u_{i−1} − 2u_i + u_{i+1}) / h² = f_i。每个点写一行，拼起来是一个三对角矩阵：</p>
+<pre class="txt"><code>        | −2   1             |
+ 1/h² · |  1  −2   1         | · u = f
+        |      ⋱   ⋱   ⋱     |
+        |           1   −2   |</code></pre>
+<p>二维用五点差分：u_{i−1,j} + u_{i+1,j} + u_{i,j−1} + u_{i,j+1} − 4u_{i,j} = h²·f_{i,j}；三维七点同理，中心系数变成 −6。所以中心系数一维、二维、三维分别是 −2、−4、−6，正好是邻居个数的相反数。模板怎么从插值权重来、为什么每个格子就是矩阵的一行，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。</p>
+<p>得到的系数矩阵 A 就是离散的邻域不平衡矩阵（拉普拉斯矩阵）。你在评论里写过：“拉普拉斯矩阵（Laplacian Matrix）就是连续拉普拉斯算子（∇²）的离散代数形式。”它稀疏、对称，−A 正定（四周全是定斜率边界时只是半正定），所以能用 PCG / 多重网格求解。矩阵结构的图视角（L = D − A，“穿上了物理外衣的连接矩阵”）见 <a href="laplacian.html">邻域不平衡算子</a>。</p>
+<p>这里顺带把一处说法定下来。格林函数那页写过”它描述场在空间中的局部曲率；不能简单说成’某点与周围平均值的差’“，而本库别的页和对照表都把邻域不平衡算子读成”中心值与邻居平均之差”。两种读法其实是同一个量（补写）：五点模板可以改写成 4 × (四邻居平均 − 中心) / h²；连续时，二维小圆周上的平均减中心值 ≈ (r²/4)·∇²u，三维小球面上 ≈ (r²/6)·∇²u。而 ∇²u 又等于局部曲率矩阵的迹，即各主方向曲率的总和。“局部曲率之和”和”与邻居平均之差”只差一个正的比例系数，不互相否定。（原文写作”不能简单说成’某点与周围平均值的差’“，这里改正。）</p>
+<h2 id="为什么只能全局解">为什么只能全局解</h2>
+<p>线性：叠加原理成立，∇²(αu₁ + βu₂) = α∇²u₁ + β∇²u₂。椭圆：描述稳态，解全局耦合，任意一点都受整个区域的边界和源项影响。所以离散后必须解一个全局线性方程组，不能像对流那样逐点局部推进。三类型的区别见 <a href="pde.html">PDE 三类型</a>。</p>
+<p>这也是迭代次数的来源：用局部迭代去解这个全局系统，一遍迭代信息只走一格，迭代数至少要够区域的宽度，见 <a href="local-iter.html">局部迭代</a>；为什么最后都化成 Ax = b 见 <a href="solve.html">线性求解</a>。</p>
+<h2 id="边界条件">边界条件</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>给定什么</th>
+<th>流体里的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>定值边界（Dirichlet）</td>
+<td>u 的值</td>
+<td>FLIP 自由液面 p = 0</td>
+</tr>
+<tr class="even">
+<td>定斜率边界（Neumann）</td>
+<td>法向导数 ∂u/∂n</td>
+<td>固体壁：流体不能穿进去</td>
+</tr>
+</tbody>
+</table></div>
+<p>你在评论里记过：“为了得到物理正确的压力分布，泊松方程通常配合 Neumann 边界条件”，指的就是固体壁这一类。有自由液面的 FLIP 是两种边界混着用：液面定值、固体壁定斜率。</p>
+<p>四周全是定斜率边界（全封闭域，比如封闭的 Pyro 容器）时，解只能确定到相差一个常数，矩阵奇异；并且要求 ∫f 等于边界净通量（相容条件），否则无解。本页的图里把边界切到”定斜率”、只放一个正源，就能看到这种无解：整个场的平均值一直往上涨，停不下来。</p>
+<h2 id="压力投影同一个方程换了源项">压力投影：同一个方程，换了源项</h2>
+<p>不可压流体的压力投影解的就是 ∇²p = (ρ/Δt)·∇·u<em>，u</em> 是平流和外力之后、还没去散度的速度。推导、离散、收敛性和 Houdini 节点对应见 Gas Dynamics 的 Gas Project Non Divergent 页。静电势、引力势也是同一个方程，换了源项。</p>
+<p>评论里你还记过一段”无源场就是无散度场”（散度描述一点的源或汇的强度，处处 ∇·F = 0 就没有源也没有汇，磁场是典型例子），后来自己批了一句”无关的术语比如无源场可以省省”，这里就只留这一句。</p>
+<figure class="f-na-poisson box"><span class="tag">图 · 点源响应与叠加</span>
+<style>
+.f-na-poisson{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-poisson svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none;cursor:crosshair}
+.f-na-poisson .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-poisson button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-poisson button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-poisson button.main,.f-na-poisson button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-poisson .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-poisson .ro span{display:block;color:var(--mute)}
+.f-na-poisson .tg{fill:var(--accfill)}
+.f-na-poisson .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-poisson .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-poisson .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-poisson .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-poisson .fr{fill:none;stroke:var(--rule);stroke-width:1}
+.f-na-poisson .frn{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:4 3}
+.f-na-poisson .cp{fill:var(--acc)}
+.f-na-poisson .cn{fill:var(--hin)}
+.f-na-poisson .sp{fill:var(--acc);stroke:var(--ink);stroke-width:1;filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-poisson .sn{fill:none;stroke:var(--hin);stroke-width:2}
+.f-na-poisson .gd{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-na-poisson .ax{stroke:var(--line);stroke-width:1}
+.f-na-poisson .pl{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-na-poisson .ps{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 3}
+.f-na-poisson .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="二维格子上的有源平衡方程：点格子放正源或负源，迭代求解，颜色是解 u 的大小，下方是一行的剖面曲线">
+<g class="f-na-poisson-st"></g>
+<g class="f-na-poisson-cells"></g>
+<g class="f-na-poisson-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="play">播放迭代</button>
+<button type="button" data-op="step">单步 ×20 遍</button>
+<button type="button" data-op="zero">从零重解</button>
+<button type="button" data-op="sign">放置：正源 +</button>
+<button type="button" data-op="bc">边界：定值 u = 0</button>
+<button type="button" data-op="sup">叠加对照：关</button>
+</div>
+<div class="ctl">
+<button type="button" data-op="p1">单个点源</button>
+<button type="button" data-op="p2">两个同号</button>
+<button type="button" data-op="p3">一正一负</button>
+<button type="button" data-op="clear">清空</button>
+</div>
+<p class="ro" id="f-na-poisson-ro"></p>
+<figcaption>格子上解的是离散的有源平衡方程 Σ邻居 − 4u = −f，每遍用即时回写式迭代把每个格子更新成"邻居之和加源再除以 4"。点格子放一个源（再点一次删掉），紫色越深 u 越大、蓝色是负值；下方曲线是虚线那一行的剖面，一个点源的响应是中间尖、往外慢慢衰减的山峰。打开"叠加对照"，虚线是每个源单独求解再相加的结果，和实线重合，这就是线性带来的叠加。把边界切到"定斜率"再只放一个正源，总源不为 0、违反相容条件，平均值一直涨、永远不收敛；"一正一负"总源为 0，就能收敛（只定到差一个常数）。</figcaption>
+<script>
+{
+/*CORE*/
+const NX = 36, NY = 18, OMEGA = 1.85;
+function idx(i, j) { return j * NX + i; }
+// 一遍即时回写（超量松弛）：Σ邻居 − k·u = −f；定值边界 k = 4、越界邻居取 0；定斜率边界越界邻居取自己，等价于 k = 界内邻居数
+function sweep(u, f, neu) {
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    let s = 0, k = 0;
+    if (i > 0) { s += u[idx(i - 1, j)]; k++; } if (i < NX - 1) { s += u[idx(i + 1, j)]; k++; }
+    if (j > 0) { s += u[idx(i, j - 1)]; k++; } if (j < NY - 1) { s += u[idx(i, j + 1)]; k++; }
+    const d = neu ? k : 4, c = idx(i, j);
+    u[c] += OMEGA * ((s + f[c]) / d - u[c]);
+  }
+}
+function residual(u, f, neu) {
+  let m = 0;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    let s = 0, k = 0;
+    if (i > 0) { s += u[idx(i - 1, j)]; k++; } if (i < NX - 1) { s += u[idx(i + 1, j)]; k++; }
+    if (j > 0) { s += u[idx(i, j - 1)]; k++; } if (j < NY - 1) { s += u[idx(i, j + 1)]; k++; }
+    const r = Math.abs(s - (neu ? k : 4) * u[idx(i, j)] + f[idx(i, j)]); if (r > m) m = r;
+  }
+  return m;
+}
+function mean(u) { let s = 0; for (const v of u) s += v; return s / u.length; }
+function solveAlone(src, neu) {          // 单个源单独求解到收敛，给叠加对照用
+  const u = new Float64Array(NX * NY), f = new Float64Array(NX * NY);
+  f[idx(src.i, src.j)] = src.s;
+  for (let n = 0; n < 3000; n++) { sweep(u, f, neu); if (n % 20 === 19 && residual(u, f, neu) < 1e-6) break; }
+  return u;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-poisson');
+const svg = root.querySelector('svg'), st = root.querySelector('.f-na-poisson-st');
+const cg = root.querySelector('.f-na-poisson-cells'), dy = root.querySelector('.f-na-poisson-dy');
+const ro = root.querySelector('#f-na-poisson-ro');
+const X0 = 20, Y0 = 34, C = 10, PY = 286, PA = 40, NS = 'http://www.w3.org/2000/svg';
+let u = new Float64Array(NX * NY), f = new Float64Array(NX * NY), srcs = [], sweeps = 0;
+let sign = 1, neu = false, sup = false, supRow = null, row = 9, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+const rects = [];
+for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+  const r = document.createElementNS(NS, 'rect');
+  r.setAttribute('x', X0 + i * C); r.setAttribute('y', Y0 + j * C); r.setAttribute('width', C); r.setAttribute('height', C);
+  r.setAttribute('class', 'cp'); r.setAttribute('fill-opacity', '0');
+  cg.appendChild(r); rects.push(r);
+}
+
+function staticLayer() {
+  let s = tag(X0, 8, '格子上的 u');
+  s += tag(396, 34, '读图');
+  s += `<circle class="sp" cx="404" cy="72" r="5"/><text class="zh" x="416" y="76">正源 f &gt; 0</text>`;
+  s += `<circle class="sn" cx="404" cy="94" r="4.5"/><text class="zh" x="416" y="98">负源 f &lt; 0</text>`;
+  s += `<rect class="cp" x="399" y="110" width="10" height="10" fill-opacity=".8"/><text class="zh" x="416" y="119">u &gt; 0</text>`;
+  s += `<rect class="cn" x="399" y="128" width="10" height="10" fill-opacity=".8"/><text class="zh" x="416" y="137">u &lt; 0</text>`;
+  s += `<text class="zh" x="396" y="166">点格子：放 / 删源</text>`;
+  s += `<text class="mt" x="396" y="196">Σ邻居 − 4u = −f</text>`;
+  s += tag(X0, 232, '剖面');
+  s += `<line class="ax" x1="${X0}" x2="${X0 + NX * C}" y1="${PY}" y2="${PY}"/>`;
+  s += `<text class="mt" x="${X0 + NX * C + 6}" y="${PY + 4}">u = 0</text>`;
+  s += `<text class="zh" x="396" y="250">实线：迭代中的解</text>`;
+  s += `<line class="ps" x1="396" x2="420" y1="270" y2="270"/><text class="zh" x="430" y="274">各源单独解</text>`;
+  s += `<text class="zh" x="430" y="292">再相加</text>`;
+  st.innerHTML = s;
+}
+function setSources(list) {
+  srcs = list.map(o => ({ ...o })); f.fill(0);
+  for (const o of srcs) f[idx(o.i, o.j)] += o.s;
+  if (srcs.length) row = srcs[srcs.length - 1].j;
+  supRow = null; if (sup) computeSup();
+}
+function computeSup() {
+  if (neu) { supRow = null; return; }
+  const sum = new Float64Array(NX);
+  for (const o of srcs) { const a = solveAlone(o, false); for (let i = 0; i < NX; i++) sum[i] += a[idx(i, row)]; }
+  supRow = sum;
+}
+function zero() { u.fill(0); sweeps = 0; }
+function solveFull() { zero(); for (let n = 0; n < 2000; n++) { sweep(u, f, neu); sweeps++; if (n % 20 === 19 && residual(u, f, neu) < 1e-6) break; } }
+function iter(n) { for (let k = 0; k < n; k++) { sweep(u, f, neu); sweeps++; } }
+
+function draw() {
+  const off = neu ? mean(u) : 0;
+  let mx = 1e-9;
+  for (const v of u) mx = Math.max(mx, Math.abs(v - off));
+  if (supRow) for (const v of supRow) mx = Math.max(mx, Math.abs(v));
+  for (let c = 0; c < u.length; c++) {
+    const v = (u[c] - off) / mx;
+    rects[c].setAttribute('class', v >= 0 ? 'cp' : 'cn');
+    rects[c].setAttribute('fill-opacity', Math.min(0.9, Math.abs(v) * 0.9).toFixed(3));
+  }
+  let s = `<rect class="${neu ? 'frn' : 'fr'}" x="${X0}" y="${Y0}" width="${NX * C}" height="${NY * C}"/>`;
+  s += `<text class="nm" x="${X0}" y="${Y0 + NY * C + 13}">${neu ? '边界 ∂u/∂n = 0' : '边界 u = 0'}</text>`;
+  const gy = Y0 + row * C + C / 2;
+  s += `<line class="gd" x1="${X0}" x2="${X0 + NX * C}" y1="${gy}" y2="${gy}"/>`;
+  for (const o of srcs) {
+    const cx = X0 + o.i * C + C / 2, cy = Y0 + o.j * C + C / 2;
+    s += o.s > 0 ? `<circle class="sp" cx="${cx}" cy="${cy}" r="4"/>` : `<circle class="sn" cx="${cx}" cy="${cy}" r="3.6"/>`;
+  }
+  let p = '';
+  for (let i = 0; i < NX; i++) p += `${i ? 'L' : 'M'}${X0 + i * C + C / 2} ${(PY - (u[idx(i, row)] - off) / mx * PA).toFixed(1)}`;
+  s += `<path class="pl" d="${p}"/>`;
+  if (supRow) {
+    let q = '';
+    for (let i = 0; i < NX; i++) q += `${i ? 'L' : 'M'}${X0 + i * C + C / 2} ${(PY - supRow[i] / mx * PA).toFixed(1)}`;
+    s += `<path class="ps" d="${q}"/>`;
+  }
+  s += `<path class="ldr" d="M${X0 + NX * C - 30} ${gy}L${X0 + NX * C - 30} ${PY - PA - 4}"/>`;
+  dy.innerHTML = s;
+
+  const tot = srcs.reduce((a, o) => a + o.s, 0), res = residual(u, f, neu);
+  let pk = 0; for (let i = 0; i < NX; i++) pk = Math.max(pk, Math.abs(u[idx(i, row)] - off));
+  let line = `遍数 ${sweeps}　残差 max|Σ邻居 − 4u + f| = ${res.toExponential(1)}　总源 Σf = ${tot}　剖面峰值 ${pk.toFixed(3)}`;
+  let note;
+  if (!srcs.length) note = '没有源：f = 0，解就是 u = 0（零源平衡方程）。点格子放一个源。';
+  else if (neu && tot !== 0) note = `定斜率边界，平均值 ū = ${mean(u).toFixed(2)}。相容条件不满足：Σf = ${tot} ≠ 边界净通量 0，无解，平均值会一直涨（显示时减去了平均值）。`;
+  else if (neu) note = `定斜率边界，总源为 0，满足相容条件，解只定到差一个常数（显示时减去了平均值 ${mean(u).toFixed(3)}）。`;
+  else note = res < 1e-5 ? '已收敛：每个格子都满足"邻居之和 − 4 × 自己 = −源"。' : '还没收敛：信息从源出发，每遍只往外传一圈（超量松弛会快一些）。';
+  if (sup) {
+    if (neu) note += '　叠加对照只在定值边界下做：定斜率边界下单个源违反相容条件，没有解。';
+    else if (supRow) { let e = 0; for (let i = 0; i < NX; i++) e = Math.max(e, Math.abs(u[idx(i, row)] - supRow[i])); note += `　叠加误差 max|u − Σuₖ| = ${e.toExponential(1)}`; }
+  }
+  ro.innerHTML = line + `<span>${note}</span>`;
+}
+
+function stop() { if (timer) { cancelAnimationFrame(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '播放迭代'; }
+function frame() {
+  iter(1); draw();
+  const done = (!neu || srcs.reduce((a, o) => a + o.s, 0) === 0) && residual(u, f, neu) < 1e-6;
+  if (done || sweeps > 1500) { stop(); return; }
+  timer = requestAnimationFrame(frame);
+}
+function play() { if (timer) return; const b = root.querySelector('[data-op=play]'); b.classList.add('on'); b.textContent = '暂停'; timer = requestAnimationFrame(frame); }
+
+svg.addEventListener('pointerdown', e => {
+  const r = svg.getBoundingClientRect(); if (!r.width) return;
+  const x = (e.clientX - r.left) / r.width * 540, y = (e.clientY - r.top) / r.height * 340;
+  const i = Math.floor((x - X0) / C), j = Math.floor((y - Y0) / C);
+  if (i < 0 || i >= NX || j < 0 || j >= NY) return;
+  e.preventDefault();
+  const k = srcs.findIndex(o => o.i === i && o.j === j);
+  const list = srcs.slice();
+  if (k >= 0) list.splice(k, 1); else if (list.length < 8) list.push({ i, j, s: sign });
+  setSources(list);
+  draw(); play();
+});
+root.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || !b.dataset) return;
+  const op = b.dataset.op;
+  if (op === 'play') { if (timer) stop(); else play(); }
+  else if (op === 'step') { stop(); iter(20); draw(); }
+  else if (op === 'zero') { stop(); zero(); draw(); play(); }
+  else if (op === 'sign') { sign = -sign; b.textContent = '放置：' + (sign > 0 ? '正源 +' : '负源 −'); }
+  else if (op === 'bc') { neu = !neu; b.textContent = '边界：' + (neu ? '定斜率 ∂u/∂n = 0' : '定值 u = 0'); b.classList.toggle('on', neu); stop(); zero(); if (sup) computeSup(); draw(); play(); }
+  else if (op === 'sup') { sup = !sup; b.textContent = '叠加对照：' + (sup ? '开' : '关'); b.classList.toggle('on', sup); if (sup) computeSup(); else supRow = null; draw(); }
+  else if (op === 'clear') { stop(); setSources([]); zero(); draw(); }
+  else if (op === 'p1' || op === 'p2' || op === 'p3') {
+    stop();
+    const P = { p1: [{ i: 17, j: 9, s: 1 }], p2: [{ i: 11, j: 9, s: 1 }, { i: 24, j: 9, s: 1 }], p3: [{ i: 12, j: 9, s: 1 }, { i: 23, j: 9, s: -1 }] }[op];
+    setSources(P); zero(); draw(); play();
+  }
+});
+
+staticLayer();
+setSources([{ i: 17, j: 9, s: 1 }]); row = 9;
+solveFull(); draw();   // 打开时是收敛好的单点源解，不自动播放；按"从零重解"看信息怎么一圈圈传出去
+}
+</script>
+</figure>
+<h2 id="解析解点源响应函数叠加">解析解：点源响应函数叠加</h2>
+<p>格林函数那页的理解路线是”微分算子 → 场方程 → 点源响应 → 任意源分布的解”。上面讲的是离散解法；这一节是同一个方程在无界空间里的解析解。</p>
+<p>静电背景压成一段：静电势满足 ∇²Φ(r) = −ρ(r)/ε₀，ρ 是电荷密度，ε₀ 是真空介电常数；无电荷区域 ρ = 0 时退化为零源平衡方程 ∇²Φ = 0。要确定唯一解，还要给边界条件。</p>
+<p>点源响应函数（格林函数）把”点源”当基准问题，采用约定 ∇²G(r, r’) = −δ(r − r’)，δ 是位于 r’ 的单位点源（集中在一点、总量为 1 的分布，即狄拉克 delta）。三维无界空间、取无穷远处势为零时：</p>
+<pre class="txt"><code>G(r, r&#39;) = 1 / (4π·|r − r&#39;|)</code></pre>
+<p>有边界时点源响应函数会随边界条件改变，上式只适用于三维自由空间。二维自由空间里对应的是 G = −(1/2π)·ln|r − r’|，离源越远衰减越慢（补写）；本页的图是二维格子，看到的就是这种形状被四周边界压低后的样子。</p>
+<p>在这个约定和自由空间条件下，有源平衡方程的解就是把点源响应按源强加起来：</p>
+<pre class="txt"><code>Φ(r) = (1/ε₀) ∫ G(r, r&#39;)·ρ(r&#39;) d³r&#39;
+     = 1/(4π·ε₀) ∫ ρ(r&#39;) / |r − r&#39;| d³r&#39;</code></pre>
+<p>连续电荷分布的势，就是各个微小点源贡献的叠加。有边界时，要换用符合边界条件的点源响应函数并处理边界项。</p>
+<p>源是位于 r₀、电量为 q 的点电荷时，ρ(r’) = q·δ(r’ − r₀)，于是得到点电荷的势（库仑）和场：</p>
+<pre class="txt"><code>Φ(r) = q / (4π·ε₀·|r − r₀|)
+E(r) = −∇Φ(r) = q/(4π·ε₀) · (r − r₀) / |r − r₀|³</code></pre>
+<p>所以，“库仑解不是任意边界条件下格林函数的统称，而是三维自由空间中点电荷这一特例的势与场”。</p>
+<p>关系总结：邻域不平衡算子构成有源平衡方程；点源响应函数是这个方程在单位点源作用下的基本响应；对任意源分布，把点源响应按源强叠加就是解；点电荷的势（库仑）是自由空间里点电荷的具体结果。离散时同样成立：矩阵 A 的逆的每一列，就是格子上的点源响应（差一个符号和 h² 的比例），图里的”叠加对照”就是在验证这一点（补写）。</p>
+<blockquote class="src"><p>原笔记（2 篇）：泊松方程Poisson Equation、拉普拉斯,格林函数、点源场、库仑解与泊松方程</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="pde.html"><span>← 11</span>PDE 三类型：平流、扩散、压力投影</a><a class="n" href="interp.html"><span>13 →</span>插值：嵌套 lerp</a></nav>
+</main>
+</body>
+</html>

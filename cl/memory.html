@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内存带宽 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="simd.html" aria-label="上一篇">←</a><span class="dim mono">10 / 25</span><a href="gpu-arch.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>10</b>　硬件与底层 · 内存　·　引用 4 篇笔记</div><h1>内存带宽</h1></div>
+<article>
+<p>带宽不是某一个零件的属性，而是数据通路宽度和传输速率共同形成的结果：理论带宽 ≈ 每秒传输次数 × 总线位宽 ÷ 8 × 通道数。位宽和通道数由 CPU、内存模块和主板共同定下的平台结构决定；能跑多快还要看信号完整性和内存控制器的负载；插槽数和 Rank 只改变每条通路上挂了多少东西，不增加通道。</p>
+<h2 id="一个公式两个量">一个公式，两个量</h2>
+<p>“双通道带宽更高”看起来像是内存条带来的差异，往下拆才会发现，带宽是两个量相乘。用桌面内存的简化口径表示，理论带宽约等于每秒传输次数 × 数据总线位宽 ÷ 8；有多条通道时，再乘以通道数。位宽是同时能传多少 bit，速率是这些 bit 每秒能传几次，两者不能混为一谈。</p>
+<p>拿常见的桌面平台算一遍（补写）：典型桌面平台上，单个内存通道的数据宽度按 64 bit 计算，双通道合计 128 bit。DDR5-6000 的意思是每秒 6000 M 次传输，所以双通道 DDR5-6000 的理论带宽是 6000 M × 64 bit ÷ 8 × 2 = 96 GB/s。换成单通道就是 48 GB/s。整个库从数据栈”内存墙”那一节往下讲的都是这件事：瓶颈常常是搬运，不是算力（见 <a href="data-stack.html">数据栈</a> 和 <a href="cpu-core.html">CPU 核</a>）。</p>
+<h2 id="通道和位宽先由平台架构规定">通道和位宽先由平台架构规定</h2>
+<p>CPU 内的内存控制器（IMC）规定平台可用的通道组织与控制器能力；内存模块提供相应的数据接口，主板则把控制器的信号按设计连接到 DIMM 插槽。主板不能凭空增加 CPU 没有的内存通道；反过来，控制器支持的通道也必须由主板实际布线并接出，才能在该块主板上使用。因此，通道数和数据位宽是 CPU、内存模块与主板接口共同定义的平台结构，不是只看内存条，也不是主板单独决定。</p>
+<h2 id="pcb-决定信号能否可靠地跑快">PCB 决定信号能否可靠地跑快</h2>
+<p>内存的数据线、选通信号、地址和控制信号都要经过 PCB。传输速率升高后，走线长度差、阻抗不连续、过孔、回流路径和相邻线路串扰都会影响信号完整性。主板需要按目标速率规划走线拓扑、长度匹配和叠层，让信号在接收端仍能被可靠识别。PCB 层数和叠层能提供布线空间与稳定参考平面，但层数本身不是速度等级：六层板不等于一定跑不快，八层或更多层也不自动保证高频稳定，关键还是整套设计与验证。</p>
+<figure class="f-cl-memory box"><span class="tag">图 · 带宽计算器</span>
+<style>
+.f-cl-memory{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-memory svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-memory .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-memory button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-memory button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-memory button.main,.f-cl-memory button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-memory input[type=range]{accent-color:var(--acc)}
+.f-cl-memory label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:8px}
+.f-cl-memory .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-memory .ro span{display:block;color:var(--mute)}
+.f-cl-memory .sep{width:1px;height:26px;background:var(--rule);margin:0 4px}
+.f-cl-memory .cfg{display:contents}
+.f-cl-memory .tg{fill:var(--accfill)}
+.f-cl-memory .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-memory .fm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-memory .fm .h{fill:var(--acc)}
+.f-cl-memory .bx{fill:var(--plane);stroke:var(--ink);stroke-width:1}
+.f-cl-memory .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-memory .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-memory .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-memory .lm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-memory .la{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-cl-memory .ch{stroke:var(--acc);stroke-width:1.6}
+.f-cl-memory .ch.off{stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+.f-cl-memory .sl{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:3 3}
+.f-cl-memory .dm{fill:var(--hov);stroke:var(--acc);stroke-width:1.2}
+.f-cl-memory .cp{fill:var(--acc)}
+.f-cl-memory .chip{fill:var(--hov);stroke:var(--acc);stroke-width:1.2}
+.f-cl-memory .fan{stroke:var(--acc);stroke-width:1;opacity:.7}
+.f-cl-memory .ax{stroke:var(--rule);stroke-width:1}
+.f-cl-memory .tk{stroke:var(--line);stroke-width:1}
+.f-cl-memory .rf{fill:none;stroke:var(--mute);stroke-width:1.2}
+.f-cl-memory .cur{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-memory .ldr{stroke:var(--acc);stroke-width:.8}
+.f-cl-memory .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="内存控制器经通道接到插槽或颗粒；下方是对数刻度的带宽轴，标出几个对照点和当前配置的带宽">
+<g class="f-cl-memory-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-ty="ddr5" class="on">DDR5 台式机</button>
+<button type="button" data-ty="lp">LPDDR5X</button>
+<button type="button" data-ty="gd">GDDR7</button>
+<span class="sep"></span>
+<span class="cfg f-cl-memory-cfg"></span>
+<label>速率 <input type="range" class="f-cl-memory-rate" min="0" max="6" step="1" value="3"> <b class="f-cl-memory-rv">6000 MT/s</b></label>
+</div>
+<p class="ro" id="f-cl-memory-ro"></p>
+<figcaption>左边是内存控制器，右边是它接出去的通道。DDR5 是双通道四槽主板：换插 1 根、2 根、2 根插在同一通道、4 根，看通道数和每通道挂了几根怎么变；LPDDR5X 和 GDDR7 的颗粒焊在板上，位宽就是颗粒数 × 32 bit。下面是对数刻度的带宽轴，紫点是当前配置，空心圆是本页算过的对照点。数字全按 速率 × 位宽 ÷ 8 × 通道数 算，是理论峰值。</figcaption>
+<script>
+{
+/*CORE*/
+// 三种内存：可选速率（MT/s）、配置
+const TY = {
+  ddr5: { name: 'DDR5', rates: [4800, 5200, 5600, 6000, 6400, 7200, 8000], def: 3 },
+  lp:   { name: 'LPDDR5X', rates: [6400, 7500, 8000, 8533, 9600], def: 3 },
+  gd:   { name: 'GDDR7', rates: [28000, 30000, 32000, 36000, 40000], def: 2 }
+};
+// DDR5 插法：每条通道插了几根（A、B 两条通道，每通道两个槽）
+const PLUG = {
+  one:  { n: '插 1 根', A: 1, B: 0 },
+  two:  { n: '插 2 根', A: 1, B: 1 },
+  same: { n: '2 根同通道', A: 2, B: 0 },
+  four: { n: '插 4 根', A: 2, B: 2 }
+};
+function bw(rateMT, widthBits) { return rateMT * widthBits / 8 / 1000; }        // GB/s
+function ddrWidth(p) { return ((p.A > 0) + (p.B > 0)) * 64; }                       // 工作的通道数 × 64 bit
+const REF = [
+  { v: bw(6000, 128), n: 'DDR5-6000 双通道', up: true },
+  { v: bw(8533, 128), n: 'LPDDR5X 128b', up: false },
+  { v: bw(17000, 128), n: 'RTX 4060', up: true },
+  { v: bw(32000, 128), n: 'GDDR7 128b@32', up: false },
+  { v: 960, n: 'RTX 5080', up: true }
+];
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-memory');
+const dy = root.querySelector('.f-cl-memory-dy');
+const cfg = root.querySelector('.f-cl-memory-cfg');
+const rate = root.querySelector('.f-cl-memory-rate');
+const rv = root.querySelector('.f-cl-memory-rv');
+const ro = root.querySelector('#f-cl-memory-ro');
+let ty = 'ddr5', plug = 'two', rank = 1, wid = { lp: 256, gd: 128 }, ri = 3;
+
+function tw(s) { let w = 0; for (const c of String(s)) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const AX0 = 30, AX1 = 510, AY = 268, LMIN = Math.log10(30), LMAX = Math.log10(1000);
+const ax = v => AX0 + (Math.log10(Math.max(30, Math.min(1000, v))) - LMIN) / (LMAX - LMIN) * (AX1 - AX0);
+function fmtRate(r) { return ty === 'gd' ? (r / 1000) + ' Gbps' : r + ' MT/s'; }
+
+function cfgButtons() {
+  let s = '';
+  if (ty === 'ddr5') {
+    for (const k in PLUG) s += `<button type="button" data-pl="${k}" class="${k === plug ? 'on' : ''}">${PLUG[k].n}</button>`;
+    s += `<button type="button" data-rk="1" class="${rank === 2 ? 'on' : ''}">${rank === 2 ? '双 Rank' : '单 Rank'}</button>`;
+  } else {
+    const ws = ty === 'lp' ? [128, 256] : [128, 192, 256];
+    for (const w of ws) s += `<button type="button" data-wd="${w}" class="${w === wid[ty] ? 'on' : ''}">${w} bit</button>`;
+  }
+  cfg.innerHTML = s;
+  const n = TY[ty].rates.length - 1;
+  rate.max = String(n); rate.value = String(ri);
+}
+
+function draw() {
+  const T = TY[ty], r = T.rates[ri];
+  let s = '', width, chN = 0;
+  s += tag(14, 10, '理论带宽 = 速率 × 位宽 ÷ 8 × 通道数');
+  // 内存控制器
+  s += `<rect class="bx" x="20" y="92" width="88" height="106"/><text class="nm" x="64" y="140" text-anchor="middle">内存控制器</text><text class="lt" x="64" y="158" text-anchor="middle">IMC</text>`;
+  if (ty === 'ddr5') {
+    const p = PLUG[plug];
+    width = ddrWidth(p); chN = width / 64;
+    const rows = [{ k: 'A', y: 112, n: p.A }, { k: 'B', y: 182, n: p.B }];
+    for (const row of rows) {
+      const on = row.n > 0;
+      s += `<line class="ch${on ? '' : ' off'}" x1="108" x2="500" y1="${row.y}" y2="${row.y}"/>`;
+      s += `<text class="${on ? 'la' : 'lt'}" x="120" y="${row.y - 20}">通道 ${row.k} · ${on ? '64 bit' : '没有内存，不工作'}${row.n === 2 ? ' · 2DPC' : row.n === 1 ? ' · 1DPC' : ''}</text>`;
+      for (let j = 0; j < 2; j++) {
+        const x = 200 + j * 150, y = row.y - 13, has = j < row.n;
+        if (!has) { s += `<rect class="sl" x="${x}" y="${y}" width="120" height="26"/><text class="lt" x="${x + 60}" y="${y + 17}" text-anchor="middle">${row.k}${j + 1} 空槽</text>`; continue; }
+        s += `<rect class="dm" x="${x}" y="${y}" width="120" height="26"/>`;
+        for (let rk = 0; rk < rank; rk++) {
+          const cy = rank === 1 ? row.y : row.y - 5 + rk * 10;
+          for (let c = 0; c < 8; c++) s += `<circle class="cp" cx="${x + 12 + c * 13.7}" cy="${cy}" r="${rank === 1 ? 3.6 : 3}"/>`;
+        }
+        s += `<text class="lt" x="${x + 60}" y="${y + 40}" text-anchor="middle">${row.k}${j + 1}</text>`;
+      }
+    }
+    s += `<text class="zh" x="120" y="226">${rank === 2 ? '每根两排颗粒 = 双 Rank：一次选中一排' : '一排圆点 = 一组同时被选中的颗粒（一个 Rank）'}</text>`;
+  } else {
+    width = wid[ty]; const n = width / 32; chN = 0;
+    for (let i = 0; i < n; i++) {
+      const col = i % 4, rowi = Math.floor(i / 4), x = 196 + col * 76, y = 86 + rowi * 70;
+      s += `<line class="fan" x1="108" y1="145" x2="${x}" y2="${y + 17}"/>`;
+      s += `<rect class="chip" x="${x}" y="${y}" width="58" height="34"/><text class="nm" x="${x + 29}" y="${y + 22}" text-anchor="middle">32b</text>`;
+    }
+    s += `<text class="zh" x="120" y="226">颗粒焊在板上，没有插槽：位宽 = ${n} 颗 × 32 bit = ${width} bit</text>`;
+  }
+  const g = bw(r, width);
+  // 公式
+  const fm = `${fmtRate(r)} × ${width} bit ÷ 8 = `;
+  s += `<text class="fm" x="20" y="56">${fm}<tspan class="h">${g.toFixed(1)} GB/s</tspan></text>`;
+  if (ty === 'ddr5') s += `<text class="lm" x="20" y="74">${chN} 条通道 × 64 bit = ${width} bit</text>`;
+  // 带宽轴
+  s += `<line class="ax" x1="${AX0}" x2="${AX1}" y1="${AY}" y2="${AY}"/>`;
+  for (const v of [30, 100, 300, 1000]) { const x = ax(v); s += `<line class="tk" x1="${x}" x2="${x}" y1="${AY - 4}" y2="${AY + 4}"/>`; }
+  s += `<text class="lt" x="${AX0}" y="${AY + 30}">30</text><text class="lt" x="${AX1}" y="${AY + 30}" text-anchor="end">1000 GB/s</text>`;
+  for (const f of REF) {
+    const x = ax(f.v), lab = `${f.n} · ${Math.round(f.v)}`;
+    s += `<circle class="rf" cx="${x.toFixed(1)}" cy="${AY}" r="4"/>`;
+    const anc = x > 470 ? 'end' : 'middle', xx = x > 470 ? AX1 : x;
+    s += `<text class="lm" x="${xx.toFixed(1)}" y="${f.up ? AY - 10 : AY + 16}" text-anchor="${anc}">${lab}</text>`;
+  }
+  const cx = ax(g), lab = `当前 ${g.toFixed(0)} GB/s`, lw = tw(lab) + 12;
+  const tx = Math.max(10, Math.min(530 - lw, cx - lw / 2));
+  s += `<line class="ldr" x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${AY}" y2="${AY + 36}"/>`;
+  s += tag(tx.toFixed(0), AY + 36, lab);
+  s += `<circle class="cur" cx="${cx.toFixed(1)}" cy="${AY}" r="5.5"/>`;
+  dy.innerHTML = s;
+  rv.textContent = fmtRate(r);
+  // 读数
+  let note = '';
+  if (ty === 'ddr5') {
+    const p = PLUG[plug], load = Math.max(p.A, p.B) * rank;
+    if (plug === 'one') note = '1 根只占一条通道：位宽 64 bit，带宽是双通道的一半。';
+    else if (plug === 'two') note = '2 根分在两条通道（1DPC）：双通道，128 bit。每通道负载 ' + load + ' 份，最容易跑高频。';
+    else if (plug === 'same') note = '2 根插在同一条通道：只有通道 A 在工作，64 bit，带宽减半，还是 2DPC。插槽不等于通道。';
+    else note = '4 根 = 2 条通道 × 每通道 2 根（2DPC），不是四通道：位宽还是 128 bit，带宽不变。每通道负载 ' + load + ' 份，高频更难稳定，可能要降频或放宽时序。';
+    if (rank === 2) note += ' 双 Rank 能交错访问，但也多一份电气负载。';
+  } else if (ty === 'lp') note = width === 256 ? '256 bit 是把物理通道翻倍拼出来的（Ryzen AI Max+ 395 的做法），总带宽到了 128 bit GDDR6（RTX 4060，272 GB/s）那一档。' : '128 bit 是轻薄本常见的位宽。';
+  else note = '每颗 GDDR7 是 32 bit，单颗带宽 ' + bw(r, 32).toFixed(0) + ' GB/s；RTX 5080 是 8 颗共 256 bit、30 Gbps，960 GB/s。';
+  const g7 = bw(32000, 128);
+  const cmp = ty === 'gd' ? '同位宽下是 128 bit LPDDR5X-8533（' + bw(8533, 128).toFixed(0) + ' GB/s）的 ' + (g / (bw(8533, 128) * width / 128)).toFixed(1) + ' 倍' : '是 128 bit GDDR7 32 Gbps（' + g7.toFixed(0) + ' GB/s）的 ' + (g / g7).toFixed(2) + ' 倍';
+  ro.innerHTML = `${T.name}　${fmtRate(r)} × ${width} bit ÷ 8 = ${g.toFixed(1)} GB/s　${cmp}` +
+    `<span>${note}</span>` +
+    `<span>Decode 的上限示意：每生成一个字读一遍 35 GB 权重，每秒最多约 ${(g / 35).toFixed(1)} 个字。</span>`;
+}
+
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || !b.dataset) return;
+  const d = b.dataset;
+  if (d.ty && TY[d.ty]) {
+    ty = d.ty; ri = TY[ty].def;
+    root.querySelectorAll('[data-ty]').forEach(x => x.classList.toggle('on', x.dataset.ty === ty));
+    cfgButtons(); draw(); return;
+  }
+  if (d.pl && PLUG[d.pl]) { plug = d.pl; cfgButtons(); draw(); return; }
+  if (d.rk) { rank = rank === 1 ? 2 : 1; cfgButtons(); draw(); return; }
+  if (d.wd) { wid[ty] = +d.wd; cfgButtons(); draw(); }
+});
+rate.addEventListener('input', () => {
+  const n = TY[ty].rates.length - 1;
+  ri = Math.max(0, Math.min(n, Math.round(+rate.value) || 0)); draw();
+});
+cfgButtons(); draw();
+}
+</script>
+</figure>
+<h2 id="通道数不是插槽数1dpc2dpc-与-rank">通道数不是插槽数：1DPC、2DPC 与 Rank</h2>
+<p>内存控制器决定有几条独立通道，主板则把这些通道布线到插槽。常见的双通道四槽主板，通常是每个通道接两个插槽：插两根并正确分布在两个通道上，已经能组成双通道；四根只是让每个通道各挂两根，并不会把双通道变成四通道。插槽数说明主板能挂多少条内存，不说明控制器有多少条独立数据通路。</p>
+<p>在双通道四槽主板上，2×32GB 和 4×16GB 都是 64GB；按正确插法，两者也都是双通道，总数据位宽仍是 128 bit。差别在于前者通常是每通道一根（1DPC），后者是每通道两根（2DPC）。每通道挂两根会增加内存控制器看到的电气负载，模块 Rank 数、走线拓扑和插槽连接也会影响反射与时序余量，所以高频运行或超频时，2DPC 往往更吃力，可能需要降低频率或放宽时序。具体差距仍受 CPU 内存控制器、主板走线拓扑、BIOS 和内存组合影响；不能仅凭槽数或 PCB 层数断言实际频率。这不是”四根一定慢”，而是更难把高频稳定地跑起来。</p>
+<p>Rank 不是通道，也不是内存条的正反面。Rank 是内存控制器一次选中的一组 DRAM 颗粒。多个 Rank 可以交错处理访问，在前一个 Rank 等待时让另一个 Rank 工作，因此有时能提高有效并行度；但增加 Rank 也会增加电气负载。单条容量不能直接推出 Rank 数：32GB 内存条会因颗粒密度和模块设计而是单 Rank 或双 Rank，16GB 条也同样要看具体规格。因此，“2×32GB 一定有每通道两个 Rank”或”4×16GB 一定更能交错”都不能只凭容量判断。</p>
+<p>所以这些经验规则其实由三层关系串起来：控制器的通道数决定独立通路，通道位宽与传输速率决定理论带宽，插槽数量和 Rank 则影响每条通路上挂载的模块与电气负载。最后要把”通道宽度”和”能跑多快”分开：前者主要是平台架构与布线接出的数据通路，后者还受信号完整性和内存控制器负载约束。CPU 给出控制器能力，内存模块提供器件与接口，主板把信号通路落到 PCB 上；系统最终可用的速率，要由这几部分在具体配置下共同维持。</p>
+<h2 id="核显为什么在意双通道">核显为什么在意双通道</h2>
+<p>核显没有独立显存，图形数据要和 CPU 一起从系统内存读取。于是它的性能不只看计算单元有多少，也受内存能多快把数据送过来：带宽低时，核显会等数据；带宽提高后，才有机会把更多计算单元喂饱。双通道因此能显著提高核显可用的峰值带宽，但游戏帧率不会必然翻倍，实际还取决于负载是否真的受带宽限制。</p>
+<p>核显在意双通道，是因为它借用系统内存；四槽板插两根仍是双通道，是因为插槽不等于通道；2×32GB 与 4×16GB 容量和通道数相同，但每通道挂载数量不同，因而高频稳定性可能不同。</p>
+<h2 id="拿公式算一个真例子decodeprefill-与-lpddr5x-对-gddr7">拿公式算一个真例子：Decode、Prefill 与 LPDDR5X 对 GDDR7</h2>
+<p>大模型推理里 Prefill 与 Decode 较慢的原因是内存带宽瓶颈。Decode 阶段完全受限于内存带宽：逐字生成时，每生成一个字都要把全部权重从内存读一遍，所以速度上限差不多就是”带宽 ÷ 权重字节数”（补写：例如 35 GB 的权重放在 256 GB/s 的内存上，每秒最多约 7 个字）。Prefill 阶段是计算密集型兼内存 / 缓存密集型任务，要并行处理长 Context；当统一内存带宽不足、且 KV Cache 占用过高导致内存调度拥堵时，Prefill 同样会出现明显的延迟。</p>
+<p>原页的说法是 LPDDR5X 的带宽”远低于高阶 Blackwell 显卡（达数 TB/s），导致 Decode 速度拉胯”（补写：消费级的 RTX 5090 约 1.8 TB/s，数据中心的 Blackwell 才到数 TB/s）。原页给 LPDDR5X 的带宽写的是”通常在 200–800 GB/s 之间”，太含糊，直接用本页的公式算：128 bit LPDDR5X-8533 是 8533 M × 128 ÷ 8 ≈ 136 GB/s，256 bit 是约 273 GB/s（原文写作”通常在 200–800 GB/s 之间”，这里改成算式）。</p>
+<p>LPDDR5X 的性能远未接近 GDDR7，两者的性能差距依然呈倍数级。Ryzen AI Max+ 395 能打平 RTX 4060，是因为它拿 256 bit 位宽的 LPDDR5X 去对比了上一代 128 bit 低位宽的 GDDR6（原文写作”AMD 395”，这里写全）。用公式对一下（补写）：395 的 256 bit LPDDR5X-8000 是 8000 M × 256 ÷ 8 = 256 GB/s（395 标的内存速率按 8000 算，待查；按 8533 算是约 273 GB/s），RTX 4060 的 128 bit GDDR6 17 Gbps 是 17 G × 128 ÷ 8 = 272 GB/s，两者正好在同一档。</p>
+<p>如果放在相同位宽和同代技术下对比：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数 / 维度</th>
+<th>LPDDR5X（如 LPDDR5X-8533/9600）</th>
+<th>GDDR7（显存标准）</th>
+<th>性能差距</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>单针脚速率（Data Rate）</td>
+<td>8.5 – 9.6 Gbps</td>
+<td>28 – 40 Gbps</td>
+<td>GDDR7 快约 3 – 4 倍</td>
+</tr>
+<tr class="even">
+<td>信号传输编码</td>
+<td>NRZ（每个符号 1 bit）</td>
+<td>PAM3（每个符号 1.5 bit）</td>
+<td>GDDR7 每个符号多传 50%</td>
+</tr>
+<tr class="odd">
+<td>单颗粒位宽</td>
+<td>16 bit / 32 bit</td>
+<td>32 bit</td>
+<td>-</td>
+</tr>
+<tr class="even">
+<td>单颗粒带宽（以 32 bit 计算）</td>
+<td>约 38 GB/s</td>
+<td>112 – 160 GB/s</td>
+<td>GDDR7 高出 3 – 4 倍</td>
+</tr>
+</tbody>
+</table></div>
+<p>单颗粒带宽也是同一个公式：9.6 G × 32 ÷ 8 ≈ 38 GB/s，28 G × 32 ÷ 8 = 112 GB/s，40 G × 32 ÷ 8 = 160 GB/s（补写）。放到笔记本电脑常见的 128 bit 位宽下看总带宽：128 bit LPDDR5X-8533 约 136 GB/s，128 bit GDDR7（28 Gbps）是 448 GB/s，128 bit GDDR7（32 Gbps）是 512 GB/s。所以在相同位宽下，GDDR7 的理论带宽是顶级 LPDDR5X 的 3.3 到 3.8 倍（448 ÷ 136 ≈ 3.3，512 ÷ 136 ≈ 3.8；原文写作”3.7 倍以上”，只在 32 Gbps 时成立，这里改正）。</p>
+<p>为什么 LPDDR5X 无法取代 GDDR7，原页给了两条。第一是底层编码的代差：LPDDR5X 用的是传统的 NRZ 信号，在高频下的功耗和发热上升很快，速率已经很难再往上推（原文写作”9.6 Gbps 基本已接近物理极限”，已有更高速率的 LPDDR5X 产品，这里改成”很难再往上推”，具体上限待查）；GDDR7 采用 PAM3 编码，以更低的符号频率实现 32–40 Gbps 的传输速度。第二是定位完全相反：LPDDR5X 的核心指标是低功耗和待机续航，主要用于手机、轻薄本和 CPU 主内存；GDDR7 的核心指标是吞吐量，不惜增加单颗粒功耗来保障 GPU 并行计算的高速吞吐。Ryzen AI Max+ 395 是通过翻倍物理通道、拼出 256 bit 的位宽，才在总带宽上达到上一代入门级 GDDR6（128 bit）的水平；面对搭载 GDDR7 的新一代独立显卡，LPDDR5X 在带宽上的劣势依然巨大。对照一张独显（补写）：RTX 5080（GB203）是 8 颗 GDDR7、每颗 32 bit，共 256 bit，带宽 960 GB/s，见 <a href="gpu-arch.html">GPU 结构</a>。</p>
+<h2 id="再往下一层ssd-的映射表放在哪">再往下一层：SSD 的映射表放在哪</h2>
+<p>固态硬盘里也有一张要不停查的表：FTL（闪存转换层）映射表，把系统看到的逻辑地址翻成闪存里的物理位置（补写）。有缓存和无缓存固态的区别，一句话就是这张表放在哪。有缓存固态（DRAM SSD）是主控 + 片上 SRAM + 板载独立 DRAM 缓存芯片（常见为 LPDDR4 / DDR4，容量通常为几十 MB 到几 GB），映射表主要放在独立 DRAM 里，主控通过专用接口访问，延迟在几十纳秒级，适合承载较大规模的映射表与后台垃圾回收缓冲。无缓存固态（DRAM-less SSD）没有独立 DRAM，映射表放在”主控 SRAM + 借系统内存（HMB，Host Memory Buffer）“：片上 SRAM 容量小（通常几百 KB 到几 MB），延迟几纳秒，放固件、基础状态和当前高频热点索引；HMB 通过 PCIe 借用系统内存（原页写 Windows 常见默认约 64 MB，未核实），放更大范围的映射表，但要经过 PCIe 总线与内存控制器，并受系统内存分配和多任务资源竞争影响。</p>
+<p>两者的用途也因此分开：有缓存固态面向高并发、持续的重度随机 I/O（大型数据库、多任务虚拟机、重度工程读写），目标是极端读写下吞吐和查表都稳定；无缓存固态面向功耗、发热、体积与成本受限的设备（轻薄本、便携设备、办公和日常游戏）。无缓存盘省掉了 DRAM 颗粒和对应供电，发热和功耗更低，没有散热马甲时更不容易过热降速，日常间歇读写和休眠唤醒也更直接；采用新主控和新颗粒的无缓存型号，在常规跑分或以读取为主的负载下，可以比上一代有缓存型号更快，实际性能由主控、固件、闪存代数和接口速率共同决定。</p>
+<p>无缓存盘会掉速的是三种情况：地址跨度超大的随机读写（所需映射表超出 HMB 与片上 SRAM，主控要频繁去闪存里读映射表，延迟上升、随机 IOPS 下降）；高脏盘率下的重度混合持续写入（可用空间少时后台垃圾回收和前台 I/O 抢资源，写入波动更明显）；不支持或未启用 HMB 的环境（例如部分外置硬盘盒，借不到主机内存）。这一节和上面是同一个道理往下挪了一层：表放得离主控越近越快，放不下时就要多走一段更慢的路（补写）。</p>
+<blockquote class="src"><p>原笔记（4 篇）：内存带宽的上限，究竟由什么决定？、为什么核显在意双通道，而四根内存不等于四通道？、Prefill Decode 内存、有缓存固态（DRAM SSD）与无缓存固态（DRAM-less SSD）架构对比</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="simd.html"><span>← 09</span>SIMD、SIMT 与 lane 空转</a><a class="n" href="gpu-arch.html"><span>11 →</span>GPU 结构：SM、warp 与寄存器预算</a></nav>
+</main>
+</body>
+</html>

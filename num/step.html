@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时间积分（Gas Integrator） · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="decomp.html" aria-label="上一篇">←</a><span class="dim mono">21 / 22</span><a href="order.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>21</b>　时间积分与误差　·　引用 1 篇笔记</div><h1>时间积分（Gas Integrator）</h1></div>
+<article>
+<p>时间积分就是每个子步把粒子上累积的 force 变成加速度，再积分出新的速度和位置，也就是本库流水线里 u = step(u, dt) 那一步。各种积分方式的差别只在一步之内取几次斜率、怎么加权：取得越多，阶数越高、每步越贵；嵌入式的还能顺手给自己的误差打分，自动决定子步长。</p>
+<p>Gas Integrator 是 SPH 粒子流体（Particle Fluid Solver）的时间积分器，不属于 FLIP 或 Pyro 的主流程。它从 Gas Dynamics 库迁到这里，因为这里正好缺时间积分这一步。</p>
+<h2 id="一步怎么算">一步怎么算</h2>
+<p>每个粒子是一个常微分方程组：dx/dt = v，dv/dt = a = F / s。s 就是 Scale Forces By 指定的量。粒子流体里通常用密度，此时 F 实际上是”单位体积的力”。把状态记成 u = (position, velocity)，斜率 f(u) = (velocity, force / s)，几种积分方式一步之内各做这些事（补写）：</p>
+<pre class="txt"><code>切线一步外推      u ← u + dt·f(u)                                        # 采样 1 次
+先速度后位置一步法 v ← v + dt·a(x, v)；x ← x + dt·v                         # 先更新速度，再用新速度推位置
+中点法            k1 = f(u)；k2 = f(u + dt/2·k1)；u ← u + dt·k2          # 采样 2 次
+四点试探积分      k1 = f(u)；k2 = f(u + dt/2·k1)；k3 = f(u + dt/2·k2)；
+                  k4 = f(u + dt·k3)；u ← u + dt/6·(k1 + 2k2 + 2k3 + k4)  # 采样 4 次</code></pre>
+<p>和网格方法不同，这里没有压力投影。粒子之间的不可压缩性靠输入的力（SPH 压力项等）来近似，所以时间步长对稳定性的影响比 FLIP 大得多。</p>
+<p>在一根弹簧上看最清楚（补写）：切线一步外推每一步都沿切线往外多走一点，能量一步一步涨，轨迹在相平面上往外绕；先速度后位置一步法的能量来回小幅摆动但不漂走，这就是阶数页说的”保持辛结构”；中点法和四点试探积分的漂移小得多，代价是每步多算几次力。</p>
+<figure class="f-na-step box"><span class="tag">图 · 一根弹簧上的四种积分</span>
+<style>
+.f-na-step{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-step svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-step .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-step button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-step button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-step button.main,.f-na-step button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-step input[type=range]{accent-color:var(--acc)}
+.f-na-step label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-step .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-step .ro span{display:block;color:var(--mute)}
+.f-na-step .tg{fill:var(--accfill)}
+.f-na-step .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-step .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-step .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-step .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-step .ax{stroke:var(--rule);stroke-width:1}
+.f-na-step .tk{stroke:var(--line);stroke-width:1}
+.f-na-step .fr{fill:none;stroke:var(--line);stroke-width:1}
+.f-na-step .ex{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-na-step .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-step .c-eu{stroke:var(--hbd);fill:var(--hbd)}
+.f-na-step .c-se{stroke:var(--hfl);fill:var(--hfl)}
+.f-na-step .c-mid{stroke:var(--hin);fill:var(--hin)}
+.f-na-step .c-rk4{stroke:var(--acc);fill:var(--acc)}
+.f-na-step .tr{fill:none;stroke-width:1.4;opacity:.9}
+.f-na-step .dot{stroke:none;filter:drop-shadow(0 0 3px var(--glow))}
+.f-na-step .off{opacity:.12}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="左边是弹簧的相平面，横轴位置、纵轴速度，精确解是单位圆；四种积分方式的轨迹叠在上面。右边是能量相对初值的比值随时间的变化，对数纵轴。">
+<defs><clipPath id="f-na-step-cp"><rect x="30" y="50" width="220" height="230"/></clipPath><clipPath id="f-na-step-cq"><rect x="292" y="60" width="228" height="210"/></clipPath></defs>
+<g class="f-na-step-st"></g>
+<g class="f-na-step-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="one">走一步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="reset">重置</button>
+<label>步长 dt <input type="range" min="0.05" max="0.8" step="0.05" value="0.3" data-op="dt"> <b class="f-na-step-dtv">0.30</b></label>
+</div>
+<div class="ctl">
+<button type="button" class="on" data-m="eu">切线一步外推</button>
+<button type="button" class="on" data-m="se">先速度后位置</button>
+<button type="button" class="on" data-m="mid">中点法</button>
+<button type="button" class="on" data-m="rk4">四点试探积分</button>
+</div>
+<p class="ro" id="f-na-step-ro"></p>
+<figcaption>一根弹簧，加速度 = −位置，从位置 1、速度 0 放手。精确解在相平面上永远走单位圆（虚线），能量不变。红色切线一步外推每步沿切线往外多走一点，轨迹往外绕、能量一路涨；绿色先速度后位置一步法的能量来回摆但不漂走；蓝色中点法、紫色四点试探积分贴着圆走，代价是每步多算几次力。把 dt 拉大，看谁先散。下面的按钮可以单独开关每条线。</figcaption>
+<script>
+{
+/*CORE*/
+const acc = x => -x;
+const f = u => [u[1], acc(u[0])];
+const ax = (u, k, h) => [u[0] + h * k[0], u[1] + h * k[1]];
+const METH = {
+  eu:  { n: '切线一步外推', k: 1, step: (u, h) => ax(u, f(u), h) },
+  se:  { n: '先速度后位置', k: 1, step: (u, h) => { const v = u[1] + h * acc(u[0]); return [u[0] + h * v, v]; } },
+  mid: { n: '中点法', k: 2, step: (u, h) => ax(u, f(ax(u, f(u), h / 2)), h) },
+  rk4: { n: '四点试探积分', k: 4, step: (u, h) => {
+    const k1 = f(u), k2 = f(ax(u, k1, h / 2)), k3 = f(ax(u, k2, h / 2)), k4 = f(ax(u, k3, h));
+    return [u[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), u[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])]; } }
+};
+const energy = u => 0.5 * (u[0] * u[0] + u[1] * u[1]);
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-step');
+const st = root.querySelector('.f-na-step-st'), dy = root.querySelector('.f-na-step-dy');
+const ro = root.querySelector('#f-na-step-ro'), dtv = root.querySelector('.f-na-step-dtv');
+const KEYS = ['eu', 'se', 'mid', 'rk4'];
+const CX = 140, CY = 165, R = 90;                 // 相平面：单位圆半径 90
+const EX0 = 300, EX1 = 516, EY0 = 70, EY1 = 260, T = 30, LR = 1.3;   // 能量图：log2(E/E0) ∈ [−1.3, 1.3]
+let dt = 0.3, n = 0, S, H, show = { eu: true, se: true, mid: true, rk4: true }, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const ey = r => { const l = Math.max(-LR, Math.min(LR, Math.log2(r))); return EY0 + (LR - l) / (2 * LR) * (EY1 - EY0); };
+const exx = t => EX0 + t / T * (EX1 - EX0);
+
+function staticLayer() {
+  let s = '';
+  s += tag(30, 22, '相平面');
+  s += `<rect class="fr" x="30" y="50" width="220" height="230"/>`;
+  s += `<line class="ax" x1="30" x2="250" y1="${CY}" y2="${CY}"/><line class="ax" x1="${CX}" x2="${CX}" y1="50" y2="280"/>`;
+  s += `<circle class="ex" cx="${CX}" cy="${CY}" r="${R}"/>`;
+  s += `<text class="mt" x="240" y="${CY - 6}" text-anchor="end">x</text><text class="mt" x="${CX + 6}" y="64">v</text>`;
+  s += `<text class="zh" x="30" y="300">横轴位置 x，纵轴速度 v</text>`;
+  s += `<path class="ldr" d="M${CX - 64} ${CY + 64}L${CX - 86} ${CY + 98}"/><text class="lt" x="${CX - 110}" y="${CY + 110}">精确解：单位圆</text>`;
+  s += tag(292, 22, '能量 E / E₀');
+  s += `<rect class="fr" x="292" y="60" width="228" height="210"/>`;
+  [[2, '×2'], [1, '×1'], [0.5, '×½']].forEach(([r, l]) => {
+    const y = ey(r);
+    s += `<line class="${r === 1 ? 'ax' : 'tk'}" x1="${EX0}" x2="${EX1}" y1="${y}" y2="${y}"/><text class="lt" x="${EX1 - 2}" y="${y - 4}" text-anchor="end">${l}</text>`;
+  });
+  for (let t = 0; t <= T; t += 10) s += `<text class="lt" x="${exx(t)}" y="284" text-anchor="middle">${t}</text>`;
+  s += `<text class="mt" x="${EX1}" y="300" text-anchor="end">t</text>`;
+  st.innerHTML = s;
+}
+function reset() {
+  stop(); n = 0; S = {}; H = {};
+  for (const k of KEYS) { S[k] = [1, 0]; H[k] = [[0, 1, 0, 1]]; }
+}
+function step() {
+  if (n * dt >= T) { stop(); return; }
+  n++;
+  for (const k of KEYS) {
+    S[k] = METH[k].step(S[k], dt);
+    const u = S[k]; H[k].push([n * dt, u[0], u[1], energy(u) / 0.5]);
+  }
+}
+function draw() {
+  let s = `<g clip-path="url(#f-na-step-cp)">`;
+  for (const k of KEYS) {
+    const off = show[k] ? '' : ' off';
+    s += `<polyline class="tr c-${k}${off}" points="${H[k].map(p => `${(CX + p[1] * R).toFixed(1)},${(CY - p[2] * R).toFixed(1)}`).join(' ')}"/>`;
+  }
+  for (const k of KEYS) if (show[k]) { const u = S[k]; s += `<circle class="dot c-${k}" cx="${(CX + u[0] * R).toFixed(1)}" cy="${(CY - u[1] * R).toFixed(1)}" r="4.5"/>`; }
+  s += `</g><g clip-path="url(#f-na-step-cq)">`;
+  for (const k of KEYS) {
+    const off = show[k] ? '' : ' off';
+    s += `<polyline class="tr c-${k}${off}" points="${H[k].map(p => `${exx(p[0]).toFixed(1)},${ey(p[3]).toFixed(1)}`).join(' ')}"/>`;
+  }
+  s += `</g>`;
+  dy.innerHTML = s;
+  const line = KEYS.filter(k => show[k]).map(k => `${METH[k].n} ${(energy(S[k]) / 0.5).toPrecision(4)}`).join('　');
+  ro.innerHTML = `第 ${n} 步　t = ${(n * dt).toFixed(2)}　dt = ${dt.toFixed(2)}　E/E₀：${line || '（全部关掉了）'}` +
+    `<span>每步算力次数：切线一步外推 1，先速度后位置 1，中点法 2，四点试探积分 4；到现在共 ${n}、${n}、${2 * n}、${4 * n} 次。</span>`;
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '播放'; }
+root.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { const k = b.dataset.m; show[k] = !show[k]; b.classList.toggle('on', show[k]); draw(); return; }
+  const op = b.dataset.op;
+  if (op === 'one') { step(); draw(); }
+  else if (op === 'reset') { reset(); draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    if (n * dt >= T) reset();
+    b.classList.add('on'); b.textContent = '暂停';
+    timer = setInterval(() => { step(); draw(); }, 80);
+  }
+});
+root.querySelector('[data-op=dt]').addEventListener('input', e => {
+  dt = parseFloat(e.target.value); dtv.textContent = dt.toFixed(2); reset();
+  const pre = Math.round(6 / dt); for (let i = 0; i < pre; i++) step(); draw();
+});
+staticLayer(); reset();
+for (let i = 0; i < Math.round(6 / dt); i++) step();
+draw();
+}
+</script>
+</figure>
+<h2 id="simulation-method-的几种离散">Simulation Method 的几种离散</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法（菜单项）</th>
+<th>阶数</th>
+<th>每步采样次数</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>切线一步外推（Euler）</td>
+<td>1</td>
+<td>1</td>
+<td>最快，但可能需要很小的子步才能稳定</td>
+</tr>
+<tr class="even">
+<td>中点法（Midpoint）</td>
+<td>2</td>
+<td>2</td>
+<td>先走半步取中点的导数，再走整步；等价于一种二点试探积分（RK2）</td>
+</tr>
+<tr class="odd">
+<td>四点试探积分（Runge-Kutta）</td>
+<td>4</td>
+<td>4</td>
+<td>标准 RK4，更慢也更稳定</td>
+</tr>
+<tr class="even">
+<td>嵌入式四五阶试探积分（Runge-Kutta-Fehlberg）</td>
+<td>4 + 5</td>
+<td>6</td>
+<td>同时算 4 阶和 5 阶，差值当误差估计，自适应决定子步长</td>
+</tr>
+<tr class="odd">
+<td>嵌入式二（一）阶试探积分（Runge-Kutta 2(1)）</td>
+<td>2 + 1</td>
+<td>2</td>
+<td>廉价的自适应版本</td>
+</tr>
+<tr class="even">
+<td>嵌入式三（二）阶试探积分（Runge-Kutta 3(2)）</td>
+<td>3 + 2</td>
+<td>3</td>
+<td>精度和成本的折中</td>
+</tr>
+</tbody>
+</table></div>
+<p>阶数的含义、时间和空间截断误差的区别见 <a href="order.html">阶数与 Big-O</a>。切线一步外推作为导数”率 × 时间 = 量”的直接用法，见 <a href="derivative.html">导数、微分与积分</a>。</p>
+<h2 id="嵌入式试探积分自己给自己打分">嵌入式试探积分：自己给自己打分</h2>
+<p>p(q) 的写法意思是：用 p 阶公式推进，同时顺手用 q 阶公式再算一次，两者之差就是误差估计。</p>
+<pre class="txt"><code>err ≈ | x_p − x_q |</code></pre>
+<p>误差大于 Error Tolerance 就缩短子步重算，误差很小就放大下一个子步。这样在力剧烈变化的地方自动加密，平缓的地方大步跨过。</p>
+<figure class="f-na-step2 box"><span class="tag">图 · 嵌入式积分自己定子步</span>
+<style>
+.f-na-step2{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-step2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-step2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-step2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-step2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-step2 button.main,.f-na-step2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-step2 input[type=range]{accent-color:var(--acc)}
+.f-na-step2 label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-step2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-step2 .ro span{display:block;color:var(--mute)}
+.f-na-step2 .tg{fill:var(--accfill)}
+.f-na-step2 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-step2 .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-step2 .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-step2 .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-step2 .ax{stroke:var(--rule);stroke-width:1}
+.f-na-step2 .gd{stroke:var(--ink);stroke-width:1.2}
+.f-na-step2 .fr{fill:none;stroke:var(--line);stroke-width:1}
+.f-na-step2 .cv{fill:none;stroke:var(--acc);stroke-width:1.5}
+.f-na-step2 .pt{fill:var(--acc)}
+.f-na-step2 .rj{fill:none;stroke:var(--hbd);stroke-width:1.2}
+.f-na-step2 .bar{fill:var(--acc);opacity:.55}
+.f-na-step2 .ball{fill:#8fe3f5;filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-step2 .cur{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-na-step2 .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="一个小球落到很硬的地面上弹起。上半是高度随时间的曲线，每个圆点是一个被接受的子步，红圈是被打回重算的子步；下半是每个子步的长度。">
+<g class="f-na-step2-st"></g>
+<g class="f-na-step2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="reset">回到开头</button>
+<label>Error Tolerance <input type="range" min="-5" max="-2" step="0.25" value="-3" data-op="tol"> <b class="f-na-step2-tv">1e-3</b></label>
+<label>Substep Repetition Tolerance <input type="range" min="0.3" max="1" step="0.05" value="0.75" data-op="rep"> <b class="f-na-step2-rv">0.75</b></label>
+</div>
+<p class="ro" id="f-na-step2-ro"></p>
+<figcaption>小球从高 1 处落下，地面是一根很硬的弹簧（压进去才有力）。积分用嵌入式二（一）阶：每个子步同时算二阶和一阶两个结果，差值当误差估计，用二阶结果推进。空中力平缓，子步大、点稀；碰地那一下力剧烈变化，子步自动缩到很短，点挤成一团，红圈是误差超标被打回重算的子步。调小 Error Tolerance，全程子步都变短；调高 Substep Repetition Tolerance，重算会变多。</figcaption>
+<script>
+{
+/*CORE*/
+const G = 9.8, K = 20000, C = 6, DMIN = 1e-4, DMAX = 0.08, TEND = 2.5;
+function force(u) { let a = -G; if (u[0] < 0) a += -K * u[0] - C * u[1]; return [u[1], a]; }
+function adaptive(tol, rep) {                 // 嵌入式二（一）阶：一阶 = 切线一步外推，二阶 = 两端斜率平均
+  let u = [1, 0], t = 0, dt = 0.01, guard = 0;
+  const acc = [[0, 1, 0]], rej = [];
+  while (t < TEND - 1e-12 && guard++ < 40000) {
+    const h = Math.min(dt, TEND - t);
+    const k1 = force(u), lo = [u[0] + h * k1[0], u[1] + h * k1[1]], k2 = force(lo);
+    const hi = [u[0] + h / 2 * (k1[0] + k2[0]), u[1] + h / 2 * (k1[1] + k2[1])];
+    const err = Math.hypot(hi[0] - lo[0], (hi[1] - lo[1]) * 0.05);
+    let nd = h * 0.9 * Math.sqrt(tol / Math.max(err, 1e-14));
+    nd = Math.max(DMIN, Math.min(DMAX, nd));
+    if (nd < rep * h && h > DMIN * 1.0001) { rej.push([t, u[0], h]); dt = nd; continue; }   // 推荐子步短太多：打回重算
+    u = hi; t += h; acc.push([t, u[0], h]); dt = nd;
+  }
+  return { acc, rej };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-step2');
+const st = root.querySelector('.f-na-step2-st'), dy = root.querySelector('.f-na-step2-dy');
+const ro = root.querySelector('#f-na-step2-ro');
+const X0 = 46, X1 = 520, Y0 = 40, Y1 = 200, B0 = 232, B1 = 296;
+const tx = t => X0 + t / TEND * (X1 - X0);
+const hy = x => Y1 - (x + 0.1) / 1.15 * (Y1 - Y0);
+const LMIN = Math.log10(DMIN), LMAX = Math.log10(DMAX);
+const by = h => B1 - (Math.log10(h) - LMIN) / (LMAX - LMIN) * (B1 - B0);
+let tol = 1e-3, rep = 0.75, R, cur = TEND, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = tag(X0, 12, '高度 x');
+  s += `<rect class="fr" x="${X0}" y="${Y0}" width="${X1 - X0}" height="${Y1 - Y0}"/>`;
+  s += `<line class="gd" x1="${X0}" x2="${X1}" y1="${hy(0)}" y2="${hy(0)}"/><text class="lt" x="${X0 - 6}" y="${hy(0) + 4}" text-anchor="end">0</text>`;
+  s += `<text class="lt" x="${X0 - 6}" y="${hy(1) + 4}" text-anchor="end">1</text>`;
+  s += `<text class="lt" x="${X1 - 4}" y="${hy(0) + 12}" text-anchor="end">地面：压进去才有弹簧力</text>`;
+  s += tag(X0, 210, '子步长 dt');
+  s += `<rect class="fr" x="${X0}" y="${B0}" width="${X1 - X0}" height="${B1 - B0}"/>`;
+  [DMAX, 1e-2, 1e-3, DMIN].forEach(h => { s += `<text class="lt" x="${X0 - 4}" y="${by(h) + 4}" text-anchor="end">${h >= 0.01 ? h : h.toExponential(0)}</text>`; });
+  for (let t = 0; t <= TEND + 1e-9; t += 0.5) s += `<text class="lt" x="${tx(t)}" y="${B1 + 14}" text-anchor="middle">${t.toFixed(1)}</text>`;
+  s += `<text class="mt" x="${X1}" y="${B1 + 28}" text-anchor="end">t</text>`;
+  st.innerHTML = s;
+}
+function compute() { R = adaptive(tol, rep); }
+function draw() {
+  const A = R.acc.filter(p => p[0] <= cur + 1e-9), J = R.rej.filter(p => p[0] <= cur + 1e-9);
+  let s = `<polyline class="cv" points="${A.map(p => `${tx(p[0]).toFixed(1)},${hy(p[1]).toFixed(1)}`).join(' ')}"/>`;
+  for (const p of A) s += `<circle class="pt" cx="${tx(p[0]).toFixed(1)}" cy="${hy(p[1]).toFixed(1)}" r="1.6"/>`;
+  for (const p of J) s += `<circle class="rj" cx="${tx(p[0]).toFixed(1)}" cy="${hy(p[1]).toFixed(1)}" r="4"/>`;
+  for (let i = 1; i < A.length; i++) { const p = A[i], x = tx(p[0] - p[2]), w = Math.max(0.6, tx(p[0]) - x - 0.3), y = by(p[2]); s += `<rect class="bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(2)}" height="${(B1 - y).toFixed(1)}"/>`; }
+  const last = A[A.length - 1];
+  s += `<line class="cur" x1="${tx(last[0]).toFixed(1)}" x2="${tx(last[0]).toFixed(1)}" y1="${Y0}" y2="${B1}"/>`;
+  s += `<circle class="ball" cx="${tx(last[0]).toFixed(1)}" cy="${hy(last[1]).toFixed(1)}" r="6"/>`;
+  // 第一次碰地处的引线标注
+  const hit = R.acc.find(p => p[1] < 0);
+  if (hit && hit[0] <= cur) { const x = tx(hit[0]); s += `<path class="ldr" d="M${x.toFixed(1)} ${hy(0) - 4}L${(x + 26).toFixed(1)} ${Y0 + 26}"/><text class="zh" x="${(x + 30).toFixed(1)}" y="${Y0 + 24}">碰地：子步挤成一团</text>`; }
+  dy.innerHTML = s;
+  const hs = R.acc.slice(1).map(p => p[2]);
+  ro.innerHTML = `接受 ${R.acc.length - 1} 个子步　打回重算 ${R.rej.length} 次　最短 ${Math.min(...hs).toExponential(1)}　最长 ${Math.max(...hs).toFixed(3)}` +
+    `<span>t = ${last[0].toFixed(2)}　高度 ${last[1].toFixed(3)}　Error Tolerance ${tol.toExponential(0)}　Substep Repetition Tolerance ${rep.toFixed(2)}</span>`;
+}
+function stop() { if (timer) { cancelAnimationFrame(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '播放'; }
+function play() {
+  const b = root.querySelector('[data-op=play]');
+  if (timer) { stop(); return; }
+  if (cur >= TEND - 1e-9) cur = 0;
+  b.classList.add('on'); b.textContent = '暂停';
+  let prev = null;
+  const tick = ts => {
+    if (prev !== null) cur = Math.min(TEND, cur + (ts - prev) / 1000 * 0.5);   // 半速回放
+    prev = ts; draw();
+    if (cur >= TEND) { stop(); return; }
+    timer = requestAnimationFrame(tick);
+  };
+  timer = requestAnimationFrame(tick);
+}
+root.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.op === 'play') play();
+  else if (b.dataset.op === 'reset') { stop(); cur = 0; draw(); }
+});
+root.querySelector('[data-op=tol]').addEventListener('input', e => {
+  tol = Math.pow(10, parseFloat(e.target.value)); root.querySelector('.f-na-step2-tv').textContent = tol.toExponential(0);
+  compute(); if (!timer) cur = TEND; draw();
+});
+root.querySelector('[data-op=rep]').addEventListener('input', e => {
+  rep = parseFloat(e.target.value); root.querySelector('.f-na-step2-rv').textContent = rep.toFixed(2);
+  compute(); if (!timer) cur = TEND; draw();
+});
+staticLayer(); compute(); draw();
+}
+</script>
+</figure>
+<h2 id="参数-方法选项">参数 ↔︎ 方法选项</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>对应的数值方法选项</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Geometry / Point Group</td>
+<td>要积分的粒子</td>
+</tr>
+<tr class="even">
+<td>Simulation Method</td>
+<td>时间积分方法，见上表</td>
+</tr>
+<tr class="odd">
+<td>Advection Method</td>
+<td>位置怎么更新：Standard 直接用自身速度；XSPH 用自身速度和邻居平均速度的混合</td>
+</tr>
+<tr class="even">
+<td>XSPH Constant</td>
+<td>XSPH 的混合比例，0 表示完全不看邻居</td>
+</tr>
+<tr class="odd">
+<td>Error Tolerance</td>
+<td>仅自适应方法：允许的误差，越大子步越少但越不稳定</td>
+</tr>
+<tr class="even">
+<td>Substep Repetition Tolerance</td>
+<td>仅自适应方法：新推荐子步比上一步短到什么程度才重算这一步</td>
+</tr>
+<tr class="odd">
+<td>Minimum / Maximum Substep</td>
+<td>仅自适应方法：推荐子步长的上下限</td>
+</tr>
+<tr class="even">
+<td>Scale Forces By</td>
+<td>力除以什么得到加速度，粒子流体通常用密度</td>
+</tr>
+<tr class="odd">
+<td>Apply Forces Incrementally</td>
+<td>各输入的力逐个施加，还是先累加成一个力再一次施加</td>
+</tr>
+<tr class="even">
+<td>Integrate Velocity</td>
+<td>只在 Euler 模式下有效</td>
+</tr>
+<tr class="odd">
+<td>Integrate Orientation</td>
+<td>是否也用 torque 更新朝向和角速度</td>
+</tr>
+<tr class="even">
+<td>Enable Collision Detection</td>
+<td>与刚体的碰撞检测和响应</td>
+</tr>
+<tr class="odd">
+<td>Move Out of SDF Colliders</td>
+<td>碰到 SDF 时直接推出去而不反弹，碰撞体重叠时更稳</td>
+</tr>
+<tr class="even">
+<td>Enable Collision Feedback</td>
+<td>给碰撞物体加反馈，实现双向交互</td>
+</tr>
+<tr class="odd">
+<td>Default Particle Size / Use PScale for SDF / PScale Is Radius</td>
+<td>粒子当作有限大小的球来检测碰撞</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="工程补丁">工程补丁</h2>
+<p>XSPH 是一种速度平滑：位置更新用的速度向邻居平均值拉近一点，能抑制粒子之间的穿插和噪声，思路和 FLIP 的 velocitysmooth 插值相近。</p>
+<p>自适应方法要配 Gas Substep：积分器只负责”推荐”下一个子步长，真正切子步的是 Gas Substep。单独用会没有效果。</p>
+<p>子步重算的门槛：Substep Repetition Tolerance 设成 0.75 时，只有新推荐子步短于上一步的 0.75 倍才重算，避免为了一点点误差反复回滚。</p>
+<p>为什么流体里很少用嵌入式四五阶：每步要采样 6 次力场，粒子多的时候代价很高；嵌入式三（二）阶通常是更划算的折中（这是一般经验，不是文档原文）。</p>
+<h2 id="和-flip-pyro-的关系">和 FLIP / Pyro 的关系</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Gas Integrator（SPH）</th>
+<th>FLIP / Pyro</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>不可压缩</td>
+<td>靠粒子间的力近似</td>
+<td>靠压力投影精确保证</td>
+</tr>
+<tr class="even">
+<td>时间积分的位置</td>
+<td>积分粒子的力 → 速度 → 位置</td>
+<td>网格上算速度；粒子位置在 FLIP 里沿速度场平流</td>
+</tr>
+<tr class="odd">
+<td>对步长的敏感度</td>
+<td>高，常需要很多子步</td>
+<td>低，几个子步通常够</td>
+</tr>
+</tbody>
+</table></div>
+<p>FLIP Solver 文档里也提到这一点：FLIP 每帧只需要很少的时间步，而 SPH 往往需要 7 到 20 步甚至更多才能稳定（待查：步数没有对过文档原文）。</p>
+<p>相关的两页在 Gas Dynamics 库：Gas Advect Field（网格侧的”时间积分”是回溯路径，Trace Method 也有同样的阶数取舍），Gas External Force（给速度场加力的网格版）。</p>
+<h2 id="术语约定">术语约定</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层级</th>
+<th>推荐术语</th>
+<th>常用说法</th>
+<th>用法规则</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>工程实现层</td>
+<td>Gas Integrator（粒子）、Gas Advect Field 的 Trace Method（网格）</td>
+<td>Gas Advect 节点里的积分方式</td>
+<td>写笔记时注明：这是 UI 里对上述数值方法的一种封装，不要给它创造新名字。</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（1 篇）：Gas Integrator（粒子的时间积分：Euler / RK / 自适应 RK）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="decomp.html"><span>← 20</span>矩阵分解</a><a class="n" href="order.html"><span>22 →</span>阶数与 Big-O：误差阶 vs 复杂度</a></nav>
+</main>
+</body>
+</html>

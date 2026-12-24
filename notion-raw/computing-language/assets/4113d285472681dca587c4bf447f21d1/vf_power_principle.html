@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功耗与频率：一条曲线，两个旋钮</title>
+<style>
+  :root{
+    --paper:#FBFCFE;
+    --ink:#1C2333;
+    --mute:#6B7385;
+    --grid:#E3E8F1;
+    --stock:#3B5BDB;
+    --uv:#0CA678;
+    --cap:#E8A10A;
+    --lock:#C2255C;
+    --serif:"STIX Two Text","Cambria Math","Cambria","Times New Roman",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans)}
+  .wrap{max-width:480px;margin:0 auto;padding:20px 16px 16px;position:relative}
+
+  .formula{
+    font-family:var(--sans);font-weight:500;font-size:13px;line-height:1.6;
+    margin:0 0 2px 8px;
+  }
+  .formula i{font-style:italic}
+  .formula .op{color:var(--mute);font-style:normal}
+  .formula sub,.formula sup{font-size:.58em;font-style:normal;line-height:0;position:relative}
+  .formula sub{vertical-align:baseline;top:.32em;margin-left:.04em}
+  .formula sup{vertical-align:baseline;top:-.62em;margin-left:.04em}
+  .formula .op{margin:0 .22em}
+  .formula .v{color:var(--stock)}
+  .note{font-size:13px;color:var(--mute);margin:0 0 6px 8px}
+  .note i{font-family:var(--serif);font-size:15px}
+
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  .axis{stroke:var(--ink);stroke-width:1.2;fill:none}
+  .gridl{stroke:var(--grid);stroke-width:1}
+  .axlab{font-family:var(--sans);font-size:16px;font-weight:500;fill:var(--ink)}
+  .axsub{font-size:12px;fill:var(--mute)}
+  .stock{stroke:var(--stock);stroke-width:3;fill:none;stroke-linecap:round}
+  .uv{stroke:var(--uv);stroke-width:3;fill:none;stroke-dasharray:2 7;stroke-linecap:round}
+  .cap{stroke:var(--cap);stroke-width:1.6;stroke-dasharray:6 5}
+  .lock{stroke:var(--lock);stroke-width:1.6;stroke-dasharray:6 5}
+  .tan{stroke:var(--mute);stroke-width:1.2;opacity:.0;transition:opacity .25s}
+  .tan.on{opacity:.8}
+  .zone{fill:var(--stock);opacity:0;transition:opacity .25s}
+  .zone.on{opacity:.07}
+
+  .hot{cursor:pointer;outline:none}
+  .hot .ring{fill:var(--paper);stroke-width:2.2;transition:r .18s}
+  .hot .halo{fill:currentColor;opacity:0;transition:opacity .18s}
+  .hot:hover .halo,.hot:focus-visible .halo,.hot.active .halo{opacity:.16}
+  .hot:focus-visible .ring{stroke-width:3}
+  .hot .dot{fill:currentColor}
+
+  .legend{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 0 8px;font-size:13px;color:var(--mute)}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .sw{width:26px;height:0;border-top:3px solid}
+  .hint{font-size:12px;color:var(--mute);margin:10px 0 0 8px}
+
+  .tip{
+    position:absolute;pointer-events:none;max-width:290px;
+    background:#fff;border:1px solid var(--grid);border-left:3px solid var(--c,var(--stock));
+    padding:10px 12px 11px;border-radius:4px;box-shadow:0 6px 24px rgba(28,35,51,.12);
+    font-size:13.5px;line-height:1.6;color:var(--ink);
+    opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;
+  }
+  .tip.show{opacity:1;transform:none}
+  .tip h4{margin:0 0 3px;font-size:14.5px;font-weight:600;color:var(--c,var(--stock))}
+  .tip p{margin:0}
+  .tip .eq{font-family:var(--sans);font-style:normal;font-size:14px;display:block;margin:4px 0 2px}
+  .tip .data{display:block;margin-top:6px;padding-top:6px;border-top:1px solid var(--grid);font-size:12.5px;color:var(--mute)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="formula">P = P₀ + C·<span class="v">V²</span>·f</div>
+  <p class="note">频率 f 越高，需要的电压 V(f) 越高，且最低不低于 Vₘᵢₙ</p>
+
+  <svg id="chart" viewBox="0 0 520 330" role="img" aria-label="功耗随频率变化的曲线，带六个可查看说明的标记点"></svg>
+
+  <div class="legend">
+    <span><i class="sw" style="border-color:var(--stock)"></i>默认曲线</span>
+    <span><i class="sw" style="border-color:var(--uv);border-top-style:dotted"></i>降压后</span>
+    <span><i class="sw" style="border-color:var(--cap);border-top-style:dashed"></i>功耗上限</span>
+    <span><i class="sw" style="border-color:var(--lock);border-top-style:dashed"></i>锁频</span>
+  </div>
+  <div class="tip" id="tip" role="tooltip"></div>
+</div>
+
+<script>
+(function(){
+  const NS="http://www.w3.org/2000/svg";
+  const svg=document.getElementById('chart');
+  const tip=document.getElementById('tip');
+  const wrap=document.getElementById('wrap');
+
+  // plot box
+  const VBW=520;
+  const X0=62,X1=490,Y0=280,Y1=20;
+  // stylised model, f in [0,1]
+  const P0=0.16, A=0.30, B=1.10;
+  const Pstock=f=>P0+A*f+B*f*f*f;
+  const k=f=>{const t=Math.min(1,Math.max(0,(f-0.25)/0.55));return 1-0.30*t*t*(3-2*t);}; // undervolt only bites once V leaves Vmin
+  const Puv=f=>P0+(A*f+B*f*f*f)*k(f);
+  const Pmax=Pstock(1)*1.04;
+  const sx=f=>X0+f*(X1-X0);
+  const sy=p=>Y0-(p/Pmax)*(Y0-Y1);
+
+  const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;};
+  const path=fn=>{let d="";for(let i=0;i<=200;i++){const f=i/200;d+=(i?"L":"M")+sx(f).toFixed(1)+" "+sy(fn(f)).toFixed(1);}return d;};
+
+  // grid
+  for(let i=1;i<=4;i++){const y=Y0-(Y0-Y1)*i/4;el('line',{x1:X0,x2:X1,y1:y,y2:y,class:'gridl'});}
+  for(let i=1;i<=4;i++){const x=X0+(X1-X0)*i/4;el('line',{x1:x,x2:x,y1:Y0,y2:Y1,class:'gridl'});}
+
+  // zones (highlighted on hover)
+  const zoneTop=el('rect',{x:sx(0.91),y:Y1,width:X1-sx(0.91),height:Y0-Y1,class:'zone'});
+
+  // tangent from origin
+  let ft=0.01,best=0;for(let i=1;i<=1000;i++){const f=i/1000;const r=f/Pstock(f);if(r>best){best=r;ft=f;}}
+  const tanLine=el('line',{x1:sx(0),y1:sy(0),x2:sx(Math.min(1,ft*1.9)),y2:sy(Pstock(ft)*Math.min(1,ft*1.9)/ft),class:'tan'});
+
+  // limits
+  const fCap=0.82, pCap=Pstock(fCap);
+  el('line',{x1:X0,x2:X1,y1:sy(pCap),y2:sy(pCap),class:'cap'});
+  const fLock=0.88;
+  el('line',{x1:sx(fLock),x2:sx(fLock),y1:Y0,y2:Y1+10,class:'lock'});
+
+  // curves
+  el('path',{d:path(Puv),class:'uv'});
+  el('path',{d:path(Pstock),class:'stock'});
+
+  // axes
+  el('path',{d:`M${X0} ${Y1-6}V${Y0}H${X1+8}`,class:'axis'});
+  el('path',{d:`M${X0-4} ${Y1}L${X0} ${Y1-8}L${X0+4} ${Y1}`,class:'axis'});
+  el('path',{d:`M${X1} ${Y0-4}L${X1+8} ${Y0}L${X1} ${Y0+4}`,class:'axis'});
+  const t1=el('text',{x:X1+4,y:Y0+28,'text-anchor':'end',class:'axlab'});t1.textContent='f';
+  const t1s=el('text',{x:X1-12,y:Y0+28,'text-anchor':'end',class:'axsub'});t1s.textContent='频率（≈ 性能）';
+  const t2=el('text',{x:X0-14,y:Y1+6,'text-anchor':'end',class:'axlab'});t2.textContent='P';
+  const t2s=el('text',{x:X0-14,y:Y1+24,'text-anchor':'end',class:'axsub'});t2s.textContent='功耗';
+  // P0 tick
+  el('line',{x1:X0-5,x2:X0,y1:sy(P0),y2:sy(P0),class:'axis'});
+
+  // undervolt arrow at lock
+  const yS=sy(Pstock(fLock)), yU=sy(Puv(fLock));
+  el('path',{d:`M${sx(fLock)+14} ${yS+6}V${yU-8}`,stroke:'var(--uv)','stroke-width':1.6,fill:'none'});
+  el('path',{d:`M${sx(fLock)+10} ${yU-12}L${sx(fLock)+14} ${yU-5}L${sx(fLock)+18} ${yU-12}`,stroke:'var(--uv)','stroke-width':1.6,fill:'none'});
+
+  const fSweet=0.62;
+  const spots=[
+    {f:0,p:P0,c:'var(--mute)',t:'固定开销 P₀',
+     b:'频率为零也要付的功耗：CPU 的 IO die 与内存控制器，GPU 的显存与显存控制器，再加上漏电。它把整条曲线抬高，所以功耗压得太低反而不划算。'},
+    {f:ft,p:Pstock(ft),c:'var(--ink)',t:'切点：每瓦性能最高',
+     b:'从原点出发、与曲线相切的那条直线，斜率最小，所以这一点“性能 ÷ 功耗”最大。左边被 P₀ 拖累，右边被电压拖累。',
+     eq:'max f / P(f)',on:()=>tanLine.classList.add('on'),off:()=>tanLine.classList.remove('on')},
+    {f:fSweet,p:Pstock(fSweet),c:'var(--stock)',t:'甜点',
+     b:'曲线开始明显变陡之前的位置：性能约九成，功耗只有顶端的一半多一点。日常想要“几乎不掉性能又省电”，就停在这里。',
+     d:'实测：9950X PPT 135W → 89.7% 性能，130W（默认 176W）'},
+    {f:0.95,p:Pstock(0.95),c:'var(--stock)',t:'顶端',
+     b:'电压随频率一起上升，功耗按 V² f 增长，约等于 f³。频率再加 10%，功耗多出约 33%。',
+     eq:'P ∝ V²·f ≈ f³',on:()=>zoneTop.classList.add('on'),off:()=>zoneTop.classList.remove('on')},
+    {f:fCap,p:pCap,c:'var(--cap)',t:'旋钮一：功耗上限',
+     b:'规定总功耗不超过某个值，睿频算法自己沿曲线往下退，找到对应的频率。只在满载、撞到这条线时才生效，单线程照样能睿频。',
+     d:'CPU：BIOS 里的 PPT　GPU：Power Limit'},
+    {f:fLock,p:Puv(fLock),c:'var(--uv)',t:'旋钮二：降压',
+     b:'同一个频率，用更低的电压跑，整条曲线往下沉。功耗与 V² 成正比，电压降 5%，动态功耗少约 10%，频率一点不丢。压到 Vmin 就到底了。',
+     d:'CPU：Curve Optimizer 负偏移　GPU：正频率偏移 + 锁频（5070：+350 MHz、锁 2700 MHz，220W → 125W，性能 91%）'}
+  ];
+
+  let pinned=null;
+  function show(s,g){
+    tip.style.setProperty('--c',s.c);
+    tip.innerHTML=`<h4>${s.t}</h4><p>${s.b}</p>`+(s.eq?`<span class="eq">${s.eq}</span>`:'')+(s.d?`<span class="data">${s.d}</span>`:'');
+    const r=svg.getBoundingClientRect(), w=wrap.getBoundingClientRect();
+    const scale=r.width/VBW;
+    let x=r.left-w.left+sx(s.f)*scale+16, y=r.top-w.top+sy(s.p)*scale-12;
+    tip.classList.add('show');
+    const tw=tip.offsetWidth, th=tip.offsetHeight;
+    if(x+tw>w.width-6) x=r.left-w.left+sx(s.f)*scale-tw-16;
+    if(x<6) x=6;
+    if(y+th>w.height-6) y=w.height-th-6;
+    if(y<6) y=6;
+    tip.style.left=x+'px'; tip.style.top=y+'px';
+    s.on&&s.on();
+  }
+  function hide(s){tip.classList.remove('show');s&&s.off&&s.off();}
+
+  spots.forEach((s,i)=>{
+    const g=el('g',{class:'hot',tabindex:0,role:'button','aria-label':s.t,style:`color:${s.c}`});
+    el('circle',{cx:sx(s.f),cy:sy(s.p),r:15,class:'halo'},g);
+    el('circle',{cx:sx(s.f),cy:sy(s.p),r:7,class:'ring',stroke:s.c},g);
+    el('circle',{cx:sx(s.f),cy:sy(s.p),r:2.6,class:'dot'},g);
+    g.addEventListener('mouseenter',()=>{if(pinned===null)show(s,g)});
+    g.addEventListener('mouseleave',()=>{if(pinned===null)hide(s)});
+    g.addEventListener('focus',()=>show(s,g));
+    g.addEventListener('blur',()=>{if(pinned!==i)hide(s)});
+    g.addEventListener('click',e=>{
+      e.stopPropagation();
+      document.querySelectorAll('.hot').forEach(n=>n.classList.remove('active'));
+      if(pinned!==null&&pinned!==i)hide(spots[pinned]);
+      if(pinned===i){pinned=null;hide(s);return;}
+      pinned=i;g.classList.add('active');show(s,g);
+    });
+  });
+  document.addEventListener('click',()=>{if(pinned!==null){hide(spots[pinned]);document.querySelectorAll('.hot').forEach(n=>n.classList.remove('active'));pinned=null;}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pinned!==null){hide(spots[pinned]);pinned=null;}});
+})();
+</script>
+</body>
+</html>

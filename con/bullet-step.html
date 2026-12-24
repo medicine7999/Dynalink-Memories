@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bullet 一步的流程：宽相 → 窄相 → 求解 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="matrix.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="bullet-types.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>05</b>　Bullet　·　引用 3 篇笔记</div><h1>Bullet 一步的流程：宽相 → 窄相 → 求解</h1></div>
+<article>
+<p>一句话：宽相用冻结的胖 AABB 快速筛出”可能相撞的物体对”，窄相用真实形状算出接触点、法线、穿透深度，求解器把接触当成速度约束，用顺序冲量（即时回写式约束迭代）一轮轮推开物体。</p>
+<p>原页里嵌了一个二维动画 bullet_broadphase_2d.html（在原 Notion 页里，这里放不进来）。它画的是：实线框是紧盒子，每步按刚体当前位置和朝向重算，始终贴着物体；虚线框是胖盒子，插进树里后冻结不动，被紧盒子撑破时闪橙色、在新位置重建（重插计数加一）。A 是凸包 <code>btConvexHullShape</code>，B 是复合（凹）<code>btCompoundShape</code>，都在动态树里；地面是 <code>btBvhTriangleMeshShape</code>，在静态树里。拖 margin 滑块可以看到：余量越大，重插越少，但候选对越多，窄相越忙。</p>
+<figure class="f-bullet-step box"><span class="tag">图 · 宽相与窄相</span>
+<style>
+.f-bullet-step{margin:2.2em 0;padding:34px 20px 18px}
+.f-bullet-step svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-bullet-step .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-bullet-step button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-bullet-step button:hover{border-color:var(--acc);color:var(--acc)}
+.f-bullet-step button.main,.f-bullet-step button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-bullet-step input[type=range]{accent-color:var(--acc)}
+.f-bullet-step label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-bullet-step .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-bullet-step .ro span{display:block;color:var(--mute)}
+.f-bullet-step .fr{fill:none;stroke:var(--rule);stroke-width:1}
+.f-bullet-step .gnd{fill:var(--plane);stroke:var(--mute);stroke-width:1}
+.f-bullet-step .hat{stroke:var(--faint);stroke-width:1}
+.f-bullet-step .poly{fill:var(--plane);stroke:var(--ink);stroke-width:1.2}
+.f-bullet-step .com{fill:var(--ink)}
+.f-bullet-step .tight{fill:none;stroke:var(--mute);stroke-width:1}
+.f-bullet-step .fat{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:4 3;opacity:.75}
+.f-bullet-step .fat.fl{stroke:var(--hbd);stroke-width:2;opacity:1;fill:var(--hbd);fill-opacity:.08}
+.f-bullet-step .pair{stroke:var(--mute);stroke-width:1;stroke-dasharray:1.5 3}
+.f-bullet-step .cpt{fill:var(--acc)}
+.f-bullet-step .nrm{stroke:var(--acc);stroke-width:1.6}
+.f-bullet-step .imp{stroke:#8fe3f5;stroke-width:1.6}
+.f-bullet-step .pred{fill:none;stroke:#8fe3f5;stroke-width:1;stroke-dasharray:3 3}
+.f-bullet-step .lay{transition:opacity .2s}
+.f-bullet-step .lay.dim{opacity:.35}
+.f-bullet-step .lay.cur{opacity:1}
+.f-bullet-step .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-bullet-step .cn{font:12px system-ui,sans-serif;fill:var(--mute)}
+.f-bullet-step .sg text{font:12px system-ui,sans-serif;fill:var(--mute);text-anchor:middle}
+.f-bullet-step .sg circle{fill:var(--paper,transparent);stroke:var(--rule);stroke-width:1}
+.f-bullet-step .sg.on text{fill:var(--acc);font-weight:600}
+.f-bullet-step .sg.on circle{fill:var(--acc);stroke:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-bullet-step .sg.all circle{fill:var(--acc);stroke:var(--acc);opacity:.55}
+.f-bullet-step .sg.all text{fill:var(--ink)}
+.f-bullet-step .tkl{stroke:var(--rule);stroke-width:1}
+.f-bullet-step .tb{fill:var(--accfill)}
+.f-bullet-step .tl{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;fill:var(--accink)}
+.f-bullet-step .ld{stroke:var(--acc);stroke-width:.8}
+.f-bullet-step .mi{font:italic 13px Georgia,serif;fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="五个凸块在框里运动，每块有实线紧盒子和虚线胖盒子；上方一条六段流程刻度，播放时当前阶段高亮">
+<defs>
+<marker id="f-bullet-step-ma" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:var(--acc)"/></marker>
+<marker id="f-bullet-step-mc" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" style="fill:#8fe3f5"/></marker>
+<clipPath id="f-bullet-step-clip"><rect x="10" y="56" width="520" height="246"/></clipPath>
+</defs>
+<g id="f-bullet-step-tick"></g>
+<rect class="fr" x="10" y="56" width="520" height="246"/>
+<g clip-path="url(#f-bullet-step-clip)">
+<rect class="gnd" x="10" y="288" width="520" height="14"/>
+<g id="f-bullet-step-hatch"></g>
+<g id="f-bullet-step-gtx"></g>
+<g id="f-bullet-step-lbox" class="lay"></g>
+<g id="f-bullet-step-lpair" class="lay"></g>
+<g id="f-bullet-step-lpoly"></g>
+<g id="f-bullet-step-lpred" class="lay"></g>
+<g id="f-bullet-step-lcon" class="lay"></g>
+<g id="f-bullet-step-limp" class="lay"></g>
+<g id="f-bullet-step-ltag"></g>
+</g>
+<g id="f-bullet-step-leg"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" id="f-bullet-step-play">暂停</button>
+<button type="button" id="f-bullet-step-step">单步（下一阶段）</button>
+<button type="button" class="on" id="f-bullet-step-mode">逐阶段</button>
+<button type="button" id="f-bullet-step-reset">复位</button>
+<label>margin <input type="range" id="f-bullet-step-mg" min="0" max="30" step="1" value="6"><b id="f-bullet-step-mgv">6</b></label>
+</div>
+<p class="ro" id="f-bullet-step-ro"></p>
+<figcaption>五个凸块在框里运动（无重力，碰撞是弹性的），地面是静态物体，放在静态树里不更新。实线是紧盒子，每步按当前位置和朝向重算；虚线是胖盒子，等于紧盒子外加 margin、再顺着位移方向外推一段，插进树里后冻结，被紧盒子撑破时闪红并在新位置重插。点线连的是宽相给出的候选对，紫点和箭头是窄相用真实形状算出的接触点和法线，青色箭头是求解给的冲量。"逐阶段"模式按流程刻度一段段走；拖 margin 看重插次数和候选对数怎么此消彼长。</figcaption>
+<script>
+{
+const R = document.querySelector('.f-bullet-step');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => R.querySelector('#f-bullet-step-' + id);
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const tag = (g, x, y, txt) => { const w = [...txt].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e80 ? 11.6 : 6.9), 0) + 12; el('rect', { class: 'tb', x: x, y: y - 13, width: w, height: 18 }, g); const t = el('text', { class: 'tl', x: x + 6, y: y }, g); t.textContent = txt; return w; };
+
+// ---------------- 物理与碰撞（与 DOM 无关）
+const X0 = 10, X1 = 530, Y0 = 56, GY = 288, EXT_T = 0.25, ITER = 10, REST = 1;
+const ngon = (n, r, a0) => Array.from({ length: n }, (_, i) => [r * Math.cos(a0 + i * 2 * Math.PI / n), r * Math.sin(a0 + i * 2 * Math.PI / n)]);
+const INIT = [
+  { n: 'A', loc: ngon(5, 27, -1.57), x: 80, y: 130, vx: 58, vy: 26, w: 0.6 },
+  { n: 'B', loc: [[-26, 16], [28, 12], [-4, -26]], x: 212, y: 196, vx: -40, vy: 34, w: -0.8 },
+  { n: 'C', loc: [[-34, -12], [34, -12], [34, 12], [-34, 12]], x: 340, y: 120, vx: -34, vy: -44, w: 0.45 },
+  { n: 'D', loc: ngon(6, 22, 0), x: 250, y: 198, vx: 46, vy: -18, w: 1 },
+  { n: 'E', loc: [[-22, -16], [24, -10], [18, 18], [-16, 14]], x: 452, y: 274, vx: -48, vy: 30, w: -0.5 }];
+const GROUND = [[X0 - 40, GY], [X1 + 40, GY], [X1 + 40, GY + 60], [X0 - 40, GY + 60]];
+let B = [], margin = 6, totalRe = 0, hist = [];
+function reset() {
+  B = INIT.map(o => ({ n: o.n, loc: o.loc, x: o.x, y: o.y, th: 0, vx: o.vx, vy: o.vy, w: o.w, fat: null, fl: -1e9 }));
+  totalRe = 0; hist = []; B.forEach(b => { b.fat = fatOf(b, tightOf(b)); });
+}
+const verts = (b, x = b.x, y = b.y, th = b.th) => b.loc.map(([a, c]) => [x + a * Math.cos(th) - c * Math.sin(th), y + a * Math.sin(th) + c * Math.cos(th)]);
+const bbox = P => { let a = [1e9, 1e9, -1e9, -1e9]; for (const [x, y] of P) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.max(a[2], x); a[3] = Math.max(a[3], y); } return a; };
+const tightOf = b => bbox(verts(b));
+function fatOf(b, t) {
+  const f = [t[0] - margin, t[1] - margin, t[2] + margin, t[3] + margin];
+  const dx = b.vx * EXT_T, dy = b.vy * EXT_T;                 // 顺位移方向外推
+  if (dx < 0) f[0] += dx; else f[2] += dx;
+  if (dy < 0) f[1] += dy; else f[3] += dy;
+  return f;
+}
+const contains = (o, i) => i[0] >= o[0] && i[1] >= o[1] && i[2] <= o[2] && i[3] <= o[3];
+const overlap = (a, c) => a[0] <= c[2] && c[0] <= a[2] && a[1] <= c[3] && c[1] <= a[3];
+const GBOX = [X0, GY, X1, GY + 14];
+
+function inConvex(P, q) {
+  let s = 0;
+  for (let i = 0; i < P.length; i++) { const a = P[i], c = P[(i + 1) % P.length]; const cr = (c[0] - a[0]) * (q[1] - a[1]) - (c[1] - a[1]) * (q[0] - a[0]); if (Math.abs(cr) < 1e-9) continue; const sg = Math.sign(cr); if (s && sg !== s) return false; s = sg; }
+  return true;
+}
+function sat(PA, PB) {           // 分离轴：返回 法线（A→B）、穿透深度、接触点
+  let best = Infinity, n = null;
+  for (const P of [PA, PB]) for (let i = 0; i < P.length; i++) {
+    const a = P[i], c = P[(i + 1) % P.length]; let ax = [-(c[1] - a[1]), c[0] - a[0]]; const l = Math.hypot(ax[0], ax[1]); ax = [ax[0] / l, ax[1] / l];
+    let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+    for (const v of PA) { const d = v[0] * ax[0] + v[1] * ax[1]; a0 = Math.min(a0, d); a1 = Math.max(a1, d); }
+    for (const v of PB) { const d = v[0] * ax[0] + v[1] * ax[1]; b0 = Math.min(b0, d); b1 = Math.max(b1, d); }
+    const o = Math.min(a1 - b0, b1 - a0); if (o <= 0) return null;
+    if (o < best) { best = o; n = ax; }
+  }
+  const ca = PA.reduce((s, v) => [s[0] + v[0] / PA.length, s[1] + v[1] / PA.length], [0, 0]);
+  const cb = PB.reduce((s, v) => [s[0] + v[0] / PB.length, s[1] + v[1] / PB.length], [0, 0]);
+  if ((cb[0] - ca[0]) * n[0] + (cb[1] - ca[1]) * n[1] < 0) n = [-n[0], -n[1]];
+  const dot = v => v[0] * n[0] + v[1] * n[1];
+  const vb = PB.reduce((m, v) => dot(v) < dot(m) ? v : m), va = PA.reduce((m, v) => dot(v) > dot(m) ? v : m);
+  let p = inConvex(PA, vb) ? vb : inConvex(PB, va) ? va : [(va[0] + vb[0]) / 2, (va[1] + vb[1]) / 2];
+  return { n, depth: best, p };
+}
+
+// 一步的六段
+const W = { pred: null, pairs: null, con: null, isl: null, imp: null, re: 0 };
+function sPredict(dt) { W.pred = B.map(b => verts(b, b.x + b.vx * dt, b.y + b.vy * dt, b.th + b.w * dt)); W.pairs = W.con = W.isl = W.imp = null; }
+function sBroad(now) {
+  W.re = 0;
+  B.forEach(b => { const t = tightOf(b); b.tight = t; if (!contains(b.fat, t)) { b.fat = fatOf(b, t); b.fl = now; W.re++; } });
+  totalRe += W.re;
+  const P = [];
+  for (let i = 0; i < B.length; i++) { for (let j = i + 1; j < B.length; j++) if (overlap(B[i].fat, B[j].fat)) P.push([i, j]); if (overlap(B[i].fat, GBOX)) P.push([i, -1]); }
+  W.pairs = P;
+}
+function sNarrow() {
+  W.con = [];
+  for (const [i, j] of W.pairs) { const r = sat(verts(B[i]), j < 0 ? GROUND : verts(B[j])); if (r) W.con.push({ i, j, n: r.n, depth: r.depth, p: r.p, acc: 0 }); }
+}
+function sIslands() {
+  const par = B.map((_, i) => i), f = i => par[i] === i ? i : (par[i] = f(par[i]));
+  for (const c of W.con) if (c.j >= 0) par[f(c.i)] = f(c.j);       // 静态物体不把岛连在一起
+  const touched = new Set(W.con.map(c => c.i).concat(W.con.filter(c => c.j >= 0).map(c => c.j)));
+  const id = {}; let k = 0;
+  W.isl = B.map((_, i) => { if (!touched.has(i)) return -1; const r = f(i); if (!(r in id)) id[r] = k++; return id[r]; });
+  W.nIsl = k;
+}
+function sSolve() {
+  for (const c of W.con) { const vb = c.j < 0 ? [0, 0] : [B[c.j].vx, B[c.j].vy]; c.v0 = (vb[0] - B[c.i].vx) * c.n[0] + (vb[1] - B[c.i].vy) * c.n[1]; }
+  for (let it = 0; it < ITER; it++) for (const c of W.con) {          // 即时回写式约束迭代
+    const A = B[c.i], Bo = c.j < 0 ? null : B[c.j], ia = 1, ib = Bo ? 1 : 0;
+    const vr = ((Bo ? Bo.vx : 0) - A.vx) * c.n[0] + ((Bo ? Bo.vy : 0) - A.vy) * c.n[1];
+    const target = c.v0 < 0 ? -REST * c.v0 : vr > 0 ? vr : 0;
+    const dj = (target - vr) / (ia + ib), na = Math.max(0, c.acc + dj), d = na - c.acc; c.acc = na;   // 冲量 ≥ 0
+    A.vx -= d * ia * c.n[0]; A.vy -= d * ia * c.n[1]; if (Bo) { Bo.vx += d * ib * c.n[0]; Bo.vy += d * ib * c.n[1]; }
+  }
+  for (const c of W.con) {           // 单独修正穿透（不往速度里加能量）
+    const A = B[c.i], Bo = c.j < 0 ? null : B[c.j], k = c.depth * 0.8 / (Bo ? 2 : 1);
+    A.x -= k * c.n[0]; A.y -= k * c.n[1]; if (Bo) { Bo.x += k * c.n[0]; Bo.y += k * c.n[1]; }
+  }
+  W.imp = W.con.map(c => ({ p: c.p, n: c.n, j: c.acc }));
+}
+function sIntegrate(dt) {
+  for (const b of B) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.th += b.w * dt;
+    const t = tightOf(b);
+    if (t[0] < X0) { b.x += X0 - t[0]; b.vx = Math.abs(b.vx); }
+    if (t[2] > X1) { b.x -= t[2] - X1; b.vx = -Math.abs(b.vx); }
+    if (t[1] < Y0) { b.y += Y0 - t[1]; b.vy = Math.abs(b.vy); }
+    if (t[3] > GY + 10) { b.y -= t[3] - GY - 10; b.vy = -Math.abs(b.vy); }
+    const sp = Math.hypot(b.vx, b.vy); if (sp > 110) { b.vx *= 110 / sp; b.vy *= 110 / sp; } if (sp < 25) { b.vx *= 25 / (sp || 1); b.vy *= 25 / (sp || 1); }
+  }
+  hist.push({ p: W.pairs.length, c: W.con.length, r: W.re }); if (hist.length > 60) hist.shift();
+  W.pred = null;
+}
+const STAGES = ['预测运动', '宽相', '窄相', '分岛', '约束求解', '积分'];
+function runStage(k, dt, now) { [() => sPredict(dt), () => sBroad(now), sNarrow, sIslands, sSolve, () => sIntegrate(dt)][k](); }
+
+// ---------------- 画
+const tick = $('tick'), SEG = 520 / 6, sg = [];
+el('line', { class: 'tkl', x1: 10, y1: 38, x2: 530, y2: 38 }, tick);
+for (let x = 10; x <= 530; x += 520 / 24) el('line', { class: 'tkl', x1: x, y1: 38, x2: x, y2: (Math.round((x - 10) / (520 / 24)) % 4 === 0) ? 44 : 41 }, tick);
+STAGES.forEach((s, i) => { const g = el('g', { class: 'sg' }, tick), cx = 10 + SEG * (i + .5); el('circle', { cx, cy: 38, r: 4.5 }, g); const t = el('text', { x: cx, y: 24 }, g); t.textContent = s; sg.push(g); });
+const hat = $('hatch'); for (let x = 14; x < 530; x += 10) el('line', { class: 'hat', x1: x, y1: 302, x2: x + 10, y2: 290 }, hat);
+{ const g = $('gtx'), t = el('text', { class: 'lt', x: 524, y: 283, 'text-anchor': 'end' }, g); t.textContent = '地面 · 静态树，不更新'; }
+{ const g = $('leg'); let x = 14; const y = 326;
+  el('line', { class: 'tight', x1: x, y1: y - 4, x2: x + 18, y2: y - 4 }, g); let t = el('text', { class: 'lt', x: x + 24, y }, g); t.textContent = '紧盒子'; x += 74;
+  el('line', { class: 'fat', x1: x, y1: y - 4, x2: x + 18, y2: y - 4, style: 'opacity:1' }, g); t = el('text', { class: 'lt', x: x + 24, y }, g); t.textContent = '胖盒子'; x += 74;
+  el('line', { class: 'pair', x1: x, y1: y - 4, x2: x + 18, y2: y - 4 }, g); t = el('text', { class: 'lt', x: x + 24, y }, g); t.textContent = '候选对'; x += 74;
+  el('circle', { class: 'cpt', cx: x + 4, cy: y - 4, r: 3.5 }, g); el('line', { class: 'nrm', x1: x + 4, y1: y - 4, x2: x + 20, y2: y - 4, 'marker-end': 'url(#f-bullet-step-ma)' }, g); t = el('text', { class: 'lt', x: x + 28, y }, g); t.textContent = '接触点 / 法线'; x += 118;
+  el('line', { class: 'imp', x1: x, y1: y - 4, x2: x + 18, y2: y - 4, 'marker-end': 'url(#f-bullet-step-mc)' }, g); t = el('text', { class: 'lt', x: x + 24, y }, g); t.textContent = '冲量'; }
+const ISC = ['var(--hin)', 'var(--hfl)', 'var(--hbd)', '#8fe3f5', 'var(--acc)'];
+const rect = (g, b, cls) => el('rect', { class: cls, x: b[0].toFixed(1), y: b[1].toFixed(1), width: (b[2] - b[0]).toFixed(1), height: (b[3] - b[1]).toFixed(1) }, g);
+const poly = P => 'M' + P.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z';
+let phase = 3, phaseMode = true, playing = false;   // phase = 下一个要执行的阶段
+function draw(now) {
+  const cur = phaseMode ? (phase + 5) % 6 : -1;     // 刚执行完的阶段
+  sg.forEach((g, i) => { g.classList.toggle('on', i === cur); g.classList.toggle('all', cur < 0); });
+  const L = { lbox: 1, lpair: 1, lpred: 0, lcon: 2, limp: 4 };
+  for (const k in L) { const g = $(k); g.classList.toggle('cur', cur === L[k] || cur < 0); g.classList.toggle('dim', cur >= 0 && cur !== L[k]); }
+  const gb = $('lbox'), gp = $('lpair'), gpo = $('lpoly'), gpr = $('lpred'), gc = $('lcon'), gi = $('limp'), gt = $('ltag');
+  [gb, gp, gpo, gpr, gc, gi, gt].forEach(g => g.innerHTML = '');
+  let flashed = -1;
+  B.forEach((b, i) => {
+    rect(gb, tightOf(b), 'tight');
+    const fl = now - b.fl < 600; if (fl) flashed = i;
+    rect(gb, b.fat, 'fat' + (fl ? ' fl' : ''));
+    const ic = W.isl && cur !== 0 && cur !== 1 && cur !== 2 ? W.isl[i] : -1;
+    el('path', { class: 'poly', d: poly(verts(b)), style: ic >= 0 ? `stroke:${ISC[ic % 5]};stroke-width:2` : '' }, gpo);
+    el('circle', { class: 'com', cx: b.x.toFixed(1), cy: b.y.toFixed(1), r: 2.8 }, gpo);
+    const t = el('text', { class: 'lt', x: (b.x + 5).toFixed(1), y: (b.y - 5).toFixed(1) }, gpo); t.textContent = b.n;
+    if (W.pred && cur >= 0) { el('path', { class: 'pred', d: poly(W.pred[i]) }, gpr); }
+  });
+  if (W.pairs) for (const [i, j] of W.pairs) {
+    const a = B[i]; if (j < 0) el('line', { class: 'pair', x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: a.x.toFixed(1), y2: GY + 6 }, gp);
+    else el('line', { class: 'pair', x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: B[j].x.toFixed(1), y2: B[j].y.toFixed(1) }, gp);
+  }
+  if (W.con) for (const c of W.con) {
+    el('line', { class: 'nrm', x1: c.p[0].toFixed(1), y1: c.p[1].toFixed(1), x2: (c.p[0] + c.n[0] * 22).toFixed(1), y2: (c.p[1] + c.n[1] * 22).toFixed(1), 'marker-end': 'url(#f-bullet-step-ma)' }, gc);
+    el('circle', { class: 'cpt', cx: c.p[0].toFixed(1), cy: c.p[1].toFixed(1), r: 3.5 }, gc);
+  }
+  if (W.imp) for (const m of W.imp) { if (m.j < 0.5) continue; const l = Math.min(40, 8 + m.j * 0.35);
+    el('line', { class: 'imp', x1: m.p[0].toFixed(1), y1: m.p[1].toFixed(1), x2: (m.p[0] - m.n[0] * l).toFixed(1), y2: (m.p[1] - m.n[1] * l).toFixed(1), 'marker-end': 'url(#f-bullet-step-mc)' }, gi); }
+  // 标签：当前阶段最该看的东西
+  if (flashed >= 0 && (cur === 1 || cur < 0)) { const f = B[flashed].fat, x = Math.min(470, Math.max(14, f[0])), y = f[1] - 8 < 72 ? f[3] + 20 : f[1] - 8; tag(gt, x, y, '重插'); }
+  if (cur === 2 && W.con && W.con.length) { const c = W.con[0], x = Math.min(420, Math.max(14, c.p[0] + 26)), y = Math.max(76, c.p[1] - 26); tag(gt, x, y, '接触点 · 法线'); el('line', { class: 'ld', x1: x, y1: y + 5, x2: c.p[0], y2: c.p[1] }, gt); }
+  if (cur === 0 && W.pred) { const b = B[0], x = Math.min(440, b.x + 30), y = Math.max(76, b.y - 34); tag(gt, x, y, 'x* = x + v·dt'); }
+  if (cur === 3 && W.nIsl) { tag(gt, 16, 78, W.nIsl + ' 个岛 · 静态物体不连岛'); }
+  // 读数
+  const nd = W.pairs ? W.pairs.filter(p => p[1] >= 0).length : 0, ns = W.pairs ? W.pairs.length - nd : 0;
+  const avg = k => hist.length ? (hist.reduce((s, h) => s + h[k], 0) / hist.length).toFixed(2) : '–';
+  $('ro').innerHTML = `阶段：${cur < 0 ? '连续播放（每帧六段都跑一遍）' : STAGES[cur]}　margin = ${margin}`
+    + `<span>候选对 ${W.pairs ? W.pairs.length : '–'}（动×动 ${nd}，动×静 ${ns}）　真实接触 ${W.con ? W.con.length : '–'}　本步重插 ${W.re}　累计重插 ${totalRe}</span>`
+    + `<span>近 ${hist.length} 步平均：候选对 ${avg('p')}　真实接触 ${avg('c')}　重插 ${avg('r')}</span>`;
+}
+
+// ---------------- 播放
+const DT_PH = 0.2, PH_MS = 340;
+let raf = 0, tLast = 0, acc = 0;
+function advance(now) { runStage(phase, DT_PH, now); phase = (phase + 1) % 6; }
+function frame(t) {
+  if (!playing) return;
+  if (phaseMode) { acc += t - tLast; tLast = t; if (acc >= PH_MS) { acc = 0; advance(t); } }
+  else { const dt = Math.min(0.04, (t - tLast) / 1000); tLast = t; for (let k = 0; k < 6; k++) runStage(k, dt, t); }
+  draw(t); raf = requestAnimationFrame(frame);
+}
+function setPlay(on) { playing = on; $('play').textContent = on ? '暂停' : '播放'; cancelAnimationFrame(raf); if (on) { tLast = performance.now(); acc = 0; raf = requestAnimationFrame(frame); } }
+function setMode(pm) {
+  if (!pm && phaseMode) while (phase !== 0) advance(performance.now());   // 先把这一步走完
+  phaseMode = pm; $('mode').textContent = pm ? '逐阶段' : '连续'; $('mode').classList.toggle('on', pm); draw(performance.now());
+}
+$('play').addEventListener('click', () => setPlay(!playing));
+$('mode').addEventListener('click', () => setMode(!phaseMode));
+$('step').addEventListener('click', () => { setPlay(false); if (!phaseMode) setMode(true); advance(performance.now()); draw(performance.now()); });
+$('reset').addEventListener('click', () => { reset(); init(); });
+$('mg').addEventListener('input', e => { margin = +e.target.value; $('mgv').textContent = margin; B.forEach(b => { b.fat = fatOf(b, tightOf(b)); }); hist = []; draw(performance.now()); });
+function init() { W.re = 0; phase = 0; const now = performance.now(); advance(now); advance(now); advance(now); draw(now); }
+reset(); init();
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+setPlay(!reduce);
+}
+</script>
+</figure>
+<h2 id="一步里发生了什么">一步里发生了什么</h2>
+<p>对应 <code>btDiscreteDynamicsWorld::stepSimulation</code>：</p>
+<pre class="txt"><code>predict      先不管碰撞，按受力积分出&quot;下一步想去的位置&quot;
+broadphase   更新每个物体的 AABB，找出胖盒子重叠的物体对 → 候选对缓存（pair cache）
+narrowphase  对每个候选对，用真实碰撞形状算接触 → 接触流形（contact manifold）
+islands      互相接触的物体分成一个个&quot;岛&quot;，静止的岛可以整体睡眠
+solve × 10   接触 + 关节约束一起，用顺序冲量（即时回写式约束迭代）求速度修正
+integrate    用修正后的速度 v、w 更新位置和朝向</code></pre>
+<p>v 和 w 在这条流水线里的位置见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<h2 id="houdini-这一层sidefx-的封装">Houdini 这一层：SideFX 的封装</h2>
+<p>Houdini 的 RBD Bullet Solver 是对 Bullet Physics SDK（C++ 库）的封装。SideFX 加的接口是一一对应的：<code>RBD Packed Object</code> 转成 Bullet 内部的 <code>btRigidBody</code>，<code>RBD Constraints</code> 转成 <code>btConstraint</code>，<code>Static Object</code> 转成 Bullet 的 collision shape。几何体进 Bullet 之前的路径：</p>
+<pre class="txt"><code>几何体 (Polygon / SOP)
+  → RBD 前处理 (Assemble / RBD Pack / RBD Configure)
+  → Packed Primitive（代理几何体，带质量和形状属性）
+  → Bullet Solver：建刚体 → 宽相 → 窄相 → 约束求解 → 积分
+  → 输出更新后的 Packed Primitive（P、orient 等属性）</code></pre>
+<p>Bullet 的碰撞检测和 DOP 自带的那套完全不同：Bullet 用凸体分解、BVH 树、GJK/EPA 做刚体之间的碰撞，完全基于几何体和凸体运算；Houdini 自带的老 RBD Solver（Rigid Body Solver）是基于 SDF 体积（Volume）的碰撞。</p>
+<h2 id="宽相只回答谁和谁可能撞">宽相：只回答”谁和谁可能撞”</h2>
+<p>默认实现是 <code>btDbvtBroadphase</code>，动态 AABB 树。另有 <code>btAxisSweep3</code>（SAP：按 x/y/z 排序后扫描，只比较在轴上区间重叠的对）和 <code>btSimpleBroadphase</code>（全部两两比较）。</p>
+<p>每个物体身上有两个盒子。紧盒子每步按当前变换重算；AABB 轴对齐，不随物体旋转，转动时只是变宽或变窄。它只用来判断”树要不要更新”，不参与任何碰撞判定。胖盒子是紧盒子外加一圈余量（约 0.05，还会顺着位移方向外推），存进树里并冻结，宽相查询用的是它。</p>
+<p>增量更新：紧盒子还在胖盒子里，树不动；撑破了，只把这一个叶子摘下、重做胖盒子、插回（约 log n）。大多数物体一步走得很少，所以每帧只重插少数几个，比整棵重建（约 n·log n）便宜。代价是胖盒子偏大，候选对偏多；树反复插拔会变不平衡，Bullet 每帧做少量再平衡。</p>
+<p>整个场景有两棵树，这和”紧 / 胖”是两件事，说的是胖盒子存放在哪里。静态树放地面、墙等永远不动的物体，基本从不更新；动态树放会动的物体，长时间不动的会被挪进静态那一棵。动态×动态在动态树内部求重叠，动态×静态是动态树对静态树，静态×静态从不检测。</p>
+<p>宽相概念上很简单（胖盒子两两求重叠），难在怎么快：树（父节点不重叠，整棵子树跳过）、增量更新、候选对缓存（只处理新增和消失的对，还能给求解器提供上一帧的接触信息）。</p>
+<h2 id="窄相用真实形状算碰没碰碰在哪">窄相：用真实形状算”碰没碰、碰在哪”</h2>
+<p>窄相完全不用盒子，输出的是接触点、法线、穿透深度，不是候选对（候选对是宽相给的）。它按形状组合分派算法（collision dispatcher）：凸对凸用 GJK 判断是否相交、求最近距离（在两形状的差集上迭代逼近离原点最近的点），用 EPA 求穿透深度和法线（从相交的差集向外扩多面体，找最浅的穿出方向）；球、盒、胶囊等简单形状有专门的解析算法；凹三角 mesh（静态）先过中相，用 mesh 自己的三角形 BVH 找出可能碰到的那几个三角形，再逐三角形做凸对三角形；复合形状先用子形状的包围树筛子块，再逐个子凸块计算，会动的凹物体一般就是这样用凸块拼出来的。</p>
+<p>接触流形：每对物体最多保留 4 个接触点，跨帧复用，离开超过阈值（contact breaking threshold，默认约 0.02）才删除。</p>
+<h2 id="求解把接触当成速度约束">求解：把接触当成速度约束</h2>
+<p>每个接触点生成一条法向约束（不许互相靠近，冲量 ≥ 0）和两条切向摩擦约束（冲量受 μ·法向冲量限制，即摩擦锥）。顺序冲量就是一个约束一个约束地算冲量、立刻改速度，迭代多轮（默认 10 次）逐步收敛，写回时机的讨论见 <a href="iterate.html">即时回写与冻结旧态</a>。Warm starting 用接触流形里缓存的上一帧冲量做初值，堆叠更稳。穿透修正由 ERP（默认 0.2）把位置误差按比例折回速度；开启 split impulse 时，修正穿透用单独的”位置冲量”，不往速度里注入额外能量（避免弹飞）。弹性（restitution）加在法向约束的目标速度里。</p>
+<p>这一轮轮迭代在解的是一个冲量方程组：</p>
+<pre class="txt"><code>A λ = b
+A = J M⁻¹ Jᵀ              // n×n 有效质量矩阵；J 是约束方向矩阵，M 是质量矩阵
+b = −(J v + b_bias)        // 汇总约束误差和偏置量（b_bias 就是把位置误差折回速度的那一项）
+λ = [λ₁, λ₂, …, λₙ]ᵀ       // 每条约束的强度（冲量大小），待求</code></pre>
+<p>A 一般较大且稀疏，所以用即时回写式约束迭代加截断（clamp）去近似求解。这个结构和 XPBD 位置层的是同一个，见 <a href="matrix.html">约束的矩阵形式</a>。</p>
+<h2 id="我原来以为-实际上">我原来以为 → 实际上</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>我原来以为</th>
+<th>实际上</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>包围盒应该跟着刚体一起走</td>
+<td>紧盒子跟着走；树里的胖盒子冻结，撑破才重建</td>
+<td>让树大部分时候不用动，省掉更新开销</td>
+</tr>
+<tr class="even">
+<td>紧盒子是窄相用的，胖盒子是宽相用的</td>
+<td>两个都属于宽相；紧盒子只决定树要不要更新</td>
+<td>窄相完全不用盒子，用真实形状</td>
+</tr>
+<tr class="odd">
+<td>窄相用凹面体计算”可能的碰撞对”</td>
+<td>候选对是宽相给的；窄相算接触点、法线、穿透深度</td>
+<td>分工：宽相筛，窄相精算</td>
+</tr>
+<tr class="even">
+<td>宽相就是胖盒子两两求重叠</td>
+<td>概念对；难点是避免真的两两比较</td>
+<td>树、增量更新、pair cache 都是为了快</td>
+</tr>
+<tr class="odd">
+<td>紧 / 胖 / 静态 / 动态是四种盒子</td>
+<td>紧 / 胖是每个物体的两个盒子；静态 / 动态是两棵树</td>
+<td>静态×静态不用测，单独一棵树能把大片地形整块排除</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="对照我的鱼群工程fish_school">对照我的鱼群工程（fish_school）</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>Bullet</th>
+<th>鱼群（POP）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>宽相</td>
+<td>动态 AABB 树里的胖盒子求重叠</td>
+<td><code>pcfind</code> 半径 0.25 找邻居 + 包围球相交 → <code>nbrs[]</code></td>
+</tr>
+<tr class="even">
+<td>窄相</td>
+<td>GJK / EPA、解析公式、mesh 逐三角形</td>
+<td>前胶囊线段最近点：d = r1 + r2 − |pq|，法线 n</td>
+</tr>
+<tr class="odd">
+<td>求解</td>
+<td>顺序冲量（速度层），默认 10 次</td>
+<td>沿 n 各推 ½d，冻结旧态 ×3（位置层），再 v += ΔP / dt 写回速度</td>
+</tr>
+</tbody>
+</table></div>
+<p>鱼的尺寸接近、只有 440 条、几乎每条都在动，增量更新省不下多少，<code>pcfind</code> 每子步整棵重建也只要微秒级，所以不照搬 DBVT。值得学的是：搜索半径要覆盖最大包围体。实测 bound 最大 0.085，2 × 0.085 = 0.17 &lt; 0.25，不漏检。</p>
+<h2 id="低速抖动的修正">低速抖动的修正</h2>
+<p>低速时速度方向来回翻转，就是求解器没收敛的抖动。做法：检测刚体在低速时速度方向频繁翻转，把这种情况记为一次 jitter；计数超过阈值，就把线速度、角速度清零，并把 transform 设回上一帧；同时如果加速度过大（acc &gt; max_acc），说明是真实的剧烈运动，把计数清零，避免误判。工程文件 fixJittering.hiplc 在原 Notion 页里。</p>
+<p>代码跑在 DOP 里的 SOP Solver 中，输入 0 是当前帧，输入 1 是上一帧（带着上一帧写下的 <code>v_sign</code> 和 <code>_jitter_count</code>）。<code>f@_acc</code>、<code>f@_speed</code> 由上游节点算好，原页没给出（待查）。</p>
+<pre class="c"><code>vector prev_v_sign  = point(1, &quot;v_sign&quot;, @ptnum);
+float  jitter_count = point(1, &quot;_jitter_count&quot;, @ptnum);
+matrix m1 = getpackedtransform(1, @primnum);    // 上一帧的变换
+float acc     = f@_acc;
+float max_acc = chf(&quot;max_acceleration&quot;);
+
+vector v_sign = set(sign(@v.x), sign(@v.y), sign(@v.z));
+v@_prev_sign = prev_v_sign;
+v@v_sign     = v_sign;                           // 下一帧从输入 1 读回
+vector sign_change = abs(v_sign - prev_v_sign);
+
+if (f@age &gt; @TimeInc &amp;&amp;
+    f@_speed &lt; chf(&quot;min_vel&quot;) &amp;&amp;
+    (sign_change.x &gt; 0 || sign_change.y &gt; 0 || sign_change.z &gt; 0))
+    jitter_count += 1;
+else
+    jitter_count = max(0, jitter_count - 1);
+
+// 加速度过大：真实的剧烈运动，不算抖动
+if (acc &gt; max_acc)
+    jitter_count = 0;
+
+f@_jitter_count = jitter_count;
+
+if (jitter_count &gt; chi(&quot;jitter_threshold&quot;))
+{
+    v@v = {0, 0, 0};
+    v@w = {0, 0, 0};
+    setpackedtransform(0, @primnum, m1);         // 退回上一帧
+}</code></pre>
+<p>对原代码的改动：原文写 <code>v@sign</code> 却从上一帧读 <code>v_sign</code>，名字对不上，统一成 <code>v_sign</code>；原文计数一处写 <code>f@_jitter_count</code>、一处写 <code>i@_jitter_count</code>（会生成两个不同属性），统一成 float 的 <code>f@_jitter_count</code>；原文写 <code>f@_jitter_count = max(point(1,"_jitter_count",@ptnum), jitter_count)</code>，这样计数只增不减、衰减那一行失效，改成直接写 <code>jitter_count</code>；原文在加速度过大时只清了属性、没清局部变量，同一步里后面的阈值判断仍会触发，改成清局部变量；原文加速度过大时 <code>setpackedtransform(0, @primnum, m0)</code> 把当前帧变换设回当前帧，等于什么都没做，删掉。</p>
+<blockquote class="src"><p>原笔记（3 篇）：Bullet 碰撞流程：宽相 → 窄相 → 求解、Bullet Solver 流程图、刚体抖动修正</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="matrix.html"><span>← 04</span>约束的矩阵形式</a><a class="n" href="bullet-types.html"><span>06 →</span>Bullet 约束种类与参数</a></nav>
+</main>
+</body>
+</html>

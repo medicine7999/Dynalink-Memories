@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>矩阵：线性映射的编码 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="glossary.html" aria-label="上一篇">←</a><span class="dim mono">03 / 22</span><a href="transform.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>03</b>　底座：线性代数　·　引用 5 篇笔记</div><h1>矩阵：线性映射的编码</h1></div>
+<article>
+<p>矩阵是线性映射的编码方式。线性规则一定，矩阵的形状、乘法、顺序都被逼出来，没有一条是任意规定的；列 = 基向量的落点，是贯穿整个线性代数底座的钥匙。</p>
+<p>这一页和后面几页的目录，就是总纲页上那条”一句话串起来”的链，原话照录（只把人名改成括号）：</p>
+<blockquote>
+<p>列 = 基向量落点 → m×n 由入口出口决定 → 乘法是复合（中间维度对上、从右往左、结合不交换）→ 逆和行列式只属方阵 → 维数守恒 → 平移升一维成剪切，4×4 = 三根轴 + 原点 → 前三列方向是旋转、长度是缩放，第四列是位置 → 12 个数参数化无损编码整个空间的仿射变换 → 历史上先有解方程的数表，后有坐标代换与复合乘法（Cayley），再借射影几何装进平移。</p>
+</blockquote>
+<p>链的前半段（到”维数守恒”）在本页；从”平移升一维成剪切”开始在<a href="transform.html">仿射变换与齐次坐标</a>。点积、外积、叉积的几何意义和矩阵写法在<a href="products.html">向量的积</a>，分解（上下三角、正交、SVD）在<a href="decomp.html">矩阵分解</a>。</p>
+<h2 id="先看一步怎么算">先看一步怎么算</h2>
+<pre class="txt"><code>A        = [ f(e₁) | f(e₂) | … | f(eₙ) ]          // 第 j 列 = 第 j 个基向量的落点，每列 m 个分量 → m×n
+A·x      = x₁·f(e₁) + x₂·f(e₂) + … + xₙ·f(eₙ)    // 用 x 的分量对各列做线性组合
+(A·B)[:,k] = A · (B[:,k])                         // AB 的第 k 列 = A 作用在 B 的第 k 列上：先 B 后 A
+det A    = 单位正方形（立方体）被映射后的有向面积（体积）</code></pre>
+<p>这四行就是本页全部内容的压缩：映射只看基向量去哪了，矩阵把这些落点并排写下，乘向量是拿分量混合各列，乘矩阵是复合，行列式是体积缩放。</p>
+<figure class="f-na-matrix box"><span class="tag">图 · 列 = 基向量落点</span>
+<style>
+.f-na-matrix{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-matrix svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-na-matrix .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-matrix button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-matrix button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-matrix button.main,.f-na-matrix button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-matrix .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-matrix .ro span{display:block;color:var(--mute)}
+.f-na-matrix .tg{fill:var(--accfill)}
+.f-na-matrix .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-matrix .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-matrix .n1{font:13px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-na-matrix .n2{font:13px ui-monospace,Menlo,Consolas,monospace;fill:var(--hin)}
+.f-na-matrix .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-matrix .z1{font:12px sans-serif;fill:var(--acc)}
+.f-na-matrix .z2{font:12px sans-serif;fill:var(--hin)}
+.f-na-matrix .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-matrix .m1{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-na-matrix .m2{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hin)}
+.f-na-matrix .ax0{stroke:var(--rule);stroke-width:1}
+.f-na-matrix .gd{stroke:var(--line);stroke-width:1}
+.f-na-matrix .gd0{stroke:var(--faint);stroke-width:1}
+.f-na-matrix .sq0{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-na-matrix .sq{fill:var(--hov);stroke:var(--acc);stroke-width:1;fill-opacity:.7}
+.f-na-matrix .sqb{fill:var(--hov);stroke:var(--hin);stroke-width:1;fill-opacity:.5}
+.f-na-matrix .v1{stroke:var(--acc);stroke-width:2;fill:none}
+.f-na-matrix .v2{stroke:var(--hin);stroke-width:2;fill:none}
+.f-na-matrix .h1{fill:var(--acc)}
+.f-na-matrix .h2{fill:var(--hin)}
+.f-na-matrix .d1{stroke:var(--acc);stroke-width:1.2;stroke-dasharray:4 3;fill:none}
+.f-na-matrix .d2{stroke:var(--hin);stroke-width:1.2;stroke-dasharray:4 3;fill:none}
+.f-na-matrix .fl{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}
+.f-na-matrix .fl1{stroke:var(--acc);stroke-width:2.2;fill:none;stroke-linecap:round}
+.f-na-matrix .fl2{stroke:var(--hin);stroke-width:2.2;fill:none;stroke-linecap:round}
+.f-na-matrix .flg{stroke:var(--faint);stroke-width:1.4;fill:none;stroke-dasharray:3 3;stroke-linecap:round}
+.f-na-matrix .px{fill:var(--ink)}
+.f-na-matrix .hd{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow));cursor:grab}
+.f-na-matrix .hdb{fill:var(--hin);cursor:grab}
+.f-na-matrix .hit{fill:transparent;cursor:grab;touch-action:none}
+.f-na-matrix .br{stroke:var(--ink);stroke-width:1.2;fill:none}
+.f-na-matrix .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="左边是二维平面，紫色和蓝色两根箭头是两个基向量的落点，也就是矩阵的两列；拖动箭头尖，网格、单位正方形和字母 F 跟着变；右边显示矩阵、行列式和 A 乘 x 的列组合">
+<defs><clipPath id="f-na-matrix-clip"><rect x="10" y="10" width="320" height="320"/></clipPath></defs>
+<g class="f-na-matrix-st"></g>
+<g class="f-na-matrix-pl" clip-path="url(#f-na-matrix-clip)"></g>
+<g class="f-na-matrix-rt"></g>
+<g class="f-na-matrix-hd"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="id">单位阵</button>
+<button type="button" data-op="rot">旋转 30°</button>
+<button type="button" data-op="shear">剪切</button>
+<button type="button" data-op="flat">压扁</button>
+<button type="button" data-op="flip">翻转</button>
+<button type="button" class="main" data-op="cmp">先转再剪 vs 先剪再转</button>
+</div>
+<p class="ro" id="f-na-matrix-ro"></p>
+<figcaption>紫色箭头是 e₁ 的落点（矩阵第 1 列），蓝色箭头是 e₂ 的落点（第 2 列）。拖动两个箭头尖，整张网格跟着变：网格线还是直的、等距的、平行的，因为整个映射只由这两列决定。紫色面是单位正方形的像，它的有向面积就是行列式；把两列拖到一条线上，面积为 0，平面被压扁；拖过去交换左右，F 字反过来，行列式变负。虚线折线是 A·x = 1.5·列1 + 1·列2。按"先转再剪 vs 先剪再转"看同一个 F 走两条顺序，终点不同。</figcaption>
+<script>
+{
+/*CORE*/
+// 2×2 矩阵按列存：A = [[a, c], [b, d]]，第 1 列 (a, b) = e₁ 的落点，第 2 列 (c, d) = e₂ 的落点
+function M(a, b, c, d) { return { a, b, c, d }; }
+function apply(A, p) { return [A.a * p[0] + A.c * p[1], A.b * p[0] + A.d * p[1]]; }       // A·x = x₁·列1 + x₂·列2
+function mul(A, B) { const c1 = apply(A, [B.a, B.b]), c2 = apply(A, [B.c, B.d]); return M(c1[0], c1[1], c2[0], c2[1]); } // AB：先 B 后 A
+function det(A) { return A.a * A.d - A.c * A.b; }
+const ROT90 = M(0, 1, -1, 0), SHEAR = M(1, 0, 1, 1);          // 旋转 90°；剪切 x′ = x + y
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-matrix');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-na-matrix-st'), pl = root.querySelector('.f-na-matrix-pl');
+const rt = root.querySelector('.f-na-matrix-rt'), hd = root.querySelector('.f-na-matrix-hd');
+const ro = root.querySelector('#f-na-matrix-ro');
+const OX = 170, OY = 190, SC = 48, XV = [1.5, 1];
+const FSHAPE = [[[0, 0], [0, 1], [0.6, 1]], [[0, 0.5], [0.4, 0.5]]];   // 字母 F，看朝向
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let A = M(1, 0, 0, 1), cmp = false, drag = 0, anim = null;
+
+const X = x => OX + SC * x, Y = y => OY - SC * y;
+const f2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function arrow(p, q, c, h) {
+  const x1 = X(p[0]), y1 = Y(p[1]), x2 = X(q[0]), y2 = Y(q[1]);
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 2) return '';
+  const ux = dx / L, uy = dy / L, s = Math.min(9, L * 0.5), bx = x2 - ux * s, by = y2 - uy * s;
+  return `<path class="${c}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/><path class="${h}" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - uy * 4).toFixed(1)} ${(by + ux * 4).toFixed(1)}L${(bx + uy * 4).toFixed(1)} ${(by - ux * 4).toFixed(1)}Z"/>`;
+}
+function poly(B, pts) { return pts.map((p, i) => { const q = apply(B, p); return (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1); }).join(''); }
+function shapeF(B, cls) { return FSHAPE.map(s => `<path class="${cls}" d="${poly(B, s)}"/>`).join(''); }
+function square(B, cls) { return `<path class="${cls}" d="${poly(B, [[0, 0], [1, 0], [1, 1], [0, 1]])}Z"/>`; }
+function grid(B) {
+  let s = '';
+  for (let i = -6; i <= 6; i++) {
+    const c = i ? 'gd' : 'gd0';
+    s += `<path class="${c}" d="${poly(B, [[i, -9], [i, 9]])}"/><path class="${c}" d="${poly(B, [[-9, i], [9, i]])}"/>`;
+  }
+  return s;
+}
+function staticLayer() {
+  st.innerHTML = `<line class="ax0" x1="10" x2="330" y1="${OY}" y2="${OY}"/><line class="ax0" x1="${OX}" x2="${OX}" y1="10" y2="330"/>` +
+    `<path class="sq0" d="M${X(0)} ${Y(0)}H${X(1)}V${Y(1)}H${X(0)}Z"/><line class="sep" x1="338" x2="338" y1="14" y2="326"/>`;
+}
+function matText(x, y, B, t1, t2) {   // 右侧画一个 2×2 矩阵，第 1 列紫、第 2 列蓝
+  return `<path class="br" d="M${x + 6} ${y - 16}H${x}V${y + 34}H${x + 6}M${x + 128} ${y - 16}H${x + 134}V${y + 34}H${x + 128}"/>` +
+    `<text class="${t1}" x="${x + 54}" y="${y}" text-anchor="end">${f2(B.a)}</text><text class="${t1}" x="${x + 54}" y="${y + 24}" text-anchor="end">${f2(B.b)}</text>` +
+    `<text class="${t2}" x="${x + 118}" y="${y}" text-anchor="end">${f2(B.c)}</text><text class="${t2}" x="${x + 118}" y="${y + 24}" text-anchor="end">${f2(B.d)}</text>`;
+}
+function draw() {
+  if (cmp) return drawCmp();
+  const D = det(A), ax = apply(A, XV), c1 = [A.a, A.b], c2 = [A.c, A.d];
+  let s = grid(A) + square(A, 'sq') + shapeF(A, 'fl');
+  const h1 = [XV[0] * A.a, XV[0] * A.b];
+  s += `<path class="d1" d="M${X(0)} ${Y(0)}L${X(h1[0]).toFixed(1)} ${Y(h1[1]).toFixed(1)}"/><path class="d2" d="M${X(h1[0]).toFixed(1)} ${Y(h1[1]).toFixed(1)}L${X(ax[0]).toFixed(1)} ${Y(ax[1]).toFixed(1)}"/>`;
+  s += `<circle class="px" cx="${X(ax[0]).toFixed(1)}" cy="${Y(ax[1]).toFixed(1)}" r="4"/><text class="mt" x="${(X(ax[0]) + 8).toFixed(1)}" y="${(Y(ax[1]) - 6).toFixed(1)}">Ax</text>`;
+  s += arrow([0, 0], c1, 'v1', 'h1') + arrow([0, 0], c2, 'v2', 'h2');
+  s += `<text class="m1" x="${(X(c1[0]) + 9).toFixed(1)}" y="${(Y(c1[1]) + 16).toFixed(1)}">f(e₁)</text><text class="m2" x="${(X(c2[0]) + 9).toFixed(1)}" y="${(Y(c2[1]) - 8).toFixed(1)}">f(e₂)</text>`;
+  pl.innerHTML = s;
+  hd.innerHTML = `<circle class="hd" cx="${X(c1[0]).toFixed(1)}" cy="${Y(c1[1]).toFixed(1)}" r="6"/><circle class="hdb" cx="${X(c2[0]).toFixed(1)}" cy="${Y(c2[1]).toFixed(1)}" r="6"/>` +
+    `<circle class="hit" data-h="1" cx="${X(c1[0]).toFixed(1)}" cy="${Y(c1[1]).toFixed(1)}" r="16"/><circle class="hit" data-h="2" cx="${X(c2[0]).toFixed(1)}" cy="${Y(c2[1]).toFixed(1)}" r="16"/>`;
+  const st2 = Math.abs(D) < 0.02 ? '被压扁到一条线' : D < 0 ? '朝向翻转（F 反了）' : '朝向不变';
+  rt.innerHTML = tag(352, 18, '矩阵 A') + matText(360, 74, A, 'n1', 'n2') +
+    `<text class="z1" x="${389}" y="134" text-anchor="middle">列 1</text><text class="z2" x="${453}" y="134" text-anchor="middle">列 2</text>` +
+    `<text class="nm" x="352" y="170">det A = ad − bc</text><text class="nm" x="352" y="190">      = ${f2(D)}</text>` +
+    (st2.length > 7 ? `<text class="zh" x="352" y="212">面积 ×${f2(Math.abs(D))}</text><text class="zh" x="352" y="230">${st2}</text>` : `<text class="zh" x="352" y="212">面积 ×${f2(Math.abs(D))}，${st2}</text>`) +
+    `<text class="nm" x="352" y="262">A·x，x = (1.5, 1)</text><text class="zh" x="352" y="284">= 1.5·列1 + 1·列2</text><text class="nm" x="352" y="306">= (${f2(ax[0])}, ${f2(ax[1])})</text>`;
+  ro.innerHTML = `A = [[${f2(A.a)}, ${f2(A.c)}], [${f2(A.b)}, ${f2(A.d)}]]　det = ${f2(D)}　A·x = (${f2(ax[0])}, ${f2(ax[1])})` +
+    `<span>第 j 列 = f(eⱼ)；拖箭头尖就是在改一整列。${st2}。</span>`;
+}
+function drawCmp() {
+  const P1 = mul(SHEAR, ROT90), P2 = mul(ROT90, SHEAR);   // 先转再剪 = 剪·转；先剪再转 = 转·剪
+  let s = grid(M(1, 0, 0, 1)) + shapeF(M(1, 0, 0, 1), 'fl');
+  s += shapeF(ROT90, 'flg') + shapeF(SHEAR, 'flg');
+  s += square(P1, 'sq') + square(P2, 'sqb') + shapeF(P1, 'fl1') + shapeF(P2, 'fl2');
+  const e1 = apply(P1, [0.6, 1]), e2 = apply(P2, [0.6, 1]);
+  s += `<text class="z1" x="${(X(e1[0]) - 8).toFixed(1)}" y="${(Y(e1[1]) - 8).toFixed(1)}" text-anchor="end">先转再剪</text>`;
+  s += `<text class="z2" x="${(X(e2[0]) - 8).toFixed(1)}" y="${(Y(e2[1]) - 8).toFixed(1)}" text-anchor="end">先剪再转</text>`;
+  pl.innerHTML = s; hd.innerHTML = '';
+  rt.innerHTML = tag(352, 18, '顺序不能换') +
+    `<text class="z1" x="352" y="56">先转再剪 = 剪·转</text>` + matText(360, 82, P1, 'n1', 'n1') +
+    `<text class="z2" x="352" y="160">先剪再转 = 转·剪</text>` + matText(360, 186, P2, 'n2', 'n2') +
+    `<text class="zh" x="352" y="256">转 = 旋转 90°</text><text class="zh" x="352" y="276">剪 = x′ = x + y</text><text class="zh" x="352" y="304">AB 是先 B 后 A</text>`;
+  ro.innerHTML = `剪·转 = [[${f2(P1.a)}, ${f2(P1.c)}], [${f2(P1.b)}, ${f2(P1.d)}]]　转·剪 = [[${f2(P2.a)}, ${f2(P2.c)}], [${f2(P2.b)}, ${f2(P2.d)}]]` +
+    `<span>两个 det 都是 1（面积不变），但矩阵不相等：灰虚线是第一步之后的 F，紫、蓝是两种顺序的终点。</span>`;
+}
+function setCmp(on) { cmp = on; const b = root.querySelector('[data-op=cmp]'); if (b) { b.classList.toggle('on', on); b.textContent = on ? '回到拖动' : '先转再剪 vs 先剪再转'; } }
+function goTo(T) {
+  setCmp(false);
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  if (reduce) { A = T; draw(); return; }
+  const S0 = { ...A }, t0 = performance.now();
+  const tick = now => {
+    const u = Math.min(1, (now - t0) / 450), e = u * u * (3 - 2 * u);
+    A = M(S0.a + (T.a - S0.a) * e, S0.b + (T.b - S0.b) * e, S0.c + (T.c - S0.c) * e, S0.d + (T.d - S0.d) * e);
+    draw(); anim = u < 1 ? requestAnimationFrame(tick) : null;
+  };
+  anim = requestAnimationFrame(tick);
+}
+function toWorld(e) {
+  const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) * 540 / (r.width || 540), sy = (e.clientY - r.top) * 340 / (r.height || 340);
+  const snap = v => { const q = Math.round(v * 20) / 20, n = Math.round(v); return Math.abs(v - n) < 0.08 ? n : q; };
+  return [snap(Math.max(-3.2, Math.min(3.2, (sx - OX) / SC))), snap(Math.max(-2.8, Math.min(3.6, (OY - sy) / SC)))];
+}
+svg.addEventListener('pointerdown', e => {
+  const t = e.target && e.target.getAttribute ? e.target.getAttribute('data-h') : null;
+  if (!t || cmp) return;
+  drag = +t; if (anim) { cancelAnimationFrame(anim); anim = null; }
+  if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); e.preventDefault();
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = toWorld(e);
+  A = drag === 1 ? M(p[0], p[1], A.c, A.d) : M(A.a, A.b, p[0], p[1]); draw();
+});
+const end = () => { drag = 0; };
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op, c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6);
+  if (op === 'id') goTo(M(1, 0, 0, 1));
+  else if (op === 'rot') goTo(M(c, s, -s, c));
+  else if (op === 'shear') goTo(M(1, 0, 0.8, 1));
+  else if (op === 'flat') goTo(M(1, 0.5, 2, 1));
+  else if (op === 'flip') goTo(M(0, 1, 1, 0));
+  else if (op === 'cmp') { if (anim) { cancelAnimationFrame(anim); anim = null; } setCmp(!cmp); draw(); }
+});
+staticLayer(); A = M(1.2, 0.3, 0.4, 1.1); draw();
+}
+</script>
+</figure>
+<h2 id="线性空间允许做所有线性组合">线性空间：允许做所有线性组合</h2>
+<p>线性空间 = 元素 + 运算规则（加法、标量乘法）+ 8 条公理，它规定了允许怎么运算。本质只有一句：允许做所有线性组合。如果 a₁v₁ + a₂v₂ + … + aₙvₙ 仍然在 V 里，V 就是线性空间，里面的对象可以任意线性混合。</p>
+<p>只要能把一个对象放进线性空间，就能用线性工具处理它：用矩阵描述线性变换，做分解（SVD、QR、LU），用基底、维度、投影，用线性算子，用最优化方法（LSQR、共轭梯度），用谱理论（特征值、特征向量）。</p>
+<p>线性空间是公理系统，线性代数是这套公理的推论和应用，所以它的对象和定理都要遵守这些规则。研究顺序是：一个线性空间 → 从该空间到自身或另一个空间的线性映射 → 线性映射的矩阵表示 → 这些矩阵的性质（分解、秩、特征值等）。涉及的对象有基底、维度、张成、子空间、秩、线性变换、矩阵、特征值、SVD / QR / LU、正交、投影、内积空间、范数、距离。</p>
+<p>线性代数里很多工具比线性空间本身的公理更强，需要额外结构：内积（不是所有线性空间都有）、范数、正交性（需要内积）、完备性；矩阵乘法来自线性映射的复合（下面一节）；特征值也不是所有线性映射都能做特征分解。</p>
+<p>我在这页留过两条评论：“’线性代数’是完全构建在’线性空间（向量空间）’这一公理体系之上的。”以及”但是线性代数也是一个很广泛的概念他把所有符合线性代数定义的内容全部放在这里面”。另有一条早先的说法”很多线性代数方法——尤其是矩阵分解（LU/SVD/QR）——本身来自抽象代数的思想”，我后来自己更正为”并非来自抽象代数”：矩阵分解是从线性映射和解方程里长出来的。</p>
+<p>原页开头有一棵代数分类树，压成一句：线性代数（向量空间）是代数里最可计算的一支，旁边还有抽象代数（群、环、域、模、表示论）、交换代数与代数几何、连续变换群等分支。其中旋转群与旋转切空间（李群与李代数）那页已迁到 Constraints Dynamics 讲刚体旋转积分的地方。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　李群、李代数等对照表没收的人名术语叫什么；这里先按清单建议写”旋转群”“旋转切空间”，你要改就说。</p>
+</blockquote>
+<h2 id="线性映射只看基向量去哪了">线性映射只看基向量去哪了</h2>
+<p>线性规则是两条：f(u + v) = f(u) + f(v)，f(c·v) = c·f(v)。推论是 f(x) = x₁f(e₁) + x₂f(e₂) + … + xₙf(eₙ)，知道 n 个基向量的落点，整个映射就确定了。矩阵就是把这些落点并排写下：第 j 列 = f(eⱼ)。</p>
+<p>为什么系数能排成表：线性公式的形状是固定的，每个输出都是所有输入的加权和，唯一可变的信息是权重。每个权重由”哪个输出 i、哪个输入 j”两个下标确定，于是自然排成二维表。aᵢⱼ = 输入 j 对输出 i 的贡献率 = 斜率 = ∂yᵢ/∂xⱼ。一维的 y = a·x 里，a 就是 1×1 矩阵；非线性函数在某点取全部偏导排成表，就是局部拉伸矩阵（Jacobian，局部线性近似，见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
+<p>矩阵不是集合：每个数的位置有意义，m×n 矩阵 = m×n 维空间中的一个点。矩阵也是一张查找表，但只在基向量上采样；因为线性，这几个点就够，无需插值、无误差。它和 ramp、VDB 这类采样表的对比放在<a href="transform.html">仿射变换与齐次坐标</a>开头的”参数化而非采样”。</p>
+<h2 id="从线性规则推出的结构">从线性规则推出的结构</h2>
+<p>形状 m×n：输入 n 维 → n 列；每个落点有 m 个分量 → m 行。读作”从 n 维到 m 维”，右边入口、左边出口。矩阵乘向量 A·x，就是用 x 的分量对各列做线性组合。</p>
+<p>矩阵乘法 = 映射复合。中间维度必须相等，因为 B 的出口就是 A 的入口：(m×n)(n×p) → m×p。AB 的第 j 列 = A 作用在 B 的第 j 列上，这就是行乘列的来历。顺序从右往左：AB 是先 B 后 A。结合律是免费的（函数复合本身结合）；交换律不成立，先转再剪 ≠ 先剪再转，维度甚至可能都接不上。</p>
+<p>加法和数乘：(A + B)x = Ax + Bx，入口出口都相同才有意义，所以必须同形状。</p>
+<p>逆和行列式只属于方阵。降维必然丢信息，升维盖不满，只有 n → n 才可能可逆。(AB)⁻¹ = B⁻¹A⁻¹：先穿袜子后穿鞋，脱时先脱鞋。行列式 = 体积缩放倍数；det(AB) = det A · det B；等于 0 表示被压扁。</p>
+<p>秩与维数守恒：秩 ≤ min(m, n)；n = 秩 + 零空间维数，也就是输入的维度一部分成为像，剩下的被压成 0。</p>
+<p>换基：同一映射在不同基下是不同的矩阵 P⁻¹AP。映射是本体，矩阵是它的坐标；特征值、行列式、迹不随基变。</p>
+<h2 id="行乘列是被复合逼出来的">行乘列是被复合逼出来的</h2>
+<p>要让 C = AB 恰好表示”先做 B，再做 A”，把向量 v 送进去展开：</p>
+<pre class="txt"><code>(A(Bv))ᵢ = Σⱼ Aᵢⱼ (Bv)ⱼ = Σⱼ Aᵢⱼ Σₖ Bⱼₖ vₖ = Σₖ ( Σⱼ Aᵢⱼ Bⱼₖ ) vₖ</code></pre>
+<p>括号里就是 (AB)ᵢₖ = A 的第 i 行 · B 的第 k 列。这是让复合成立的唯一写法，换别的配对，等式就断了。张量是另一种排列方式，它的乘法是缩并（见下面”形状与张量”）：数据怎么摆，决定了能对它做什么。</p>
+<p>硬件也一样：Tensor Core 是按”小块矩阵乘加 D = AB + C”做的硬件单元，一次算一个固定形状的小块（例如 16×16×16，形状随架构变），内部的乘加顺序就是这个行乘列的缩并（见 Computing Language 的矩阵乘加器页）。它擅长稠密矩阵乘；压力投影这类大规模稀疏求解主要受显存带宽限制，用不上它多少。</p>
+<h2 id="同一张表的两种读法">同一张表的两种读法</h2>
+<p>把 P′ = M·P 展开（这里 M 是带平移的 4×4，平移见下一页）：</p>
+<pre class="txt"><code>x′ = r₁₁·x + r₁₂·y + r₁₃·z + t_x
+y′ = r₂₁·x + r₂₂·y + r₂₃·z + t_y
+z′ = r₃₁·x + r₃₂·y + r₃₃·z + t_z</code></pre>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>读法</th>
+<th>看什么</th>
+<th>几何意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>按行（历史 / 方程视角）</td>
+<td>每行是一个方程（新坐标的公式）</td>
+<td>每个方程是一个平面，求解 = 找交点</td>
+</tr>
+<tr class="even">
+<td>按列（映射视角）</td>
+<td>每列是一根轴的落点</td>
+<td>求解 = 用多少列向量能凑出 b</td>
+</tr>
+</tbody>
+</table></div>
+<p>例：绕 z 转 90°，按行是 x′ = −y、y′ = x；按列是 x 轴转到 (0, 1, 0)、y 轴转到 (−1, 0, 0)。两种读法的区别在”已知什么”：做变换是正向代入（已知 P 求 P′），解方程是反向求逆（已知 b 求 x）。消元的每一步也是一个矩阵 E：Eₖ⋯E₂E₁A = I，这串 E 的乘积就是 A⁻¹，所以古人行与行加减 = 用简单变换拼出逆变换。行列式为 0：按行看是平面平行或重合，按列看是列向量被压到了低维。</p>
+<p>术语分层：数学层把矩阵视作线性算子；VOP 节点和 VEX 函数属于工程实现层（分层规则在”VEX 与 VOP：按语义查找”那页）。</p>
+<h2 id="形状与张量">形状与张量</h2>
+<p>矩阵是结构化的信息容器：排列方式一旦定下，能做的运算也就定了。</p>
+<p>维度与形状上，非正方形的矩形矩阵行数不等于列数（m ≠ n），例如 100×3 的数据表表示 100 个样本、每个样本 3 个特征；向量只有 1 行（行向量 1×n）或 1 列（列向量 m×1）；标量可以看作 1×1 矩阵。当作数据表来读时，行是样本、列是特征，这里的特征是 feature，不是特征向量（eigenvector），别混。非方阵没有逆：超定方程组用伪逆 A⁺ 求最小二乘解，伪逆由 SVD 得到（见<a href="decomp.html">矩阵分解</a>）。</p>
+<p>结构形态上，稀疏矩阵绝大多数元素为 0，只有极少数位置有非零值，通常用三元组或压缩稀疏行（CSR）存储，物理形态更像数据列表而非二维网格；带状矩阵 / 对角矩阵的数值只集中在主对角线或它附近的窄带内；分块矩阵把大矩阵划成多个小块，整体是按区域划分的格子。到了流体里：压力的有源平衡方程（泊松）矩阵每行只有 7 个非零（七点模板），也可以干脆不存矩阵，直接按差分模板算 A·x（matrix-free，见<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>）；一维的邻域不平衡算子矩阵就是三对角的带状矩阵。</p>
+<p>张量那页的四条：阶 = 下标个数（向量 1 阶，矩阵 2 阶，立方体数组 3 阶），维数 = 每个下标的取值范围，所以 4×4 矩阵作用于 4 维空间，但只是 2 阶。三阶张量作为映射是吃进两个向量、吐出一个向量，对每个输入都线性，例如叉乘 = 3×3×3 的张量 ε（值为 0、±1）。乘法推广为缩并：C_ik = Σⱼ A_ij B_jk，“中间维度相等”= 被求和的下标两边对得上；任选一对等长下标求和就能消掉它们。立方体形状的数组不一定是映射：dense 体素网格、图片（高 × 宽 × RGB）是采样数据，N×4×4 是一叠矩阵，向量场的二阶导是 3 阶。</p>
+<p>所以”1920×1080×3 的 RGB 图像是三维张量”（形状页的说法）和”图片不一定是映射”（张量页的说法）并不冲突：作为数组，它有 3 个下标，是 3 阶（原文写作”三维张量”，这里按”阶”改正）；作为映射，它什么也不映射，只是一堆采样值。</p>
+<blockquote class="src"><p>原笔记（5 篇）：线性映射与矩阵结构、矩阵：由线性映射规则推出的结构与变换编码、线性空间、矩阵在维度和形状上有多种表现形式、阶与维数：张量</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="glossary.html"><span>← 02</span>术语去人名对照表（原名 → 描述名）</a><a class="n" href="transform.html"><span>04 →</span>仿射变换与齐次坐标</a></nav>
+</main>
+</body>
+</html>

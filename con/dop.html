@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOP 数据树 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">09 / 12</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>09</b>　约束图与断裂　·　引用 6 篇笔记</div><h1>DOP 数据树</h1></div>
+<article>
+<p>DOP 的模拟数据是一棵树：Object 是树上的节点，Data 挂在 Object 下面，每个 Data 内部再用 record 表存具体的值；Solver 做的事就是遍历 Object、读写它自己名下的 Data。碰撞冲击（Impacts）、约束几何（ConstraintGeometry）、求解器参数（Options）都只是挂在这棵树上的不同 Data，看懂这棵树，就知道去哪里读、往哪里挂。</p><figure class="f-dop box"><span class="tag">图 · DOP 数据树</span>
+<style>
+.f-dop{margin:2.2em 0;padding:34px 20px 18px}
+.f-dop svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-dop .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-dop button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-dop button:hover{border-color:var(--acc);color:var(--acc)}
+.f-dop button.main,.f-dop button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-dop .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);word-break:break-all}
+.f-dop .ro span{display:block;color:var(--mute)}
+.f-dop .dk-tx{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-dop .dk-tc{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-dop .dk-mu{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-dop .dk-zh{font:12px sans-serif;fill:var(--mute)}
+.f-dop .dk-tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-dop .dk-tg{fill:var(--accfill)}
+.f-dop .dk-ln{stroke:var(--rule);stroke-width:1;fill:none}
+.f-dop .dk-fa{stroke:var(--line);stroke-width:1;fill:none}
+.f-dop .dk-nd{fill:var(--mute)}
+.f-dop .dk-row{cursor:pointer}
+.f-dop .dk-row:hover rect{fill:var(--hov)}
+.f-dop .dk-row.sel .dk-tx{fill:var(--acc)}
+.f-dop .dk-row.sel .dk-nd{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-dop .dk-cell{cursor:pointer;fill:transparent}
+.f-dop .dk-cell:hover{fill:var(--hov)}
+.f-dop .dk-cell.sel{fill:var(--hov);stroke:var(--acc);stroke-width:1}
+.f-dop .dk-acc{stroke:var(--acc);stroke-width:1;fill:none}
+.f-dop .dk-dash{stroke:var(--acc);stroke-width:1;fill:none;stroke-dasharray:4 3}
+.f-dop .dk-pt{fill:var(--ink)}
+.f-dop .dk-pt.sel{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-dop .dk-nm{stroke:var(--hin);stroke-width:1.3;fill:none}
+.f-dop .dk-it{font:italic 13px Georgia,serif;fill:var(--ink)}
+</style>
+<svg viewBox="0 0 540 372" role="img" aria-label="DOP 数据树：Object 下挂 Data，点 Data 看它的 record 表，表的每一行由 DOP Import Records 变成一个点">
+<g id="f-dop-tree"></g>
+<g id="f-dop-tab"></g>
+<g id="f-dop-imp"></g>
+</svg>
+<div class="ctl">
+<button id="f-dop-mData" class="on">挂法：ConstraintGeometry 挂在对象上</button>
+<button id="f-dop-mRel">挂法：Relationship 独立实体</button>
+<button id="f-dop-imp-b" class="on">Add Impact Data：开</button>
+<button id="f-dop-step" class="main">下一步 ▸</button>
+</div>
+<p class="ro" id="f-dop-ro"></p>
+<figcaption>左边是一个 DOP Object 的数据树：圆点是节点，Object 是父节点，Geometry、Position、Impacts 这些 Data 挂在它下面。点一个 Data，右上画出它内部的表（一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field），点表里的格子看 dopfield 怎么一层层寻址到它；右下是 DOP Import Records 把整张表按行变成点。按"下一步"看 Impacts 每步重新生成；切换挂法看约束是挂在对象树上，还是作为独立的 Relationship 连两个 Object。Impacts 的位置字段名以 Details View 为准（笔记里写 impactpos，待核对）。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-dop');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => root.querySelector('#f-dop-' + id);
+const gTree = $('tree'), gTab = $('tab'), gImp = $('imp'), ro = $('ro');
+function el(tag, at, par, txt) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (txt != null) e.textContent = txt;
+  if (par) par.appendChild(e);
+  return e;
+}
+function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+function tag(par, x, y, s) {
+  let w = 10; for (const c of s) w += c.charCodeAt(0) > 0x2e80 ? 11.5 : 7.2;
+  el('rect', { x: x, y: y - 11, width: w, height: 15, class: 'dk-tg' }, par);
+  el('text', { x: x + 5, y: y, class: 'dk-tt' }, par, s);
+  return w;
+}
+
+// ---------- 状态 ----------
+const S = { mode: 'data', impacts: true, step: 12, sel: 'Impacts', row: 1, col: 3 };
+// 伪随机：同一步总得到同一张 Impacts 表
+function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+const f2 = x => Math.abs(x) < 0.05 ? '0' : x.toFixed(1).replace(/\.0$/, '').replace(/^(-?)0\./, '$1.');
+const v3 = v => '(' + v.map(f2).join(',') + ')';
+function impactRows(step) {
+  const r = rng(step + 7), n = 3 + Math.floor(r() * 3), rows = [];
+  for (let i = 0; i < n; i++) {
+    const ground = r() < 0.55;
+    const x = 0.3 + r() * 3.4;
+    let pos, nrm, other;
+    if (ground) { pos = [x, 0, +(r() * 1.2).toFixed(2)]; nrm = [0, 1, 0]; other = 0; }
+    else {
+      const a = (r() - 0.5) * 2.2; pos = [x, 0.25 + r() * 0.7, +(r() * 1.2).toFixed(2)];
+      nrm = [Math.sin(a), Math.cos(a), 0]; other = 2;
+    }
+    rows.push({ pos: pos, nrm: nrm, imp: +(4 + r() * 60).toFixed(1), other: other });
+  }
+  return rows;
+}
+// 每个 Data 的表：cols = 列名，w = 列宽，rows = 行（字符串数组），rt = record type
+function table(name) {
+  if (name === 'Impacts') {
+    const rows = S.impacts ? impactRows(S.step) : [];
+    return { kind: 'record', rt: 'Impacts', cols: ['#', 'position', 'normal', 'impulse', 'otherobjid'], w: [18, 86, 70, 52, 70],
+      rows: rows.map((r, i) => [String(i), v3(r.pos), v3(r.nrm), String(r.imp), String(r.other)]), raw: rows };
+  }
+  if (name === 'Position') return { kind: 'record', rt: '（待查）', cols: ['#', 'position', 'orientation'], w: [22, 110, 128],
+      rows: [['0', '(1.9,.42,.6)', '(0,.38,0,.92)']], note: '状态也存成 record：只有一行' };
+  if (name === 'Gravity') return { kind: 'record', rt: '（待查）', cols: ['#', 'force'], w: [22, 120],
+      rows: [['0', '(0,-9.81,0)']], note: '路径 Forces/Gravity 走到这里' };
+  if (name === 'Solver') return { kind: 'record', rt: 'Basic', dn: 'Options', cols: ['#', '参数₁', '参数₂', '参数₃', '…'], w: [22, 64, 64, 64, 30],
+      rows: [['0', '·', '·', '·', '']], note: '参数存在 Options 的 Basic record' };
+  if (name === 'Geometry') return { kind: 'geo', cols: ['pt', 'name', 'P'], w: [26, 74, 120],
+      rows: [['0', 'piece0', '(1.0,.25,.6)'], ['1', 'piece1', '(1.9,.42,.6)'], ['2', 'piece2', '(2.8,.25,.6)']],
+      note: 'DOP Import 读的就是它；Impacts 不在里面' };
+  if (name === 'ConstraintGeometry' || name === 'Relationship') return { kind: 'geo', cols: ['prim', '端点', 'name', 'stiffness'], w: [36, 52, 60, 70],
+      rows: [['0', '0–1', 'glue', '250'], ['1', '1–2', 'glue', '250'], ['2', '2–3', 'soft', '80']],
+      note: name === 'Relationship' ? '约束线当普通 Geometry 读进，由 Relationship 解析' : 'Bullet 每帧去对象下找这个保留名' };
+  return { kind: 'none', note: 'Forces 只是父节点，下面挂 Gravity' };
+}
+
+// ---------- 左：数据树 ----------
+function nodes() {
+  const L = [
+    { n: 'Geometry', d: 0 }, { n: 'Position', d: 0 }, { n: 'Forces', d: 0 }, { n: 'Gravity', d: 1 },
+    { n: 'Solver', d: 0 }, { n: 'Impacts', d: 0 }];
+  if (S.mode === 'data') L.push({ n: 'ConstraintGeometry', d: 0 });
+  return L;
+}
+function drawTree() {
+  clear(gTree);
+  const X0 = 30, Y0 = 40, DY = 25, Y1 = 86;
+  const L = nodes();
+  const last = L.length - 1;
+  el('line', { x1: X0, y1: Y0, x2: X0, y2: Y1 + last * DY, class: 'dk-ln' }, gTree);
+  el('circle', { cx: X0, cy: Y0, r: 5.5, class: 'dk-nd', style: 'fill:var(--ink)' }, gTree);
+  el('text', { x: X0 + 12, y: Y0 + 4, class: 'dk-tx' }, gTree, 'rbdpackedobject3');
+  tag(gTree, X0 + 12, Y0 + 24, 'SIM_Object');
+  L.forEach((o, i) => {
+    const y = Y1 + i * DY, x = X0 + 18 + o.d * 18;
+    if (o.d) el('path', { d: 'M' + (X0 + 18) + ',' + (y - DY + 5) + 'V' + y + 'H' + x, class: 'dk-ln' }, gTree);
+    else el('line', { x1: X0, y1: y, x2: x, y2: y, class: 'dk-ln' }, gTree);
+    const g = el('g', { class: 'dk-row' + (S.sel === o.n ? ' sel' : ''), tabindex: 0, role: 'button' }, gTree);
+    el('rect', { x: x - 8, y: y - 11, width: 186 - o.d * 18, height: 22, style: 'fill:transparent' }, g);
+    el('circle', { cx: x, cy: y, r: 3.8, class: 'dk-nd' }, g);
+    el('text', { x: x + 10, y: y + 4, class: 'dk-tx' }, g, o.n);
+    if (o.n === 'Impacts' && !S.impacts) el('text', { x: x + 74, y: y + 4, class: 'dk-mu' }, g, '空');
+    const pick = () => { S.sel = o.n; S.row = o.n === 'Impacts' ? 1 : 0; S.col = o.n === 'Impacts' ? 3 : 1; draw(); };
+    g.addEventListener('click', pick);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  });
+  // 另一个 Object（affector）
+  const yb = 284;
+  el('circle', { cx: X0, cy: yb, r: 5.5, style: 'fill:var(--ink)' }, gTree);
+  el('text', { x: X0 + 12, y: yb + 4, class: 'dk-tx' }, gTree, 'rbdpackedobject11');
+  el('text', { x: X0 + 12, y: yb + 21, class: 'dk-zh' }, gTree, '另一个 Object，Data 各归各');
+  if (S.mode === 'rel') {
+    const yr = 334;
+    el('path', { d: 'M' + (X0 - 6) + ',' + Y0 + 'H12V' + yr + 'H' + (X0 - 6), class: 'dk-dash' }, gTree);
+    el('path', { d: 'M12,' + yb + 'H' + (X0 - 6), class: 'dk-dash' }, gTree);
+    const g = el('g', { class: 'dk-row' + (S.sel === 'Relationship' ? ' sel' : ''), tabindex: 0, role: 'button' }, gTree);
+    el('rect', { x: X0 - 8, y: yr - 12, width: 190, height: 24, style: 'fill:transparent' }, g);
+    el('circle', { cx: X0, cy: yr, r: 5.5, style: 'fill:none;stroke:var(--acc);stroke-dasharray:2 2' }, g);
+    el('circle', { cx: X0, cy: yr, r: 2.5, class: 'dk-nd' }, g);
+    el('text', { x: X0 + 12, y: yr + 4, class: 'dk-tx' }, g, 'Relationship');
+    tag(g, X0 + 104, yr + 4, '独立实体');
+    const pick = () => { S.sel = 'Relationship'; S.row = 0; S.col = 2; draw(); };
+    g.addEventListener('click', pick);
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  } else {
+    el('text', { x: X0 + 12, y: 334, class: 'dk-zh' }, gTree, '约束不是单独实体，Spreadsheet');
+    el('text', { x: X0 + 12, y: 352, class: 'dk-zh' }, gTree, '里看不到约束的 sim object');
+  }
+}
+
+// ---------- 右上：record 表 ----------
+function drawTable(T) {
+  clear(gTab);
+  const X = 234, Y = 34;
+  const title = S.sel === 'Solver' ? 'Solver / Options' : S.sel === 'Gravity' ? 'Forces/Gravity' : S.sel;
+  el('text', { x: X, y: Y, class: 'dk-tx', style: 'fill:var(--acc)' }, gTab, title);
+  if (T.kind === 'record') el('text', { x: X, y: Y + 17, class: 'dk-mu' }, gTab, 'record type: ' + T.rt + ' · ' + T.rows.length + ' 行');
+  else if (T.kind === 'geo') el('text', { x: X, y: Y + 17, class: 'dk-mu' }, gTab, 'geometry（不是 record）');
+  if (T.kind === 'none') { el('text', { x: X, y: Y + 44, class: 'dk-zh' }, gTab, T.note); return; }
+  let x = X; const yh = Y + 40;
+  T.cols.forEach((c, j) => {
+    el('text', { x: x + 3, y: yh, class: 'dk-mu' }, gTab, c);
+    x += T.w[j];
+  });
+  const W = x - X;
+  el('line', { x1: X, y1: yh + 6, x2: X + W, y2: yh + 6, class: 'dk-ln' }, gTab);
+  if (!T.rows.length) {
+    el('text', { x: X + 3, y: yh + 26, class: 'dk-zh' }, gTab, '表是空的：求解器没开 Add Impact Data');
+    return;
+  }
+  T.rows.forEach((r, i) => {
+    const y = yh + 24 + i * 20; let cx = X;
+    r.forEach((v, j) => {
+      const sel = i === S.row && j === S.col && j > 0;
+      if (j > 0) {
+        const c = el('rect', { x: cx, y: y - 14, width: T.w[j] - 2, height: 19, class: 'dk-cell' + (sel ? ' sel' : '') }, gTab);
+        c.addEventListener('click', () => { S.row = i; S.col = j; draw(); });
+      }
+      el('text', { x: cx + 3, y: y, class: j ? 'dk-tc' : 'dk-mu', style: (i === S.row && j ? 'fill:var(--acc);' : '') + 'pointer-events:none' }, gTab, v);
+      cx += T.w[j];
+    });
+    el('line', { x1: X, y1: y + 6, x2: X + W, y2: y + 6, class: 'dk-fa' }, gTab);
+  });
+  if (T.note) el('text', { x: X, y: yh + 30 + T.rows.length * 20, class: 'dk-zh' }, gTab, T.note);
+}
+
+// ---------- 右下：DOP Import Records，一行一个点 ----------
+function drawImport(T) {
+  clear(gImp);
+  const X = 234, Y = 196, W = 298, H = 158;
+  el('rect', { x: X, y: Y, width: W, height: H, class: 'dk-fa' }, gImp);
+  tag(gImp, X + 8, Y + 4, T.kind === 'geo' ? 'DOP IMPORT · 读几何' : 'DOP IMPORT RECORDS');
+  el('text', { x: X + 8, y: Y + 26, class: 'dk-zh' }, gImp,
+    T.kind === 'geo' ? '几何直接导出，不经过 record 表' : T.kind === 'none' ? '没有表，就没有点' : '整张表：一行 → 一个点，列 → 点属性');
+  const gy = Y + H - 18, mx = x => X + 22 + x * 64, my = y => gy - y * 70;
+  el('line', { x1: X + 10, y1: gy, x2: X + W - 10, y2: gy, class: 'dk-ln' }, gImp);
+  // 碎块（淡）
+  [[1.0, 0.25], [1.9, 0.42], [2.8, 0.25]].forEach(p => el('rect', { x: mx(p[0]) - 26, y: my(p[1]) - 14, width: 52, height: 28, class: 'dk-fa' }, gImp));
+  if (S.sel === 'Impacts' && T.raw) {
+    T.raw.forEach((r, i) => {
+      const px = mx(r.pos[0]), py = my(r.pos[1]), L = 8 + r.imp * 0.45;
+      el('line', { x1: px, y1: py, x2: px + r.nrm[0] * L, y2: py - r.nrm[1] * L, class: 'dk-nm', style: i === S.row ? 'stroke:var(--acc)' : '' }, gImp);
+      el('circle', { cx: px, cy: py, r: i === S.row ? 4.5 : 3.5, class: 'dk-pt' + (i === S.row ? ' sel' : '') }, gImp);
+      el('text', { x: px + 6, y: py + 14, class: 'dk-mu' }, gImp, String(i));
+    });
+    if (T.raw.length) el('text', { x: X + W - 92, y: gy + 14, class: 'dk-it', style: 'fill:var(--hin)' }, gImp, 'N · impulse');
+  } else if (S.sel === 'Geometry') {
+    [[1.0, 0.25], [1.9, 0.42], [2.8, 0.25]].forEach((p, i) => el('circle', { cx: mx(p[0]), cy: my(p[1]), r: i === S.row ? 4.5 : 3.5, class: 'dk-pt' + (i === S.row ? ' sel' : '') }, gImp));
+  } else if (S.sel === 'Position') {
+    el('circle', { cx: mx(1.9), cy: my(0.42), r: 4.5, class: 'dk-pt sel' }, gImp);
+  } else if (S.sel === 'ConstraintGeometry' || S.sel === 'Relationship') {
+    const P = [[0.6, 0.25], [1.4, 0.42], [2.2, 0.42], [3.0, 0.25]];
+    for (let i = 0; i < 3; i++) el('line', { x1: mx(P[i][0]), y1: my(P[i][1]), x2: mx(P[i + 1][0]), y2: my(P[i + 1][1]),
+      class: i === S.row ? 'dk-acc' : 'dk-ln', style: i === 2 ? 'stroke-dasharray:3 3' : 'stroke-width:1.6' }, gImp);
+    P.forEach(p => el('circle', { cx: mx(p[0]), cy: my(p[1]), r: 3.5, class: 'dk-pt' }, gImp));
+  } else if (T.rows && T.rows.length) {
+    el('circle', { cx: mx(1.9), cy: my(0.9), r: 4.5, class: 'dk-pt sel' }, gImp);
+    el('text', { x: mx(1.9) + 9, y: my(0.9) + 4, class: 'dk-zh' }, gImp, '一行 → 一个点（导它没意义，但能导）');
+  }
+}
+
+function readout(T) {
+  const obj = S.sel === 'Relationship' ? 'Relationship' : 'rbdpackedobject3';
+  let l1 = '第 ' + S.step + ' 步 · 选中 ' + (S.sel === 'Solver' ? 'Solver/Options' : S.sel === 'Gravity' ? 'Forces/Gravity' : S.sel);
+  let l2 = '', l3 = '';
+  if (T.kind === 'record' && T.rows.length) {
+    const dn = S.sel === 'Gravity' ? 'Forces/Gravity' : S.sel === 'Solver' ? 'Solver/Options' : S.sel;
+    const v = T.rows[S.row][S.col];
+    l2 = 'dopfield("/obj/dopnet1", "' + obj + '", "' + dn + '", "' + T.rt + '", ' + S.row + ', "' + T.cols[S.col] + '") = ' + (v === '·' ? '…' : v);
+    l3 = '路径 → 表(' + T.rt + ') → 行 ' + S.row + ' → 列 ' + T.cols[S.col] + '；DOP Import Records 取整张表 = ' + T.rows.length + ' 个点';
+  } else if (T.kind === 'record') {
+    l2 = 'Impacts 表 0 行：DOP Import Records 导出 0 个点';
+    l3 = 'Bullet 要在求解器上开 Add Impact Data，这张表才有内容';
+  } else if (T.kind === 'geo') {
+    l2 = S.sel === 'Geometry' ? 'DOP Import 只读 Geometry 这个子数据，所以看不到 Impacts' : (S.mode === 'rel' ? '约束 = 独立的关系实体，连 rbdpackedobject3 与 rbdpackedobject11' : '约束线挂在对象的数据树上，结构上像一张边表');
+    l3 = T.cols[S.col] ? '第 ' + S.row + ' 行 ' + T.cols[S.col] + ' = ' + T.rows[S.row][S.col] : '';
+  } else { l2 = 'Forces 只是路径上的一层，不存表'; }
+  ro.innerHTML = '';
+  [l1, l2, l3].forEach((t, i) => { if (!t) return; const s = document.createElement('span'); s.textContent = t; if (!i) s.style.color = 'var(--ink)'; ro.appendChild(s); });
+}
+
+function draw() {
+  if (S.mode === 'rel' && S.sel === 'ConstraintGeometry') { S.sel = 'Relationship'; S.row = 0; S.col = 2; }
+  if (S.mode === 'data' && S.sel === 'Relationship') { S.sel = 'ConstraintGeometry'; }
+  const T = table(S.sel);
+  if (T.rows && T.rows.length) { S.row = Math.min(S.row, T.rows.length - 1); if (S.col >= T.cols.length || S.col < 1) S.col = 1; }
+  drawTree(); drawTable(T); drawImport(T); readout(T);
+  $('mData').classList.toggle('on', S.mode === 'data');
+  $('mRel').classList.toggle('on', S.mode === 'rel');
+  $('imp-b').classList.toggle('on', S.impacts);
+  $('imp-b').textContent = 'Add Impact Data：' + (S.impacts ? '开' : '关');
+}
+$('mData').addEventListener('click', () => { S.mode = 'data'; draw(); });
+$('mRel').addEventListener('click', () => { S.mode = 'rel'; draw(); });
+$('imp-b').addEventListener('click', () => { S.impacts = !S.impacts; draw(); });
+$('step').addEventListener('click', () => { S.step++; if (S.sel !== 'Impacts') { S.sel = 'Impacts'; S.col = 3; } draw(); });
+draw();
+}
+</script>
+</figure>
+
+<h2 id="object-拥有-data">Object 拥有 Data</h2>
+<p>在 Geometry Spreadsheet 的 DOP 视图（Details View）里选中一个对象，会看到类似 rbdpackedobject3 后面写着 datatype = SIM_Object。DOP 的 Object 在底层就是一个 SIM_Object：它是数据树里的一个节点，下面可以挂 Data。展开它，能看到挂在下面的 RigidBody、Position、BulletData 等等。</p>
+<pre class="txt"><code>rbdpackedobject3            (SIM_Object)
+    ├── Geometry
+    ├── RigidBody
+    ├── Position
+    ├── BulletData
+    ├── Impacts             (开了 Add Impact Data 才有内容)
+    ├── ConstraintGeometry  (约束网络挂上来的)
+    └── ...</code></pre>
+<p>Solver 内部的逻辑可以写成：</p>
+<pre class="txt"><code>for obj in SIM_Objects:
+    data = obj 下面的 Data
+    读 data → 计算 → 改 data</code></pre>
+<p>Solver 不会让 Object A 直接改 Object B 的 Data，除非通过 Relationship Data。Details View 里的 affectors 列表（比如 groundplane2、rbdpackedobject3、rbdpackedobject11）说明对象之间通过关系矩阵（Affector Matrix）建立影响，但 Data 仍然归属各自的 Object。原笔记的结论：“SIM_Object owns SIM_Data”——这不是语义问题，是树结构问题。在 DOP 里，作用域就是 SIM_Data 所属的那个 SIM_Object 节点：Object 是数据树节点，Data 是子节点，Solver 是遍历系统。</p>
+<p>Geometry Spreadsheet 的 DOP 面板直接对应 HDK 里 sim object → sim data 的引用关系，所以从 DOP 读缓存、选中 pop object 之类的路径时，实际读的是 sim object 下面的 sim data。之所以这样设计，用户的直觉是：“一份 sim data 可被多个 sim object 引用，为了复用数据”以节约内存。用户在这页的评论把底层机制也点出来了：“GU_DetailHandle 的引用计数与深浅拷贝；一份 sim data 被多个 sim object 引用以节约内存。”</p>
+<h2 id="recorddata-内部的通用存储格式">record：Data 内部的通用存储格式</h2>
+<p>record 是 DOP 数据的通用存储格式，不是”事件”，也不和”状态数据”对立。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 record 里。</p>
+<p>Notion AI 曾说 record 是”事件记录、区别于状态数据”——错在把 Impacts 这个特例当成了定义。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。用户在 DOP Import Records 页上对”记录型（record）数据”这几个字的疑问”temp临时数据？“，答案就在这里：不是临时数据，record 只是存储格式，状态（Position、Options）和事件（Impacts）都用它存。</p>
+<h2 id="impacts-是-data不是属性">Impacts 是 data，不是属性</h2>
+<p>Impacts 不是几何属性，而是一个 data，和 Geometry 平级挂在对象下，不在 Geometry 里面。DOP Import 或直接取几何体只读 Geometry 这个子数据，所以看不到 Impacts，需要 DOP Import Records 把那张表按行转成点。Bullet 要先在求解器上开 Add Impact Data，否则这张表是空的。</p>
+<p>用法：在 RBD 模拟里，DOP Import Records 选 Record = Impacts、Fields = impulse normal impactpos，就能在每次碰撞的位置生成一个点，并把冲击方向和强度带到 SOP。位置字段的名字待核对：笔记里写的是 impactpos，印象中实际叫 position，以 Details View 里 Impacts 的列名为准（待查）。</p>
+<p>Impacts 每个时间步重新生成，DOP Import Records 在第 N 帧只拿到当帧（当步）的碰撞。要整段模拟的全部碰撞点，可以逐帧导出后缓存再合并，或在 SOP 里用 Solver SOP 逐帧累加。也可以在 VEX 里用 dopnumrecords / dopfield 按对象、data 名、record 类型、字段直接读，但一般导成点后接 wrangle 最直接。冲量正是 Glue 断裂的判据，读 Impacts 常常就是为了看哪里撞得狠（见 <a href="breaking.html">断裂与阈值</a>）。</p>
+<p>DOP Import Records 本身是通用节点，任何以 record 存储的 DOP 数据都能导：老式 RBD 的 Position，Wire / 老 RBD / 布料等求解器的 Impacts 或 Feedback，甚至 Options。只是现在 FLIP、Pyro、POP、Vellum 以及 Bullet packed 的状态和碰撞信息都直接是几何属性，所以实际工作流里它的主要用途缩小到读 Bullet 的 Impacts。要写成”主要用于读 Bullet 的 Impacts”，不要写成”只用于 Bullet”。</p>
+<h2 id="路径-表-行-列dopfield-和-dop-import-records-怎么寻址">路径 + 表 + 行 + 列：dopfield 和 DOP Import Records 怎么寻址</h2>
+<p>在 dopfield 里写的那串路径，比如 Forces/Gravity 这种一层层往下的写法，就是在 DOP 数据树里定位：从 object 出发，找到下面的某个子数据，再往下找它的子子数据。路径走到的那个 data 节点，就是拥有那张 record 表的 data。</p>
+<p>路径只负责找到这个节点，后面还要给 record type 来选表，给 record 编号来选行，给 field 名来选列，这样才定位到一个具体的值。dopfield 读的是一个格子，DOP Import Records 读的是整张表、每一行变成一个点，两者寻址的方式完全一样。</p>
+<pre class="txt"><code>object → data 路径 (如 Forces/Gravity) → record type (选表) → record 编号 (选行) → field (选列)
+dopfield            : 取到一个格子
+DOP Import Records  : 取整张表，一行一个点</code></pre>
+<h2 id="约束怎么挂到树上">约束怎么挂到树上</h2>
+<p>Constraint Network 节点内部有一个 Switch，按参数决定用哪种机制建约束：是把约束建成独立的关系连接，还是把约束数据打包挂到对象上，名字叫 ConstraintGeometry。原页有一张节点网络截图，内容就是下面两条分支。</p>
+<p>左分支基于关系（Relationship）：输入 2 → SOP Geometry（data 名 geometry）→ Constraint Network Relationship → Switch 左侧。它把约束线段读进 DOP，再由 relationship 节点在 DOP 层面创建明确的”关系实体”，约束作为独立实体存在于动力学世界中，连接不同的模拟对象。这里约束线被当作一份名为 Geometry 的普通几何数据读进来，再交给 relationship 解析。</p>
+<p>右分支基于附加数据（Data）：输入 2 → SOP Geometry（constraint_geo）→ Modify Data（set_parms）→ Switch 右侧。它不创建独立的关系实体，而是把约束几何体（线段和点属性）直接作为一个数据包挂（attach）到正在模拟的对象的数据树上。这是现在处理 RBD packed 碎片约束的主流方式。ConstraintGeometry 对 Bullet 解算器是一个保留的 Data Name：数据以这个名字挂在对象上，Bullet 每一帧都会去对象下面找它，找到后读里面的多边形线和 name（如 glue、soft）、stiffness 等属性，转成底层的刚性连接或弹簧（约束线的属性怎么分层、怎么选种类见 <a href="bullet-types.html">Bullet 约束种类与参数</a>，约束线怎么生成见 <a href="build-graph.html">约束图怎么建</a>）。</p>
+<p>用户在 attach 页的观察：rbdbulletsolver 淘汰了 constraint relationship network 这个节点而改用 attach 方式，所以 DOP 的 Geometry Spreadsheet 里不会出现约束的 sim object，约束附着在 geometry 上——用户的原话是”等价于创建了邻接矩阵以存储约束属性”。补一句：约束线是一条条两点 polyline，每条记下两端是谁，结构上更像邻接表（边表），而不是一张稠密的矩阵。</p>
+<h2 id="让-packed-刚体也吃-pop-节点">让 packed 刚体也吃 POP 节点</h2>
+<p>RBD Packed Object 里的 SOP geometry / data name 可以对应识别，在 simdata 里能找到 geometry。用户的判断：“Bullet solver 的 data 本身就是带点的对象，所以 POP 系列节点都能用”——RBD Packed Object 在 DOP 里也是一种带有点级别运动属性的 DOP Object，因此 POP 的 operator 能操作它。DOP 流程：在 bulletsolver 上用 Multiple Solver 串联 pop wind / pop wrangle。注意直接写 force 属性和用 POP Drag 在 Bullet 上表现不同，这个坑记在 <a href="pop-step.html">POP 一步的流程</a> 的阻力一节。</p>
+<blockquote class="src"><p>原笔记（6 篇）：DOP 的 record 与 Impacts 数据、DOP Import Records &amp; Impulse、DOP Details View、对rbd packed object使用pop wrangle/pop wind等、constraint network两种模式、关于constraints attach</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="breaking.html"><span>← 08</span>断裂与阈值</a><a class="n" href="rod.html"><span>10 →</span>带朝向的杆</a></nav>
+</main>
+</body>
+</html>

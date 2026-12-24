@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>约束图怎么建 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>07</b>　约束图与断裂　·　引用 7 篇笔记</div><h1>约束图怎么建</h1></div>
+<article>
+<p>约束图就是一堆两点约束线：先决定”谁和谁连”（按空间距离搜，还是按拓扑上共享的切割面找），再决定”每根线多强”（最常见的是按点上的分类属性分成簇内和簇间两类）。不管是老做法手写 VEX、改节点，还是新的 cluster 节点，做的都是同一件事：读约束线两端点的分类属性，据此打组、设强度或删除。</p>
+<h2 id="一步一步从碎片到约束图">一步一步：从碎片到约束图</h2>
+<pre class="txt"><code>pieces      = fracture(geo)                         # 每块带 name / __piece
+pts         = centroid_points(pieces)               # 每块一个点（Constraint Points）
+lines       = connect(pts)                          # 按距离 pcfind，或按共享切割面
+class       = classify(pts)                         # 点上写分类属性（cluster / class / clusterID）
+lines.group = (class[pt0] == class[pt1]) ? 簇内 : 簇间
+lines.strength = 簇内 ? 高 : 低                      # 或直接删掉簇间的线</code></pre>
+<p>下面三节分别讲 connect、classify 之后怎么用，以及在 Vellum 粒子上的两层 Glue 版本。</p>
+<figure class="f-build-graph box"><span class="tag">图 · 谁和谁连</span>
+<style>
+.f-build-graph{margin:2.2em 0;padding:34px 20px 18px}
+.f-build-graph svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:manipulation}
+.f-build-graph .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-build-graph button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-build-graph button:hover{border-color:var(--acc);color:var(--acc)}
+.f-build-graph button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-build-graph label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-build-graph input[type=range]{accent-color:var(--acc);width:120px}
+.f-build-graph .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-build-graph .ro span{display:block;color:var(--mute)}
+.f-build-graph .cell{fill:var(--plane);stroke:var(--faint);stroke-width:1;cursor:pointer}
+.f-build-graph .cell.sel{fill:var(--hov);stroke:var(--acc)}
+.f-build-graph .c0{fill:rgba(177,166,255,.10)}.f-build-graph .c1{fill:rgba(127,168,230,.10)}.f-build-graph .c2{fill:rgba(134,201,160,.10)}.f-build-graph .c3{fill:rgba(224,109,123,.09)}
+.f-build-graph .pt{fill:var(--ink)}.f-build-graph .pt.sel{fill:var(--acc)}
+.f-build-graph .ln{stroke:var(--acc);stroke-width:1.4}
+.f-build-graph .bad{stroke:var(--hbd);stroke-width:1.4;stroke-dasharray:4 3}
+.f-build-graph .miss{stroke:var(--hbd);stroke-width:1;stroke-opacity:.5;stroke-dasharray:1 3}
+.f-build-graph .intra{stroke:var(--acc);stroke-width:2.4}
+.f-build-graph .inter{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.f-build-graph .rad{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:3 4}
+.f-build-graph .tg{fill:var(--accfill)}.f-build-graph .tt{font:600 10px ui-monospace,Menlo,monospace;letter-spacing:.08em;fill:var(--accink)}
+.f-build-graph .lg{font:12px sans-serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 340" id="f-build-graph-svg" role="img" aria-label="一块被切成十几块的碎片，每块质心一个点，约束线按距离或按共享切割边连接"></svg>
+<div class="ctl">
+<button type="button" data-m="dist" class="on">按距离（pcfind）</button>
+<button type="button" data-m="topo">按拓扑（共享切割边）</button>
+<button type="button" data-m="clus">cluster：簇内 / 簇间</button>
+<label>半径 r <input type="range" id="f-build-graph-r" min="60" max="240" value="150"><span id="f-build-graph-rv">150</span></label>
+</div>
+<p class="ro" id="f-build-graph-ro"></p>
+<figcaption>点一块碎片看它的搜索圈。按距离连时，紫线是连对的，红色虚线是"质心近但不挨着"被误连的，红色点线是"挨着但质心远"漏掉的（长条块最明显）。按拓扑连只看两块是否共享一条切割边，每对只连一根，没有误连也没有漏连。cluster 模式把碎片分成 4 个大块：簇内线粗、强度高，簇间线细、强度低，断裂时先沿大块边界裂开。</figcaption>
+<script>
+{
+const R=document.querySelector('.f-build-graph'),S=R.querySelector('#f-build-graph-svg'),RO=R.querySelector('#f-build-graph-ro'),RI=R.querySelector('#f-build-graph-r'),RV=R.querySelector('#f-build-graph-rv');
+const W=540,H=340,X0=20,Y0=20,X1=520,Y1=320;
+// 种子：中间两颗很近，做出两条横贯的长条块
+const seeds=[[60,60],[165,55],[270,62],[375,55],[480,60],[50,175],[270,160],[270,180],[490,175],[60,290],[165,285],[270,280],[375,285],[480,290]];
+function clip(poly,a,b,lab){ // 保留离 a 比离 b 近的一侧
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[0]-a[0],ny=b[1]-a[1];
+  const side=p=>(p[0]-mx)*nx+(p[1]-my)*ny; const out=[];
+  for(let i=0;i<poly.length;i++){const p=poly[i],q=poly[(i+1)%poly.length],sp=side(p),sq=side(q);
+    if(sp<=0)out.push(p);
+    if((sp<0&&sq>0)||(sp>0&&sq<0)){const t=sp/(sp-sq);out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,lab]);}
+  }
+  // 标记边：一条边若两端都在这条平分线上，就是和 lab 的共享边
+  return out;}
+const cells=seeds.map((s,i)=>{let poly=[[X0,Y0],[X1,Y0],[X1,Y1],[X0,Y1]];
+  seeds.forEach((t,j)=>{if(j!==i)poly=clip(poly,s,t,j)});return poly});
+function onLine(p,i,j){const a=seeds[i],b=seeds[j],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,nx=b[0]-a[0],ny=b[1]-a[1],L=Math.hypot(nx,ny);return Math.abs(((p[0]-mx)*nx+(p[1]-my)*ny)/L)<1e-6}
+const adj=new Set();
+cells.forEach((poly,i)=>{for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length];if(Math.hypot(p[0]-q[0],p[1]-q[1])<2)continue;
+  seeds.forEach((_,j)=>{if(j!==i&&onLine(p,i,j)&&onLine(q,i,j))adj.add(Math.min(i,j)+','+Math.max(i,j))})}});
+const cen=cells.map(poly=>{let a=0,cx=0,cy=0;for(let k=0;k<poly.length;k++){const p=poly[k],q=poly[(k+1)%poly.length],c=p[0]*q[1]-q[0]*p[1];a+=c;cx+=(p[0]+q[0])*c;cy+=(p[1]+q[1])*c}a/=2;return[cx/(6*a),cy/(6*a)]});
+const cl=cen.map(c=>(c[0]<270?0:1)+(c[1]<170?0:2)); // 4 个大块
+let mode='dist',sel=6;
+const d2=(i,j)=>Math.hypot(cen[i][0]-cen[j][0],cen[i][1]-cen[j][1]);
+function draw(){const r=+RI.value;RV.textContent=r;let h='';
+  cells.forEach((poly,i)=>{h+=`<polygon class="cell ${mode==='clus'?'c'+cl[i]:''} ${i===sel?'sel':''}" data-i="${i}" points="${poly.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>`});
+  let ok=0,bad=0,miss=0,intra=0,inter=0;const L=(i,j,c)=>`<line class="${c}" x1="${cen[i][0].toFixed(1)}" y1="${cen[i][1].toFixed(1)}" x2="${cen[j][0].toFixed(1)}" y2="${cen[j][1].toFixed(1)}"/>`;
+  for(let i=0;i<cen.length;i++)for(let j=i+1;j<cen.length;j++){const k=i+','+j,a=adj.has(k);
+    if(mode==='dist'){const near=d2(i,j)<=r;if(near&&a){ok++;h+=L(i,j,'ln')}else if(near){bad++;h+=L(i,j,'bad')}else if(a){miss++;h+=L(i,j,'miss')}}
+    else if(a){if(mode==='topo'){ok++;h+=L(i,j,'ln')}else if(cl[i]===cl[j]){intra++;h+=L(i,j,'intra')}else{inter++;h+=L(i,j,'inter')}}}
+  if(mode==='dist'){const c=cen[sel];h+=`<circle class="rad" cx="${c[0]}" cy="${c[1]}" r="${r}"/>`;
+    h+=`<g><line stroke="var(--acc)" stroke-width=".8" x1="${c[0]}" y1="${c[1]}" x2="${c[0]+r*.7}" y2="${c[1]-r*.7}"/><rect class="tg" x="${c[0]+r*.7}" y="${c[1]-r*.7-9}" width="58" height="16"/><text class="tt" x="${c[0]+r*.7+5}" y="${c[1]-r*.7+3}">PCFIND r</text></g>`}
+  cen.forEach((c,i)=>{h+=`<circle class="pt ${i===sel?'sel':''}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${i===sel?4.5:3.2}"/>`});
+  S.innerHTML=h;
+  S.querySelectorAll('.cell').forEach(e=>e.addEventListener('click',()=>{sel=+e.dataset.i;draw()}));
+  const nb=[...adj].filter(k=>k.split(',').map(Number).includes(sel)).length;
+  RO.innerHTML=mode==='dist'?`连线 ${ok+bad} 根：连对 ${ok}，误连 ${bad}，漏连 ${miss}<span>选中的块有 ${nb} 个真正的邻居；半径调大误连变多，调小漏连变多，没有一个半径能两全</span>`
+   :mode==='topo'?`连线 ${ok} 根，误连 0，漏连 0<span>只在共享切割边时连；每对只连一根（相当于 piece_pt > @ptnum 才 addprim）</span>`
+   :`簇内 ${intra} 根（高强度，例如 10000），簇间 ${inter} 根（低强度，例如 100）<span>只分两类：读线两端点的分类属性，相同算簇内，不同算簇间</span>`;
+  RI.disabled=mode!=='dist';}
+R.querySelectorAll('button[data-m]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.m;R.querySelectorAll('button[data-m]').forEach(x=>x.classList.toggle('on',x===b));draw()}));
+RI.addEventListener('input',draw);
+draw();
+}
+</script>
+</figure>
+<h2 id="按距离连-vs-按拓扑连">按距离连 vs 按拓扑连</h2>
+<p>常用的点云查询（pcfind 加连线）是基于空间距离的；Houdini 官方的一个连线节点里用的是基于拓扑边界的方法（原文没写是哪个节点，待查）。点云搜索那篇原笔记只有一张节点截图，没有文字，这里不再展开。</p>
+<p>pcfind 最大的痛点是搜索半径很难定。第一，长条形的碎片：质心可能相距很远，但边缘其实紧贴在一起，半径小了就连不上。第二，无关但相近的碎片：两块碎片隔着一道缝（本来不挨着），却因为质心近被错误地连上。</p>
+<p>解决办法是利用切割面。Voronoi Fracture 切割时会保留内部切割面（切割边界）。两块碎片共享一个切割面，就说明它们在拓扑上相邻（原文写作”物理上绝对是挨着的”，这里改正：共享切割面只说明它们切开前相邻），就应该建约束。需要精确的相邻表面约束、又有切割生成的内部面信息时，就用这种”按面邻居查找再连线”的思路。</p>
+<p>Wrangle 的两个输入：输入 0 是 Constraint Points，每块碎片的质心点，Wrangle 跑在点上，每块碎片执行一次；输入 1 是 piece_boundaries，Voronoi 切割产生的内部面（图元），面上存了两个关键属性：<span class="citation" data-cites="__piece">@__piece</span>（这个面属于哪块碎片）和 <span class="citation" data-cites="__clippiece">@__clippiece</span>（面的另一侧是哪块碎片，即邻居是谁）。</p>
+<p>代码的核心任务一句话：“去第二输入端查一下我的面，看看面的对面是谁，然后我和他连根线。”</p>
+<pre class="c"><code>// 1. 记录已经连过线的邻居，防止重复连线
+int known_pieces[];
+
+// 2. 在输入 1（边界图元）里数一数 @__piece 等于当前碎片 ID 的图元有多少个
+//    也就是&quot;包围我这块碎片&quot;的切割面一共有几个
+int n = findattribvalcount(1, &quot;prim&quot;, &quot;__piece&quot;, i@__piece);
+
+// 3. 遍历我拥有的每一个切割面
+for (int i = 0; i &lt; n; ++i)
+{
+    // 第 i 个这样的切割面在输入 1 中的图元序号
+    int pr = findattribval(1, &quot;prim&quot;, &quot;__piece&quot;, i@__piece, i);
+
+    // 4. 关键：读这个面的 __clippiece，直接得到紧挨着这个面的邻居碎片 ID
+    int neighbour_piece = prim(1, &quot;__clippiece&quot;, pr);
+
+    // 5. 去重：两块碎片之间可能有多个接触面（比如甜甜圈切成两半有两个断面），
+    //    已经连过的邻居就跳过
+    if (find(known_pieces, neighbour_piece) &gt;= 0)
+        continue;
+    append(known_pieces, neighbour_piece);
+
+    // 6. 在输入 0（质心点）里找到邻居碎片对应的点序号
+    int piece_pt = findattribval(0, &quot;point&quot;, &quot;__piece&quot;, neighbour_piece, 0);
+
+    // 7. 单向连线：A 会找到 B，B 也会找到 A。
+    //    只在邻居点序号大于自己时才建线，保证 A、B 之间只有一根 polyline
+    if (piece_pt &gt; @ptnum)
+        addprim(0, &quot;polyline&quot;, @ptnum, piece_pt);
+}</code></pre>
+<p>findattribval 和 findattribvalcount 是专门按属性值查找元素的函数，比较冷门。这套写法比 pcfind 复杂一些，但连出来的是切割拓扑上真正的邻接关系，不依赖搜索半径。（原文写”100% 物理精确”“速度极快”，这里删掉：它只保证拓扑相邻，不保证物理上该连。）</p>
+<h2 id="cluster簇内与簇间两类">Cluster：簇内与簇间两类</h2>
+<p>RBD Cluster 用 Voronoi 噪声在空间里分出比如 20 个大块，但处理约束线时不会分出 20 种强度，而是把所有线只归为 2 类。簇内约束（intracluster）：不管在第 1 块还是第 20 块内部，只要一根线两端属于同一个大块就归这一类，通常统一给高强度（比如 10000），让每个大块内部紧紧抱团。簇间约束（clustertocluster）：所有处在大块交界缝上的线归这一类，统一给低强度（比如 100），让块与块之间的接缝变脆，一撞就先沿大块边界裂开。</p>
+<p>所以它本质上只做了”块内部”和”块边界”的二选一，只有两种基础强度。想要几十种强弱梯度，就在后面的 RBD Constraint Properties 里勾上 Strength Noise，在高、低两档上再叠一层随机变化。</p>
+<p>用户对新节点的判断：</p>
+<blockquote>
+<p>其实在新节点并没有发明什么新东西，它只是把老的功能在新节点里面去整合了。思路依然是那个思路，就是进行的 operation 是一模一样的，它删除、选中这个操作是一样的。</p>
+</blockquote>
+<p>无论过去手动写 VEX、改节点，还是现在的新节点，都是基于点上的分类属性去对约束线做判断、打组或删除。新节点的作用是把原本分散的手动步骤标准化封装，少写重复代码、少拆资产。原笔记说这两种手动做法”已经被新版节点取代”，评论里写的是”似乎已经被新 cluster 节点取代了”，具体是哪个节点（待查）。</p>
+<p>老做法一：在 glue cluster 节点里给 cluster 和 cluster strength 设一个固定值，再按这个值删除约束，实际上就是对约束线两端点做判断：</p>
+<pre class="c"><code>// Primitive Wrangle，跑在约束线上
+int pt0 = primpoint(0, @primnum, 0);
+int pt1 = primpoint(0, @primnum, 1);
+
+int class0 = point(0, &quot;class&quot;, pt0);
+int class1 = point(0, &quot;class&quot;, pt1);
+
+if (class0 != class1) removeprim(0, @primnum, 0);   // 删掉簇间的线</code></pre>
+<p>用户在 primpoint 旁问过”vertex？？“。回答：primpoint(geo, prim, vertex_index) 的第三个参数是这个图元内的顶点序号（第几个顶点，0 开始），返回值是这个顶点连着的点号。约束线是两点 polyline，所以序号 0 和 1 就是它的两个端点。</p>
+<p>老做法二：判断 my_name != other_name。把 Connect Adjacent Pieces 节点内部比较 name 的 == 改成 !=，就能删除相邻的约束，这也是很多工程把这个节点打开改的原因。（原文写作 connectadjustpiece，这里改正为 Connect Adjacent Pieces。）</p>
+<p>待答问题（用户评论原话）：和 voronoifracture 又有什么关系呢？</p>
+<h2 id="vellum-粒子上的两层-glue雪地簇块">Vellum 粒子上的两层 Glue（雪地簇块）</h2>
+<p>同样的”簇内强、簇间弱”也可以做在 Vellum 粒子上。雪层由粒子组成，分成很多簇块，用两个 Vellum Glue 节点建两层约束。用户的设计意图：</p>
+<blockquote>
+<p>第一层把同一 cluster 的粒子钉成坚硬的砖，第二层用较弱的胶把砖拼成整体；只用内部胶，cluster 一开始就互不相连；只用连接胶，cluster 内部会被拉伸扭曲。</p>
+</blockquote>
+<p>Glue 在雪里的作用，原笔记的思考是：在雪团或碎片里提供局部刚性与连贯性，避免完全独立的散碎运动；再通过阈值或受力条件渐进断裂，得到可信的破碎和流变过渡（断裂的判据见 <a href="breaking.html">断裂与阈值</a>）。</p>
+<p>两个节点的关键参数（截图原值）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>参数</th>
+<th>vellumglue_Clusters1（簇内）</th>
+<th>vellumglue_Connections1（簇间）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Define Pieces</td>
+<td>From Connectivity</td>
+<td>From Attribute，Piece Attrib = clusterID</td>
+</tr>
+<tr class="even">
+<td>Glue Search › Cluster Attrib</td>
+<td>勾选，clusterID</td>
+<td>未勾选</td>
+</tr>
+<tr class="odd">
+<td>Min / Max Search Dist</td>
+<td>0 / 0.2</td>
+<td>0 / 0.3</td>
+</tr>
+<tr class="even">
+<td>Max Search Points</td>
+<td>10</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>Constraints Per Point</td>
+<td>8</td>
+<td>6</td>
+</tr>
+<tr class="even">
+<td>Stretch Stiffness</td>
+<td>1000 × 1e+10</td>
+<td>1 × 1e+10</td>
+</tr>
+<tr class="odd">
+<td>Damping Ratio</td>
+<td>0.01</td>
+<td>0.01</td>
+</tr>
+</tbody>
+</table></div>
+<p>两层强弱比是 1000 : 1。为什么这样两个节点分别只连簇内、只连簇间：Vellum Glue 只在”不属于同一 piece”的点之间连线。簇内那层按 From Connectivity 分 piece，雪粒子之间没有拓扑连线，每个点自成一个 piece，这个条件几乎不限制；再由 Cluster Attrib = clusterID 把连接限制在同一簇内。簇间那层直接用 clusterID 定义 piece，于是只会在不同簇之间连。后来在白模测试里用数据验证过（98,586 粒，320 簇）：Clusters 层 319,375 条约束 100% 同簇，Connections 层 65,575 条 100% 跨簇，没有孤立簇，只有 40 个点没有簇内 Glue。</p>
+<p>验证方法：每条 Vellum 约束都自动带一个字符串属性 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>，默认等于生成它的 Vellum Constraints SOP 节点名，所以两层可以直接用 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>=vellumglue_Clusters1 和 <span class="citation" data-cites="constraint_tag">@constraint_tag</span>=vellumglue_Connections1 分开上色。再按两端点的 clusterID 给每条约束打一个跨簇标记（思路和上面删簇间线的 VEX 一样，只是打标记不删除）：</p>
+<pre class="c"><code>// Primitive Wrangle：输入 0 = Vellum Constraints 输出的约束几何
+// 前提：约束几何的点上带有 clusterID；若 clusterID 是 string 要改成 s@ 读取
+int pt0 = primpoint(0, @primnum, 0);
+int pt1 = primpoint(0, @primnum, 1);
+int c0 = point(0, &quot;clusterID&quot;, pt0);
+int c1 = point(0, &quot;clusterID&quot;, pt1);
+i@is_cross = (c0 != c1);</code></pre>
+<p>验收标准是 Clusters 层 is_cross == 1 的数量为 0，Connections 层 is_cross == 0 的数量为 0，每点约束数不超过 8 / 6。</p>
+<p>clusterID 怎么生成，才能让簇边界是有机形状而不是规整的 Voronoi 多边形：grainsource 撒点 → 把 P 存到 rest → attribnoise 扰动 P → 用最近的簇种子取 clusterID → 恢复 P = rest。也就是在被扰乱的空间里分簇，再把点放回原位，簇边界就跟着噪声弯曲了。</p>
+<p>调参结论：参考工程（Frosty Frontier）里两层的 breaking 分别是 75 和 40。v001 用这组值（簇内 75、簇间 40）时，块的边缘一粒一粒地剥落。v002 改成簇内 200、每点 10 条约束，簇间 25 之后，雪沿簇边界成块断开、滑落。直觉上就是把簇内和簇间的强度差拉开，断裂才会优先发生在簇与簇之间。</p>
+<p>雪层一开始全部 <span class="citation" data-cites="stopped">@stopped</span> = 1 冻结，再用 popawaken 按 SDF（小于 0 即在碰撞体内部）唤醒，被唤醒的粒子再通过 Self Awaken 唤醒附近粒子；这部分和约束图本身无关，这里只提一句。</p>
+<blockquote class="src"><p>原笔记（7 篇）：约束线生成 拓扑边界、约束线生成 点云搜索、Cluster（约束线分组）、删除cluster之间的约束线、雪地簇块约束与升起效果项目、雪地升起（cluster）、雪地模拟（cluster）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="bullet-types.html"><span>← 06</span>Bullet 约束种类与参数</a><a class="n" href="breaking.html"><span>08 →</span>断裂与阈值</a></nav>
+</main>
+</body>
+</html>

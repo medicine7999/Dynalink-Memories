@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>随机分布与种子 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="attr-cast.html" aria-label="上一篇">←</a><span class="dim mono">15 / 36</span><a href="group.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>15</b>　属性层</div><h1>随机分布与种子</h1></div>
+<article>
+<p>随机有两件事要分开想：分布决定”值落在哪儿的概率是什么形状”，种子决定”哪个点拿到哪个随机值”。Attribute Randomize 用分布去模拟现实里不均匀的现象；在 For-Each 循环里，则要把迭代次数放进种子，同一个点每轮才会拿到不同的值。</p>
+<h2 id="分布现实很少是均匀的">分布：现实很少是均匀的</h2>
+<p>自然界很少完全均匀，也很少纯粹随机。选不同的分布，就不用手调每个点，只调均值（Mean）、标准差（StdDev）等几个参数，就能得到符合直觉的散布。几种常用的：</p>
+<p>正态分布（钟形）：中间多、两边少，像人的身高。用来模拟自然误差和聚集，例如树叶在树冠上越靠中心越密、鸟群的分散程度、落雪厚度的起伏。</p>
+<p>方向分布（Uniform Orient / Ball）：在三维里向四面八方，或在一个圆锥角度内随机散开；Ball 是在球体内部均匀取点。用来做粒子发射和喷射，例如火山碎石在圆锥内的喷射方向、火花飞溅、枪口焰扩散。</p>
+<p>指数分布与长尾分布：大部分值很小，少数值很大。用来模拟衰减和极端离群值，例如碎屑落地的距离（大多落在撞击点附近，极少数飞得很远）、裂纹扩展的长度。两者形状不同：指数分布只往一边衰减，绝大多数集中在 0 附近；长尾分布是以中心为对称、两侧都拖着很长的尾巴，偶尔冒出极大的正值或负值（原文把两者合写成”极高概率集中在极小值区域，但长尾处有极少数极大值”，这只对指数分布成立，这里改正）。</p>
+<p>离散分布与二选一分布：非此即彼，或按固定比例挑类型。例如种森林时 70% 松树、30% 柏树，或墙上随机把 10% 的砖换成破砖。</p>
+<p>Ramp：概率密度曲线由自己画。例如城市里靠近中心干道 100% 出现超高层，越往边缘概率越低。</p>
+<h2 id="种子for-each-里让每轮都不同">种子：For-Each 里让每轮都不同</h2>
+<p>在 For-Each 循环里的 Attribute Wrangle 中，第二个输入接 Metadata 节点，它会在 detail 上写入每次的 iteration，用下面这句读出循环次数：</p>
+<pre class="c"><code>int iter = detail(1, &quot;iteration&quot;); // 获取循环次数（Iteration）</code></pre>
+<p>把循环次数 iter 和 <span class="citation" data-cites="ptnum">@ptnum</span> 合起来作为 rand() 的种子，这样每次迭代对同一个点都会产生不同的随机值：</p>
+<pre class="c"><code>// 1. 读出循环次数
+int iter = detail(1, &quot;iteration&quot;);
+
+// 2. 用 ptnum + iter 构造随机种子
+float seed = float(@ptnum) * 123.456 + float(iter) * 789.0;
+
+// 3. 生成随机值
+float r = rand(seed);
+
+// 4. 用随机值驱动你想要的属性
+@pscale = fit(r, 0, 1, 0.1, 0.5);
+@Cd = set(r, 1 - r, sin(r * 3.1415));</code></pre>
+<p>（原代码最后一行写作 <span class="citation" data-cites="Cd">@Cd</span> = {r, 1-r, sin(r*3.1415)}; VEX 的花括号向量只能放常数，放变量会报错，这里改成 set()。）</p>
+<p>为什么要乘两个不同的常数而不是直接 <span class="citation" data-cites="ptnum">@ptnum</span> + iter：直接相加的话，0 号点第 1 轮和 1 号点第 0 轮的种子一样，随机值会成串重复。更省心的写法是直接给 rand() 一个向量种子，例如 rand(set(float(<span class="citation" data-cites="ptnum">@ptnum</span>), float(iter), 0))，两个数各占一维，不会撞。</p>
+</article>
+<nav class="pn"><a href="attr-cast.html"><span>← 14</span>属性存储精度</a><a class="n" href="group.html"><span>16 →</span>组就是属性</a></nav>
+</main>
+</body>
+</html>

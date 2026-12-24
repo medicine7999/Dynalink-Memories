@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEX 与 OpenCL 的分工 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 25</span><a href="cop-terrain.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>06</b>　硬件与底层 · VEX 与 OpenCL　·　引用 3 篇笔记</div><h1>VEX 与 OpenCL 的分工</h1></div>
+<article>
+<p>VEX 和 OpenCL 之争不是语言之争，是数据结构之争：“真正拦住它的不是编译速度，而是数据结构”。结果数量不定的拓扑编辑留给 VEX，规整的数值迭代交给 OpenCL，两边之间用 CSR（偏移数组 + 索引数组）接起来，而偏移数组正是一次 Prefix Sum 算出来的。</p>
+<p>起点是你的一个提问：</p>
+<blockquote>
+<p>这么一看，OpenCL 的编译速度也挺快的。有没有机会取代 VEX 成为主流的这个语言呢？去接管 vex 去做这些拓扑计算什么的，就是什么半边函数啊，什么点线面啊，把语法改成 OpenCL 呗，或者干脆 OpenCL 写呗就。</p>
+</blockquote>
+<p>回答分两半：在规整的大规模数值计算这一块，OpenCL 其实已经在接管了；拓扑那一块接管不了，原因不在编译。编译确实不是障碍，<a href="cop-terrain.html">COP 地形性能实测</a>里 OpenCL 的编译开销有磁盘缓存后只剩零点几秒；VEX 自己的编译和缓存见<a href="compile.html">编译栈</a>。</p>
+<h2 id="拦住-opencl-的是数据结构">拦住 OpenCL 的是数据结构</h2>
+<p>拓扑编辑天生不适合 GPU。加点、删面、切边、分组这类操作，每个元素产生的结果数量不确定，需要动态分配内存。GPU 要求所有线程做一样的事，内存在启动前就固定好。要在 GPU 上做这些，得自己写前缀和、流压缩这类”先算数量、再分配、再填充”的多 pass 流程，写起来复杂得多。VEX 的做法是每个元素在 CPU 上把修改排进队列（addpoint、removeprim、setpointattrib 都是排队），最后统一应用，写起来非常直接。</p>
+<p>半边、邻接这类查询能上 GPU，但要先把拓扑压平。比如把每个点的邻居存成”偏移数组加索引数组”（CSR 格式），GPU 就能高效地做只读遍历：平滑、邻域不平衡算子（拉普拉斯 ∇²）、约束求解都可以。Vellum、FLIP、热度场这类求解器本来就是这样做的。但这一步压平和上传本身就有成本。</p>
+<p>VEX 的功能面广得多。字符串、字典、变长数组、递归式的逻辑、pcfind / xyzdist 这类依赖 CPU 端加速结构的查询、groups、detail 级操作，OpenCL 要么没有，要么得自己从头实现。另外，OpenCL kernel 写错了可能让驱动卡死；VEX 写错了顶多报个错。</p>
+<p>小规模数据 GPU 反而更慢。几千个点的操作，kernel 启动加数据上传下载的时间就比 VEX 在 16 核 CPU 上直接算完还久。GPU 要数据量大、而且数据能一直留在显存里才划算。COP 的轻量节点能做到 1 ms 以下，靠的就是这一点（原页这句没有出处，COP 地形实测在 GPU 上证实了它：COP 的裁切、模糊、重采样、重映射在 GPU 上都在 1 ms 以下）。</p>
+<h2 id="现在的走向是分工不是取代">现在的走向是分工，不是取代</h2>
+<p>图像和体素领域，OpenCL 已经赢了：Copernicus 的可编程节点主要就是 OpenCL，求解器内部也大量用 OpenCL。mesh 拓扑和不规则逻辑仍然是 VEX 的地盘。</p>
+<p>比较现实的组合是：用 VEX 或 SOP 节点把拓扑整理成数组属性（比如每个点的邻居列表），然后用原生 OpenCL C kernel 做密集的数值迭代。Houdini 的 OpenCL 节点可以绑定数组属性，在 kernel 里会拿到一个偏移缓冲加一个数据缓冲，正好就是 CSR 格式。这样两边的长处都用上了，也符合显式参数的写法。</p>
+<p>你在这段旁边留的评论：</p>
+<blockquote>
+<p>同时掌握两种硬件编程范式会成为主流</p>
+</blockquote>
+<h2 id="gpu-那边的对象模型context-和-kernel">GPU 那边的对象模型：context 和 kernel</h2>
+<p>你自己写的四句：</p>
+<blockquote>
+<p>GPU 的 context 是一个容器，里面装着设备、显存分配、编译好的 kernel 和命令队列。 buffer 属于某个 context，换一个 context 就不认识它。 所以要先建 context，再在里面创建其他东西。 也就是 context 这个概念包含了 kernel，kernel 专门负责写函数</p>
+</blockquote>
+<p>原页配了一张生成的示意图，画的是 context 里装着设备绑定、buffer、kernel 和命令队列，命令队列调度执行，kernel 绑定 buffer 读写；下面紧接着的那张图按同样的意思重画了。context 的两件事：地址空间隔离（context A 里分配的显存指针在 context B 里无效，除非显式用跨上下文共享），生命周期绑定（context 销毁时，它名下的显存、队列、事件、已加载的程序一起被回收）。</p>
+<p>“kernel 专门负责写函数”要分三个阶段看：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>kernel 是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>代码</td>
+<td>运行在 GPU 上的并行函数（OpenCL 的 __kernel，CUDA 的 <strong>global</strong>）</td>
+</tr>
+<tr class="even">
+<td>编译</td>
+<td>中间代码（SPIR-V、PTX）或某个架构的机器码（SASS）</td>
+</tr>
+<tr class="odd">
+<td>运行时</td>
+<td>加载进某个 context 的可执行对象（OpenCL 的 cl_program / cl_kernel）</td>
+</tr>
+</tbody>
+</table></div>
+<p>标准顺序就是你说的”先建 context，再创建其他东西”：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>步</th>
+<th>做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>取设备（Device）</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>在设备上建 context</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>在 context 里建命令队列（Command Queue / Stream）</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>在 context 的地址空间里分配 buffer，把数据从主机拷进显存</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>把 kernel 编译并绑定到这个 context</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>把同一 context 的 buffer 设成 kernel 参数，经命令队列发出执行</td>
+</tr>
+</tbody>
+</table></div>
+<p>OpenCL 每一步都显式传 context 句柄（clCreateContext、clCreateBuffer、clCreateKernel）；CUDA Runtime API 把 context 藏起来了，第一次 cudaMalloc 或启动 kernel 时自动建一个主上下文，底层逻辑一样。在 Houdini 的 OpenCL 节点里，context、队列和 buffer 上传都由 Houdini 做，你写的只有 kernel 和它的绑定（补写）。</p>
+<figure class="f-cl-vex-opencl2 box"><span class="tag">图 · context 装着什么</span>
+<style>
+.f-cl-vex-opencl2{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-vex-opencl2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-vex-opencl2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-vex-opencl2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-vex-opencl2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-vex-opencl2 button.main,.f-cl-vex-opencl2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-vex-opencl2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-vex-opencl2 .ro span{display:block;color:var(--mute)}
+.f-cl-vex-opencl2 .tg{fill:var(--accfill)}
+.f-cl-vex-opencl2 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-vex-opencl2 .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-vex-opencl2 .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-vex-opencl2 .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-vex-opencl2 .zh.on{fill:var(--acc)}
+.f-cl-vex-opencl2 .zh.off{fill:var(--faint)}
+.f-cl-vex-opencl2 .bx{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-vex-opencl2 .bx.dev{stroke:var(--acc)}
+.f-cl-vex-opencl2 .ctx{fill:none;stroke:var(--acc);stroke-width:1.4}
+.f-cl-vex-opencl2 .ctxb{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:4 3}
+.f-cl-vex-opencl2 .obj{fill:var(--plane);stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-cl-vex-opencl2 .obj.new{fill:var(--hov);stroke:var(--acc)}
+.f-cl-vex-opencl2 .obj.dead{fill:none;stroke:var(--line);stroke-dasharray:3 2}
+.f-cl-vex-opencl2 .ar{stroke:var(--acc);stroke-width:1.3;fill:none}
+.f-cl-vex-opencl2 .ah{fill:var(--acc)}
+.f-cl-vex-opencl2 .bad{stroke:var(--hbd);stroke-width:1.4;fill:none}
+.f-cl-vex-opencl2 .badt{font:12px sans-serif;fill:var(--hbd)}
+.f-cl-vex-opencl2 .dot{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 300" role="img" aria-label="左边是主机上的六步，右边是 GPU 设备里的 context A：命令队列、buffer、kernel 依次建在它里面；context B 不认识 A 的 buffer；销毁 A 时里面的东西一起回收">
+<g class="f-cl-vex-opencl2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="reset">重置</button>
+<button type="button" data-op="other">在 context B 里用这个 buffer</button>
+<button type="button" data-op="kill">销毁 context A</button>
+</div>
+<p class="ro" id="f-cl-vex-opencl2-ro"></p>
+<figcaption>左边是主机上的标准六步，右边是 GPU 设备。按"单步"看东西按顺序建在 context A 里面：先有 context，才有队列、buffer、kernel；第 6 步队列调度 kernel、kernel 读写 buffer。"在 context B 里用这个 buffer"看换一个 context 就不认识它；"销毁 context A"看它名下的东西一起被回收。点任一个方块看它是什么。</figcaption>
+<script>
+{
+const root=document.querySelector('.f-cl-vex-opencl2');
+const dy=root.querySelector('.f-cl-vex-opencl2-dy'), ro=root.querySelector('#f-cl-vex-opencl2-ro'), svg=root.querySelector('svg');
+const STEPS=[
+  ['1 取设备','clGetDeviceIDs：查询物理 GPU，后面所有东西都绑在这台设备上。'],
+  ['2 建 context','clCreateContext：在设备上建一个容器，它有自己的虚拟地址空间。'],
+  ['3 建命令队列','clCreateCommandQueue：在 context 里建一条向 GPU 发指令的通道。'],
+  ['4 分配 buffer','clCreateBuffer：在 context 的地址空间里申请显存，把数据从主机拷进去。'],
+  ['5 编译 kernel','clCreateProgramWithSource / clBuildProgram / clCreateKernel：把函数编译并加载进这个 context。'],
+  ['6 设参数并执行','clSetKernelArg / clEnqueueNDRangeKernel：把同一 context 的 buffer 设成参数，经队列发出执行。']
+];
+const OBJ={
+  ctx:'context A：容器，装着设备绑定、显存分配、编译好的 kernel 和命令队列。',
+  queue:'命令队列：主机经它把"执行哪个 kernel、拷哪块数据"排给 GPU。',
+  kernel:'kernel：加载进 context 的可执行对象，专门负责写函数（运行时阶段）。',
+  buffer:'buffer：属于 context A 的显存分配，指针只在 A 的地址空间里有效。',
+  ctxb:'context B：另一个容器，有自己的地址空间，看不见 A 的 buffer。'
+};
+let k=6, other=false, dead=false, pick='';
+function tw(s){let w=0;for(const c of s)w+=c.charCodeAt(0)>255?11.5:6.8;return w;}
+function tag(x,y,s){const w=tw(s)+12;return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x+6}" y="${y+13}">${s}</text>`;}
+function box(id,x,y,w,h,t1,t2,isNew){
+  const c=dead?'obj dead':(isNew?'obj new':'obj');
+  let s=`<rect class="${c}" data-c="${id}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  s+=`<text class="${dead?'lt':'nm'}" x="${x+w/2}" y="${y+h/2-(t2?3:-4)}" text-anchor="middle" data-c="${id}">${t1}</text>`;
+  if(t2)s+=`<text class="lt" x="${x+w/2}" y="${y+h/2+13}" text-anchor="middle" data-c="${id}">${t2}</text>`;
+  return s;
+}
+function draw(){
+  let s='';
+  s+=tag(14,12,'主机 CPU')+tag(156,12,'GPU 设备');
+  s+=`<rect class="bx" x="14" y="40" width="128" height="236"/>`;
+  STEPS.forEach((t,i)=>{
+    const y=72+i*32, c=i<k-1?'zh':(i===k-1?'zh on':'zh off');
+    if(i===k-1)s+=`<circle class="dot" cx="24" cy="${y-4}" r="3"/>`;
+    s+=`<text class="${c}" x="32" y="${y}">${t[0]}</text>`;
+  });
+  s+=`<rect class="bx${k>=1?' dev':''}" x="156" y="40" width="370" height="236"/>`;
+  if(k>=1)s+=`<path class="ar" d="M142 68H156"/><circle class="ah" cx="156" cy="68" r="2.4"/>`;
+  if(k>=2){
+    s+=`<rect class="${dead?'ctxb':'ctx'}" data-c="ctx" x="170" y="58" width="236" height="206"/>`;
+    s+=`<text class="nm" x="180" y="76" data-c="ctx">context A${dead?'（已销毁）':''}</text>`;
+  }
+  if(k>=3)s+=box('queue',182,88,212,34,'命令队列 queue','',k===3);
+  if(k>=5)s+=box('kernel',182,150,100,64,'kernel','diffuse()',k===5);
+  if(k>=4)s+=box('buffer',294,150,100,64,'buffer','f · nb · fo',k===4);
+  if(k>=6&&!dead){
+    s+=`<path class="ar" d="M232 122V148"/><circle class="ah" cx="232" cy="148" r="2.4"/><text class="zh" x="240" y="140">调度执行</text>`;
+    s+=`<path class="ar" d="M283 182H293"/><circle class="ah" cx="293" cy="182" r="2.2"/><circle class="ah" cx="283" cy="182" r="2.2"/><text class="zh" x="288" y="236" text-anchor="middle">kernel 读写 buffer</text>`;
+  }
+  if(dead&&k>=2)s+=`<text class="zh" x="288" y="250" text-anchor="middle">名下的队列、buffer、kernel 一起回收</text>`;
+  s+=`<rect class="ctxb" data-c="ctxb" x="418" y="58" width="96" height="206"/><text class="nm" x="426" y="76" data-c="ctxb">context B</text>`;
+  if(other&&k>=4&&!dead){
+    s+=`<path class="bad" d="M394 182H452"/><path class="bad" d="M456 172l16 20M472 172l-16 20"/>`;
+    s+=`<text class="badt" x="466" y="214" text-anchor="middle">不认识</text><text class="badt" x="466" y="230" text-anchor="middle">无效指针</text>`;
+  }
+  dy.innerHTML=s;
+  let a, b;
+  if(pick){a=OBJ[pick];b='第 '+k+' 步 / 6';}
+  else if(dead){a='销毁 context A：它名下的显存、命令队列、kernel 一起被驱动回收。';b='生命周期绑定：东西都建在 context 里，所以也跟着 context 一起走。';}
+  else if(other){a=k>=4?'buffer 属于 context A，换到 context B 就不认识它：A 里的显存指针在 B 的地址空间里无效。':'还没分配 buffer，先单步到第 4 步。';b='除非显式用跨上下文共享（OpenGL 共享上下文、CUDA IPC 之类）。';}
+  else if(k===0){a='第 0 步 / 6：什么都还没建。';b='按"单步"，看东西为什么必须先建 context 再往里放。';}
+  else {a='第 '+k+' 步 / 6　'+STEPS[k-1][1];b=k<6?'在 Houdini 的 OpenCL 节点里，这些由 Houdini 做，你写的只有 kernel 和绑定。':'在 Houdini 的 OpenCL 节点里，1 到 6 都由 Houdini 做，你写的只有 kernel 和它的绑定。';}
+  ro.innerHTML=a+`<span>${b}</span>`;
+}
+svg.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.getAttribute)return;const c=t.getAttribute('data-c');if(!c)return;pick=c;draw();});
+root.querySelector('.ctl').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const op=b.dataset.op;pick='';
+  if(op==='step'){if(dead){dead=false;k=0;}other=false;k=Math.min(6,k+1);}
+  else if(op==='reset'){k=0;other=false;dead=false;}
+  else if(op==='other'){other=!other;dead=false;}
+  else if(op==='kill'){dead=!dead;other=false;}
+  root.querySelector('[data-op=other]').classList.toggle('on',other);
+  root.querySelector('[data-op=kill]').classList.toggle('on',dead);
+  draw();
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="csr把拓扑压平成两个数组">CSR：把拓扑压平成两个数组</h2>
+<p>CSR 只有两个数组。indices 把所有点的邻居按点号顺序拼成一条；offsets 记每个点的邻居从 indices 的哪里开始，长度是点数 + 1，第 i 个点的邻居就是 indices[offsets[i]] 到 indices[offsets[i+1] − 1]。offsets 怎么来：先数出每个点有几个邻居，再对这串个数做一次排他前缀和（第 i 项 = 前 i 个数之和），最后一项就是 indices 的总长（补写）。这正是下一节”先算数量、再分配、再填充”的最小例子。</p>
+<p>VEX 这一侧只要一行，把邻居存成数组属性：</p>
+<pre class="c"><code>// Point Wrangle：每个点的邻居存成数组属性 nb
+i[]@nb = neighbours(0, @ptnum);</code></pre>
+<p>OpenCL 这一侧用原生 OpenCL C kernel 和显式参数（补写）。绑定 f、nb、fo 三个点属性，数组属性 nb 进来时就是一个偏移缓冲加一个数据缓冲：</p>
+<pre class="c"><code>// 邻居平均扩散一步：fo = f + k·(邻居平均 − f)
+kernel void diffuse(
+    int f_length,  global const float *f,         // 点属性 f（只读）
+    int nb_length, global const int   *nb_index,  // 数组属性 nb 的偏移缓冲 = CSR offsets
+                   global const int   *nb,        // 数组属性 nb 的数据缓冲 = CSR indices
+    int fo_length, global float       *fo,        // 写到另一份，不原地改
+    float k)
+{
+    int i = get_global_id(0);
+    if (i &gt;= f_length) return;
+    int s = nb_index[i], e = nb_index[i + 1];
+    float sum = 0.0f;
+    for (int j = s; j &lt; e; j++) sum += f[nb[j]];
+    float avg = (e &gt; s) ? sum / (float)(e - s) : f[i];
+    fo[i] = f[i] + k * (avg - f[i]);
+}</code></pre>
+<p>参数的名字和顺序要和 OpenCL 节点 Bindings 页签里的绑定一一对应（待查：数组属性绑定时参数的确切顺序、偏移缓冲是否多一项，以 OpenCL SOP 的文档为准）。读 f、写 fo 两份分开，就是 Constraints Dynamics 库里说的冻结旧态式迭代：每个线程只读旧值，互不等待。</p>
+<figure class="f-cl-vex-opencl box"><span class="tag">图 · 邻接压平成 CSR</span>
+<style>
+.f-cl-vex-opencl{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-vex-opencl svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-vex-opencl .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-vex-opencl button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-vex-opencl button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-vex-opencl button.main,.f-cl-vex-opencl button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-vex-opencl .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-vex-opencl .ro span{display:block;color:var(--mute)}
+.f-cl-vex-opencl .tg{fill:var(--accfill)}
+.f-cl-vex-opencl .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-vex-opencl .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-vex-opencl .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-vex-opencl .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-vex-opencl .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-vex-opencl .ed{stroke:var(--rule);stroke-width:1.3}
+.f-cl-vex-opencl .ed.on{stroke:var(--acc);stroke-width:1.8}
+.f-cl-vex-opencl .pt{fill:var(--ink);cursor:pointer}
+.f-cl-vex-opencl .pt.nb{fill:var(--plane);stroke:var(--acc);stroke-width:1.6}
+.f-cl-vex-opencl .pt.sel{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-vex-opencl .hit{fill:transparent;cursor:pointer;touch-action:none}
+.f-cl-vex-opencl .cell{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-vex-opencl .cell.emp{stroke:var(--line);stroke-dasharray:3 2}
+.f-cl-vex-opencl .cell.act{fill:var(--hov);stroke:var(--acc)}
+.f-cl-vex-opencl .cell.alt{fill:var(--plane)}
+.f-cl-vex-opencl .cell.hl{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-vex-opencl .cv{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-vex-opencl .cv.acc{fill:var(--acc);font-weight:600}
+.f-cl-vex-opencl .arc{fill:none;stroke:var(--acc);stroke-width:1.3}
+.f-cl-vex-opencl .arh{fill:var(--acc)}
+.f-cl-vex-opencl .ldr{stroke:var(--acc);stroke-width:.8;fill:none;stroke-dasharray:2 2}
+.f-cl-vex-opencl .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 350" role="img" aria-label="左上是 8 个点的 mesh，右上是对每个点的邻居个数做树状前缀和的工作数组，下面是压平后的 offsets 和 indices 两个数组；单步看三遍：数数、前缀和、填充；点一个点看它的邻居落在 indices 的哪一段">
+<g class="f-cl-vex-opencl-st"></g>
+<g class="f-cl-vex-opencl-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="back">上一步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="reset">重置</button>
+</div>
+<p class="ro" id="f-cl-vex-opencl-ro"></p>
+<figcaption>左上是 8 个点、13 条边的一小块 mesh，邻接关系原本挂在点上。按"单步"走三遍：pass 1 每个点数自己的邻居；pass 2 对这串个数做树状前缀和（上扫三轮、末项清零、下扫三轮，紫色箭头是这一轮同时做的加法，互不依赖）；最后按总数一次分配 indices，pass 3 每个点从自己的 offset 开始填邻居。点 mesh 上任一点，看它的邻居落在 indices 的哪一段，以及这段由 offsets 的哪两格框住。</figcaption>
+<script>
+{
+/*CORE*/
+const NB=[[1,4],[0,2,5,4],[1,3,6,5],[2,7,6],[0,5,1],[4,6,1,2],[5,7,2,3],[6,3]];
+const N=8;
+function buildSteps(){
+  const S=[]; const cnt=NB.map(a=>a.length);
+  S.push({k:'init',a:null,pairs:[],off:null,fill:false});
+  let a=cnt.slice();
+  S.push({k:'count',a:a.slice(),pairs:[],off:null,fill:false});
+  for(let d=0;d<3;d++){const st=1<<(d+1),h=1<<d,pairs=[];for(let i=0;i<N;i+=st){const s=i+h-1,t=i+st-1;a[t]+=a[s];pairs.push([s,t]);}S.push({k:'up',d,a:a.slice(),pairs,off:null,fill:false});}
+  const total=a[N-1]; a[N-1]=0;
+  S.push({k:'clear',a:a.slice(),pairs:[],off:null,fill:false,total});
+  for(let d=2;d>=0;d--){const st=1<<(d+1),h=1<<d,pairs=[];for(let i=0;i<N;i+=st){const l=i+h-1,r=i+st-1;const t=a[l];a[l]=a[r];a[r]+=t;pairs.push([l,r]);}S.push({k:'down',d,a:a.slice(),pairs,off:null,fill:false});}
+  const off=a.concat([total]);
+  S.push({k:'alloc',a:a.slice(),pairs:[],off,fill:false,total});
+  S.push({k:'fill',a:a.slice(),pairs:[],off,fill:true,total});
+  return S;
+}
+/*CORE-END*/
+const root=document.querySelector('.f-cl-vex-opencl');
+const st=root.querySelector('.f-cl-vex-opencl-st'), dy=root.querySelector('.f-cl-vex-opencl-dy');
+const ro=root.querySelector('#f-cl-vex-opencl-ro'), svg=root.querySelector('svg');
+const P=[[35,80],[95,65],[155,80],[215,70],[45,155],[105,140],[165,160],[220,145]];
+const E=[];NB.forEach((a,i)=>a.forEach(j=>{if(i<j)E.push([i,j]);}));
+const S=buildSteps(), TOTAL=26;
+const SX=262, SW=33, SY=128, SH=24;      // 扫描工作数组
+const OX=30, OW=34, OY=222, OH=24;       // offsets
+const IX=30, IW=18.5, IY=296, IH=22;     // indices
+let k=10, sel=1, timer=null;   // 打开时停在填好的 CSR 上，重置回第 0 步
+function tw(s){let w=0;for(const c of s)w+=c.charCodeAt(0)>255?11.5:6.8;return w;}
+function tag(x,y,s){const w=tw(s)+12;return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x+6}" y="${y+13}">${s}</text>`;}
+function staticLayer(){
+  let s='';
+  s+=tag(14,12,'mesh · 8 点 13 边');
+  s+=tag(SX,12,'pass 2 · 前缀和');
+  s+=`<line class="sep" x1="10" x2="530" y1="196" y2="196"/>`;
+  for(let i=0;i<N;i++)s+=`<text class="lt" x="${SX+i*SW+SW/2}" y="${SY+SH+15}" text-anchor="middle">${i}</text>`;
+  for(let i=0;i<=N;i++)s+=`<text class="lt" x="${OX+i*OW+OW/2}" y="${OY+OH+14}" text-anchor="middle">${i}</text>`;
+  st.innerHTML=s;
+}
+function arc(x1,x2,y,hgt,cls){const mx=(x1+x2)/2;return `<path class="${cls}" d="M${x1} ${y}Q${mx} ${y-hgt*2} ${x2} ${y}"/><circle class="arh" cx="${x2}" cy="${y}" r="2.4"/>`;}
+function draw(){
+  const T=S[k], nbs=NB[sel];
+  let s='';
+  // mesh
+  for(const [i,j] of E){const on=(i===sel||j===sel);s+=`<line class="ed${on?' on':''}" x1="${P[i][0]}" y1="${P[i][1]}" x2="${P[j][0]}" y2="${P[j][1]}"/>`;}
+  for(let i=0;i<N;i++){
+    const c=i===sel?'pt sel':(nbs.includes(i)?'pt nb':'pt');
+    const ly=i<4?P[i][1]-11:P[i][1]+19;
+    s+=`<text class="nm" x="${P[i][0]}" y="${ly}" text-anchor="middle">${i}</text>`;
+    s+=`<circle class="hit" data-i="${i}" cx="${P[i][0]}" cy="${P[i][1]}" r="14"/><circle class="${c}" data-i="${i}" cx="${P[i][0]}" cy="${P[i][1]}" r="5.5"/>`;
+  }
+  // 扫描数组
+  const title={init:'还没开始',count:'pass 1 · 每点数邻居 c',up:'上扫第 '+((T.d??0)+1)+' 轮 · 两两相加',clear:'末项 = 总数，记下后清零',down:'下扫第 '+(3-(T.d??0))+' 轮 · 交换并相加',alloc:'得到排他前缀和',fill:'得到排他前缀和'}[T.k];
+  s+=`<text class="zh" x="${SX}" y="50">${title}</text>`;
+  if(T.k==='clear'||T.k==='alloc'||T.k==='fill')s+=`<text class="mt" x="${SX}" y="70">total = ${TOTAL}</text>`;
+  const act=new Set();T.pairs.forEach(p=>act.add(p[1]));if(T.k==='count')for(let i=0;i<N;i++)act.add(i);if(T.k==='clear')act.add(N-1);
+  T.pairs.forEach(p=>{if(T.k==='down')act.add(p[0]);});
+  for(let i=0;i<N;i++){
+    const x=SX+i*SW;
+    s+=`<rect class="cell${T.a?'':' emp'}${act.has(i)?' act':''}" x="${x}" y="${SY}" width="${SW}" height="${SH}"/>`;
+    if(T.a)s+=`<text class="cv${act.has(i)?' acc':''}" x="${x+SW/2}" y="${SY+16}" text-anchor="middle">${T.a[i]}</text>`;
+  }
+  for(const [a,b] of T.pairs){
+    const xa=SX+a*SW+SW/2, xb=SX+b*SW+SW/2, h=8+5*Math.log2(b-a)*3+6;
+    if(T.k==='down'){s+=arc(xa,xb,SY,h,'arc')+arc(xb,xa,SY,h*0.55,'arc');}
+    else s+=arc(xa,xb,SY,h,'arc');
+  }
+  // offsets
+  s+=tag(14,202,'offsets'); s+=`<text class="zh" x="84" y="215">长度 = 点数 + 1</text>`;
+  for(let i=0;i<=N;i++){
+    const x=OX+i*OW, hl=T.off&&(i===sel||i===sel+1);
+    s+=`<rect class="cell${T.off?'':' emp'}${hl?' hl':''}" x="${x}" y="${OY}" width="${OW}" height="${OH}"/>`;
+    if(T.off)s+=`<text class="cv${hl?' acc':''}" x="${x+OW/2}" y="${OY+16}" text-anchor="middle">${T.off[i]}</text>`;
+  }
+  // indices
+  s+=tag(14,272,'indices'); s+=`<text class="zh" x="84" y="285">${T.off?'长度 = total = '+TOTAL+(T.fill?'':'，已分配，待填充'):'还没分配（要先知道总数）'}</text>`;
+  if(T.off){
+    for(let p=0;p<N;p++){
+      const a=T.off[p], b=T.off[p+1];
+      for(let j=a;j<b;j++){
+        const x=IX+j*IW, hl=T.fill&&p===sel;
+        s+=`<rect class="cell${hl?' hl':(T.fill&&p%2?' alt':'')}" x="${x.toFixed(1)}" y="${IY}" width="${IW}" height="${IH}"/>`;
+        if(T.fill)s+=`<text class="cv${hl?' acc':''}" x="${(x+IW/2).toFixed(1)}" y="${IY+15}" text-anchor="middle">${NB[p][j-a]}</text>`;
+      }
+      if(T.fill)s+=`<text class="lt" x="${(IX+(a+b)/2*IW).toFixed(1)}" y="${IY+IH+14}" text-anchor="middle">p${p}</text>`;
+    }
+    // 引线：offsets[sel] 和 offsets[sel+1] 指到 indices 段的两端
+    const a=T.off[sel], b=T.off[sel+1];
+    s+=`<path class="ldr" d="M${OX+sel*OW+OW/2} ${OY+OH}L${(IX+a*IW).toFixed(1)} ${IY}"/>`;
+    s+=`<path class="ldr" d="M${OX+(sel+1)*OW+OW/2} ${OY+OH}L${(IX+b*IW).toFixed(1)} ${IY}"/>`;
+    s+=`<text class="nm" x="352" y="${OY+10}">点 ${sel}：[${a}, ${b})</text>`;
+    s+=`<text class="nm" x="352" y="${OY+27}">${b-a} 个邻居${T.fill?' = '+NB[sel].join(','):''}</text>`;
+  }
+  dy.innerHTML=s;
+  const tree='串行前缀和要 7 次前后相依的加法；树状是 2·log₂8 = 6 轮，每轮内部互不依赖。N = 100 万时串行 100 万步，树状约 40 轮。';
+  const L={
+    init:['第 0 步 / 10：邻接关系还挂在点上，两个数组都空着。','三遍：pass 1 数邻居 → pass 2 前缀和 → 分配 → pass 3 填充。按"单步"。'],
+    count:['pass 1 · count：8 个线程各数自己的邻居，c = ['+NB.map(a=>a.length).join(',')+']。','这一遍各算各的，一轮完成。'],
+    up:['pass 2 · 上扫第 '+((T.d??0)+1)+' 轮：'+T.pairs.length+' 个加法同时做，步长 '+(1<<(T.d??0))+'。',tree],
+    clear:['末项 '+TOTAL+' 就是邻居总数，记成 total；把末项清零，准备下扫。',tree],
+    down:['pass 2 · 下扫第 '+(3-(T.d??0))+' 轮：'+T.pairs.length+' 对同时做，左格拿右格旧值，右格 = 旧右 + 旧左。','把左边各段的和往右分发；下扫完就是排他前缀和。'],
+    alloc:['offsets = 排他前缀和 + 末尾补 total = ['+(T.off||[]).join(',')+']；按 total = '+TOTAL+' 一次分配 indices。','这就是"先算数量、再分配"：不知道总数就没法在 GPU 上一次分好内存。'],
+    fill:['pass 3 · fill：每个点从 offsets[i] 开始写自己的邻居，8 个线程各写各的，不冲突。','点 '+sel+' 的邻居 = indices[offsets['+sel+'] … offsets['+(sel+1)+'] − 1] = '+NB[sel].join(', ')+'。']
+  }[T.k];
+  ro.innerHTML=`第 ${k} 步 / ${S.length-1}　${L[0]}<span>${L[1]}</span>`;
+}
+function stop(){if(timer){clearInterval(timer);timer=null;}const b=root.querySelector('[data-op=play]');b.classList.remove('on');b.textContent='播放';}
+svg.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.getAttribute)return;const i=t.getAttribute('data-i');if(i===null||i===undefined)return;sel=+i;draw();});
+root.querySelector('.ctl').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const op=b.dataset.op;
+  if(op==='step'){stop();k=Math.min(S.length-1,k+1);draw();}
+  else if(op==='back'){stop();k=Math.max(0,k-1);draw();}
+  else if(op==='reset'){stop();k=0;draw();}
+  else if(op==='play'){
+    if(timer){stop();return;}
+    if(k>=S.length-1)k=0;
+    b.classList.add('on');b.textContent='暂停';
+    timer=setInterval(()=>{k++;draw();if(k>=S.length-1)stop();},900);
+  }
+});
+staticLayer();draw();
+}
+</script>
+</figure>
+<h2 id="拓扑编辑怎么上-gpu先算数量再分配再填充">拓扑编辑怎么上 GPU：先算数量、再分配、再填充</h2>
+<p>Prefix Sum 页上你的两句：</p>
+<blockquote>
+<p>算法能否并行映射，取决于内部数据依赖。</p>
+</blockquote>
+<blockquote>
+<p>打破这种”本性串行”的错觉，就是对这个 DAG 进行拓扑重排。</p>
+</blockquote>
+<p>串行逻辑里的强依赖写成 x_i = g(x_{i−1})：每一项都要等前一项，在图上是一条严格的线性有向无环图（DAG），看上去只能一个接一个算。前缀和 s_i = a_0 + a_1 + … + a_i 也长这样（s_i = s_{i−1} + a_i），但它能并行，关键在加法满足结合律：(a + b) + c = a + (b + c)，所以可以任意分组先算，一条依赖链就能重排成一棵树。上扫一遍，两两相加求出各段的部分和（树从叶到根）；下扫一遍，把左边各段的和分发给右边（从根到叶）。树高是 log₂ N，所以 N 个数只要 2·log₂ N 轮，每轮里各个加法互不依赖（补写）。不满足结合律的 g（比如一般的非线性递推）就重排不了，这才是”取决于内部数据依赖”的具体意思（补写）。（原页这里用了”在流形上找到无数个局部坐标系”的比喻，和结合律这个真正的关键对不上，这里删掉换成上面的说法。）</p>
+<p>有了前缀和，拓扑编辑在 GPU 上就是三遍（补写）：</p>
+<pre class="txt"><code>pass 1  count:    每个线程算自己要产生几个元素 → c[i]        （各算各的，并行）
+pass 2  scan:     offsets = 排他前缀和(c)，total = 最后一项   （树状两遍）
+        allocate: 按 total 一次分配输出 buffer
+pass 3  fill:     每个线程从 offsets[i] 开始写自己的 c[i] 个元素（各写各的，不冲突）</code></pre>
+<p>流压缩（删掉一部分元素）是同一件事的特例：c[i] 只取 0 或 1。VEX 不需要这三遍，因为它每个元素把修改排进队列、最后统一应用，队列本身就替你做了”数数和分配”；代价是这一步在 CPU 上。</p>
+<blockquote class="src"><p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="mathlib.html"><span>← 05</span>Houdini 数学库架构</a><a class="n" href="cop-terrain.html"><span>07 →</span>COP 地形性能实测</a></nav>
+</main>
+</body>
+</html>

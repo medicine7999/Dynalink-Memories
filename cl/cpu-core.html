@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU 核：猜数据还是多算 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="cop-terrain.html" aria-label="上一篇">←</a><span class="dim mono">08 / 25</span><a href="simd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>08</b>　硬件与底层 · CPU　·　引用 5 篇笔记</div><h1>CPU 核：猜数据还是多算</h1></div>
+<article>
+<p>CPU 和 GPU 的差别，归根到底是同一个取舍：晶体管花在”猜”（乱序执行、分支预测、大缓存，猜你下一步要什么数据、走哪条路），还是花在”算”（更多 lane，靠海量线程轮换把延迟藏起来）。Cell 是把”猜”全砍掉、把数据搬运交给程序员的极端，它对硬件趋势的判断是对的：“计算便宜，搬数据才贵”；输在让人写程序这一层。编译、复杂材质的路径追踪这类控制流乱、访存乱的活，正是”会猜的核”占便宜的地方。</p>
+<h2 id="一条线从猜到算">一条线：从猜到算</h2>
+<p>这一页在整条线上的位置：上面的编译栈、数据栈把名字降级成地址，到这里开始进入”所有性能设计都在对抗数据搬运，而不是算力”的下半段，接缝是数据栈最后一节的内存墙（见 <a href="data-stack.html">数据栈：模拟状态 → 字节</a>，入口见 <a href="moc.html">一行 VEX 一路走到晶体管</a>）。</p>
+<p>把几页放在一起看，Cell、乱序执行、GPU 架构图、FinFET 和能耗其实是一根线（补写，整理时的判断）。Cell 把”猜”的硬件全砍掉；乱序核是另一端，把大量晶体管花在猜上。架构图页按 Zen 5 die shot 估的面积比例说得最直白：“干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑（前端 + 乱序引擎）却占了将近三分之一”（整数 ALU 约 7%，前端约 18%，乱序引擎约 13%，页里自注误差可能有几个百分点），见 <a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>。到晶体管这一层，同一个取舍变成 CPU 关键路径用低阈值电压冲频率、GPU 大面积用高阈值电压压漏电，见 <a href="power.html">晶体管与能耗：电压–频率曲线</a>。</p>
+<h2 id="cell把猜全砍掉">Cell：把”猜”全砍掉</h2>
+<p>它对硬件趋势的判断（内存墙、吞吐计算、显式数据管理）基本是对的，问题出在让人写程序这一层。Cell 像一个过早把底层细节暴露给程序员的 GPU 原型。</p>
+<p>它的思维方式：先想数据怎么排、怎么流，再想算法。</p>
+<p>核心思想：把猜你要什么数据的硬件全砍掉，换成更多计算单元，把数据搬运交给程序员。</p>
+<p>传统 CPU 大量晶体管花在缓存、分支预测、乱序执行上，目的是隐藏内存延迟。Cell 认为这些开销太大，干脆让 SPE 只有一块确定性的小内存。程序员显式写 DMA，用双缓冲做”算这块的同时搬下一块”。只要数据流规整，SPE 的利用率可以非常高。这个判断本身是对的，计算便宜，搬数据才贵，今天所有高性能硬件设计都建立在这个前提上。</p>
+<p>芯片的组成：</p>
+<ul>
+<li>1 个 PPE：PowerPC 核，顺序执行，2 路 SMT。性能不强，主要负责调度和跑操作系统。</li>
+<li>8 个 SPE：真正干活的部分。PS3 里有 1 个为提高良率被屏蔽，1 个留给系统，游戏实际能用 6 个。</li>
+<li>每个 SPE 有 128 位 SIMD 单元、128 个 128 位寄存器、256 KB 本地存储（Local Store），没有缓存。访问主存只能靠 DMA，由程序员自己发起。</li>
+<li>各单元之间用环形总线 EIB 连接。</li>
+<li>3.2 GHz 下单精度峰值约 200 GFLOPS，在 2006 年非常夸张（公开数据：每个 SPE 每周期 4 路单精度 FMA，3.2 GHz × 8 flop = 25.6 GFLOPS，8 个 SPE 合计 204.8 GFLOPS，和”约 200”对得上（补写））。</li>
+</ul>
+<p>它留下的东西：</p>
+<p>显式内存层级：Local Store 本质上就是后来 GPU 的 shared memory、OpenCL 的 <code>__local</code>。“你在 Houdini OpenCL 里手动把数据搬进 local memory 再算，就是 SPE 的工作方式。”（OpenCL 这一侧见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。）</p>
+<p>吞吐优先、异构计算：少量控制核加大量计算核，后来的 GPU 计算、各种 NPU / 加速器都是这个路子。</p>
+<p>倒逼出数据导向设计（DOD）：PS3 时代的引擎程序员被迫把数据改成 SoA、按块切分、写 job system。这套方法后来成了游戏引擎的主流，在 PS4 的 x86 上也依然有效。</p>
+<p>超算上成功了：改进双精度的 PowerXCell 8i 用在 IBM Roadrunner 上，2008 年成为第一台突破 1 PFLOPS 的超级计算机（公开记录，2008 年 6 月的 Linpack 实测，核过）。</p>
+<p>它输在哪里：</p>
+<p>编程负担太重：DMA 对齐、256 KB 塞下代码加数据、手动双缓冲、PPE 和 SPE 分开编译……写一个高效 SPU 程序的成本远高于普通 CPU。PS3 早期很多跨平台游戏表现不如 Xbox 360，就是因为 SPE 基本闲着。</p>
+<p>隐藏延迟的方式不如 GPU 聪明：2007 年 CUDA 出现。GPU 用海量线程切换来隐藏延迟，程序员写的是”一个线程处理一个元素”的标量代码，硬件自动调度。Cell 则要求你手动排流水线。“两者算力相当时，好写的那个赢了。”</p>
+<figure class="f-cl-cpu-core box"><span class="tag">图 · 同一串指令，两种核</span>
+<style>
+.f-cl-cpu-core{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-cpu-core svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-cpu-core .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-cpu-core button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-cpu-core button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-cpu-core button.main,.f-cl-cpu-core button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-cpu-core .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-cpu-core .ro span{display:block;color:var(--mute)}
+.f-cl-cpu-core .sep{width:1px;height:26px;background:var(--rule);margin:0 4px}
+.f-cl-cpu-core .tg{fill:var(--accfill)}
+.f-cl-cpu-core .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-cpu-core .code{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-cpu-core .code.br{fill:var(--acc)}
+.f-cl-cpu-core .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-cpu-core .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-cpu-core .rowl{stroke:var(--line);stroke-width:1}
+.f-cl-cpu-core .tk{stroke:var(--line);stroke-width:1}
+.f-cl-cpu-core .ex{fill:var(--acc);opacity:.8}
+.f-cl-cpu-core .ex.mem{fill:var(--hin);opacity:.75}
+.f-cl-cpu-core .ex.br{fill:none;stroke:var(--acc);stroke-width:1.2}
+.f-cl-cpu-core .wt{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-cl-cpu-core .sq{fill:none;stroke:var(--hbd);stroke-width:1;stroke-dasharray:3 2}
+.f-cl-cpu-core .rt{fill:var(--ink)}
+.f-cl-cpu-core .cur{stroke:var(--acc);stroke-width:1.2}
+.f-cl-cpu-core .curd{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-cpu-core .tot{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-cl-cpu-core .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 372" role="img" aria-label="同一串八条指令分别在顺序核和乱序核上的流水线时间线。横轴是时钟拍，每条指令一行，实心条是执行，虚线是等操作数，红色虚线框是猜错后作废的执行">
+<g class="f-cl-cpu-core-st"></g>
+<g class="f-cl-cpu-core-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="reset">重来</button>
+<span class="sep"></span>
+<button type="button" data-op="miss">分支：猜对</button>
+<button type="button" data-op="ls">数据：主存 8 拍</button>
+</div>
+<p class="ro" id="f-cl-cpu-core-ro"></p>
+<figcaption>同一串八条指令（第一条 load 没命中缓存，第五条是分支），上面跑在不猜的顺序核上，下面跑在会猜的乱序核上；横轴是时钟拍。实心条是执行（蓝色是访存），细虚线是指令已经轮到却在等操作数，乱序核行尾的小圆点是按原顺序提交的时刻。按单步看时间往前走：顺序核一条卡住后面全停；乱序核把不依赖 load 的指令先跑掉，分支靠预测继续往下发。把分支切成"猜错"，错路上先跑的指令变成红色虚线框作废重做；把数据切成"DMA 已搬进 Local Store"，就是 Cell 的做法：延迟变短且确定，顺序核也不那么吃亏。这是玩具模型，拍数只为看出形状。</figcaption>
+<script>
+{
+/*CORE*/
+const INS = [
+  { t: 'load r1←[a]', d: [], k: 'ld' },
+  { t: 'add  r2←r1+1', d: [0], k: 'alu' },
+  { t: 'mul  r3←r4×r5', d: [], k: 'mul' },
+  { t: 'add  r6←r3+r5', d: [2], k: 'alu' },
+  { t: 'br   r2>0 ?', d: [1], k: 'br' },
+  { t: 'sub  r7←r4−r8', d: [], k: 'alu' },
+  { t: 'load r9←[b]', d: [], k: 'ldh' },
+  { t: 'add  r10←r9+r7', d: [5, 6], k: 'alu' }
+];
+const BR = 4, PEN = 2;
+function lat(k, ls) { return k === 'ld' ? (ls ? 2 : 8) : k === 'ldh' ? 2 : k === 'mul' ? 3 : 1; }
+// 顺序核：单发射，按程序顺序；没有动态分支预测，分支后面的指令等分支算完再取（+PEN 拍）
+function inOrder(ls) {
+  const iss = [], done = [], ready = [];
+  for (let i = 0; i < INS.length; i++) {
+    const r = i === 0 ? 0 : iss[i - 1] + 1;
+    let t = r;
+    for (const d of INS[i].d) t = Math.max(t, done[d]);
+    if (i > BR) t = Math.max(t, done[BR] + PEN);
+    ready.push(r); iss.push(t); done.push(t + lat(INS[i].k, ls));
+  }
+  return { iss, done, ready, ret: done.slice(), sq: INS.map(() => []), total: Math.max(...done) };
+}
+// 乱序核：一拍最多发射 2 条，谁的操作数先到谁先走；分支靠预测继续往下发；按原顺序提交
+function outOfOrder(ls, miss) {
+  const n = INS.length, iss = Array(n).fill(-1), done = Array(n).fill(Infinity), minI = Array(n).fill(0), sq = INS.map(() => []);
+  let resolved = false;
+  for (let c = 0; c < 60; c++) {
+    if (miss && !resolved && iss[BR] >= 0 && c >= done[BR]) {
+      resolved = true;
+      for (let i = BR + 1; i < n; i++) if (iss[i] >= 0) { sq[i].push([iss[i], Math.min(done[i], c)]); iss[i] = -1; done[i] = Infinity; }
+      for (let i = BR + 1; i < n; i++) minI[i] = done[BR] + PEN;
+    }
+    let slots = 2;
+    for (let i = 0; i < n && slots > 0; i++) {
+      if (iss[i] >= 0 || c < minI[i]) continue;
+      if (INS[i].d.every(d => done[d] <= c)) { iss[i] = c; done[i] = c + lat(INS[i].k, ls); slots--; }
+    }
+    if (iss.every(x => x >= 0) && (!miss || resolved)) break;
+  }
+  const ret = []; for (let i = 0; i < n; i++) ret.push(Math.max(done[i], i ? ret[i - 1] : 0));
+  return { iss, done, ready: iss.slice(), ret, sq, total: ret[n - 1] };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-cpu-core');
+const st = root.querySelector('.f-cl-cpu-core-st'), dy = root.querySelector('.f-cl-cpu-core-dy'), ro = root.querySelector('#f-cl-cpu-core-ro');
+const LX = 14, GX = 150, CW = 16, RH = 14, NC = 22;
+const PANELS = [{ y: 54, name: '顺序核（SPE 式：不猜）' }, { y: 212, name: '乱序核（猜：分支预测 + 重排）' }];
+let t = 0, miss = false, ls = false, timer = null;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const cx = c => GX + c * CW;
+
+function staticLayer() {
+  let s = '';
+  for (const P of PANELS) {
+    s += tag(LX, P.y - 34, P.name);
+    for (let i = 0; i < INS.length; i++) {
+      const y = P.y + i * RH;
+      s += `<text class="code${i === BR ? ' br' : ''}" x="${LX}" y="${y + 10}">${INS[i].t}</text>`;
+      s += `<line class="rowl" x1="${GX}" x2="${cx(NC)}" y1="${y + RH}" y2="${y + RH}"/>`;
+    }
+    for (let c = 0; c <= NC; c += 2) s += `<line class="tk" x1="${cx(c)}" x2="${cx(c)}" y1="${P.y - 4}" y2="${P.y + INS.length * RH}"/>`;
+  }
+  const ay = PANELS[1].y + INS.length * RH + 14;
+  for (let c = 0; c <= NC; c += 4) s += `<text class="lt" x="${cx(c)}" y="${ay}" text-anchor="middle">${c}</text>`;
+  s += `<text class="mt" x="${cx(NC) + 6}" y="${ay}">t</text>`;
+  s += `<text class="zh" x="${LX}" y="${ay + 22}">时钟拍 →　实心：执行　虚线：等操作数　圆点：提交</text>`;
+  st.innerHTML = s;
+}
+
+function panel(P, R, showRet) {
+  let s = '';
+  for (let i = 0; i < INS.length; i++) {
+    const y = P.y + i * RH + 3, h = RH - 6;
+    for (const [a, b] of R.sq[i]) if (a < t) s += `<rect class="sq" x="${cx(a)}" y="${y}" width="${Math.max(2, (Math.min(b, t) - a) * CW - 1)}" height="${h}"/>`;
+    const a = R.iss[i], b = R.done[i];
+    if (R.ready[i] < a && R.ready[i] < t) s += `<line class="wt" x1="${cx(R.ready[i])}" x2="${cx(Math.min(a, t))}" y1="${y + h / 2}" y2="${y + h / 2}"/>`;
+    if (a < t) {
+      const k = INS[i].k, cls = k === 'ld' || k === 'ldh' ? 'ex mem' : k === 'br' ? 'ex br' : 'ex';
+      s += `<rect class="${cls}" x="${cx(a)}" y="${y}" width="${Math.max(2, (Math.min(b, t) - a) * CW - 1)}" height="${h}"/>`;
+    }
+    if (showRet && R.ret[i] <= t) s += `<circle class="rt" cx="${cx(R.ret[i]) + 3}" cy="${y + h / 2}" r="2.6"/>`;
+  }
+  if (t >= R.total) s += `<text class="tot" x="${cx(R.total) + 8}" y="${P.y - 8}">共 ${R.total} 拍</text>`;
+  return s;
+}
+
+function draw() {
+  const A = inOrder(ls), B = outOfOrder(ls, miss), end = Math.max(A.total, B.total);
+  let s = panel(PANELS[0], A, false) + panel(PANELS[1], B, true);
+  const x = cx(Math.min(t, NC));
+  s += `<line class="cur" x1="${x}" x2="${x}" y1="${PANELS[0].y - 12}" y2="${PANELS[1].y + INS.length * RH + 2}"/>`;
+  s += `<circle class="curd" cx="${x}" cy="${PANELS[0].y - 12}" r="4"/>`;
+  dy.innerHTML = s;
+  const da = A.done.filter(v => v <= t).length, db = B.ret.filter(v => v <= t).length;
+  let note;
+  if (t === 0) note = '按单步：两边同时从第 0 拍开始。';
+  else if (t < 8 && !ls) note = '第一条 load 没命中缓存。顺序核后面的 add 要它的结果，于是整条流水线停住；乱序核把 mul、sub、第二条 load 先发出去了（保留站里谁的操作数先到谁先走）。';
+  else if (t < end) note = miss ? '分支算出来才发现猜错：乱序核把分支后面先跑的三条作废（红框），从正确的路重新取。顺序核本来就不猜，只是每次都要等分支算完。' : '乱序核靠分支预测越过分支继续发射，执行顺序乱了，但小圆点显示提交仍按原顺序（重排序缓冲区）。';
+  else note = `跑完：顺序核 ${A.total} 拍，乱序核 ${B.total} 拍。乱序核快，代价是前端加乱序引擎占了核心将近三分之一的面积；Cell 的赌法是砍掉这些，换成更多核，把搬运交给程序员。`;
+  ro.innerHTML = `第 ${t} 拍　顺序核 完成 ${da}/8（全程 ${A.total} 拍）　乱序核 提交 ${db}/8（全程 ${B.total} 拍）` +
+    `<span>分支${miss ? '猜错' : '猜对'} · 数据${ls ? '已在 Local Store，2 拍' : '在主存，load 没命中 8 拍'}</span><span>${note}</span>`;
+  return end;
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } root.querySelector('[data-op="play"]').textContent = '播放'; }
+function step() { const end = draw(); if (t < end) { t++; draw(); } else stop(); }
+function play() {
+  if (timer) { stop(); return; }
+  if (t >= draw()) t = 0;
+  root.querySelector('[data-op="play"]').textContent = '暂停';
+  timer = setInterval(step, 420);
+}
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); step(); }
+  else if (op === 'play') play();
+  else if (op === 'reset') { stop(); t = 0; draw(); }
+  else if (op === 'miss') { miss = !miss; b.textContent = '分支：' + (miss ? '猜错' : '猜对'); b.classList.toggle('on', miss); draw(); }
+  else if (op === 'ls') { ls = !ls; b.textContent = '数据：' + (ls ? 'DMA 已搬进 Local Store' : '主存 8 拍'); b.classList.toggle('on', ls); draw(); }
+}));
+staticLayer();
+t = 9; draw();
+}
+</script>
+</figure>
+<h2 id="猜的那一侧乱序超标量核">猜的那一侧：乱序超标量核</h2>
+<p>CPU 早期的技术演进可以简单地总结为三步：标量单周期 → 标量顺序流水线 → 超标量乱序流水线。“乱序超标量核心”是标准的学术与工程术语：超标量指单周期多发、多执行端口的硬件组织形式；乱序则直接对应四个部件，寄存器重命名、重排序缓冲区、保留站，以及复杂的旁路转发网络。</p>
+<p>这四个部件各管一件事（补写）：寄存器重命名把程序里反复复用的同名寄存器拆成不同的物理寄存器，去掉”名字相同但数据无关”的假依赖；保留站让指令在里面等操作数，谁的操作数先到谁先执行，不按程序顺序；重排序缓冲区记住原来的程序顺序，执行完的结果按原顺序提交，所以猜错（比如分支预测错）时能把错路上的结果整批作废；旁路网络让刚算出的结果不经寄存器堆、直接喂给下一条等它的指令。上面图里乱序核那一行就是这四样东西合起来的效果：后面不依赖 load 的指令先跑，结果照样按顺序提交。</p>
+<p>乱序执行和分支预测在机制、解决的问题以及所处的硬件物理位置上是完全独立的两件事情，但在现代高性能处理器的工程实现中，它们又是深度耦合、互为存在前提的共生关系：没有分支预测，乱序窗口在每个分支前就要停下，填不满；没有乱序和重排序缓冲区，猜错的结果又没法撤回（补写）。</p>
+<p>原文说乱序结构”占据核心绝大部分面积”，这里改正：按架构图页的 Zen 5 估算，乱序引擎约占核心（含 L2）的 13%，前端加乱序将近三分之一，最大的逻辑块是约 28% 的浮点 / 向量单元（原文写作”占据核心绝大部分面积的寄存器重命名、重排序缓冲区……“，这里按架构图页改正）。控制逻辑确实大得反直觉，但没到”绝大部分”。</p>
+<p>CPU 的 ALU 数量很少，且在物理版图上与庞大的控制、调度、旁路网络紧密交织在一起，无法像 GPU 那样排列成大面积的规整阵列。架构图页”显微镜下”那段正好对上：控制电路由 EDA 工具自动布局成成千上万个标准单元，看起来是没有规律的颗粒；浮点 / 向量单元是很多条并排重复的 lane，呈现规则的条纹。</p>
+<h2 id="为什么编译只能给会猜的核">为什么编译只能给会猜的核</h2>
+<p>在代码编译任务中，CPU 几乎总是比 GPU 快（原文写作”始终比 GPU 快”，这里改得不那么绝对），而且几乎所有编译任务，包括针对 GPU 运行的代码，实际上都在 CPU 上执行。原因是编译器处理的是高度串行、充满逻辑分支的数据结构，这正是分支预测和乱序擅长、SIMT 最怕的活：</p>
+<ul>
+<li>控制流密集：词法分析、语法分析、构建和遍历 AST、IR 优化、寄存器分配，全是大量的 <code>if-else</code>、跳转和指针追踪。CPU 的分支预测器、乱序引擎和大容量低延迟缓存，专门用来降低这种单线程复杂控制流的延迟。</li>
+<li>线程束分化：GPU 的一组线程（32 个或 64 个）必须同一时刻执行同一条指令，遇到复杂的语法树分支，同一个 warp 里的线程走向不同分支，大部分计算单元闲着等，见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>。</li>
+<li>不规则访存：频繁的动态内存分配，非连续的树状、图状数据结构。GPU 的高带宽显存要求访问连续、对齐，随机指针跳转延迟极高。</li>
+<li>I/O 和系统调用：要频繁读写头文件、源文件、目标文件，依赖操作系统的文件系统调度，GPU 不能独立做这些。</li>
+</ul>
+<p>所以提升编译速度靠 CPU 的核心数（并行编译多个独立源文件）和单核频率。GPU 着色器编译也一样完全由 CPU 做：HLSL / GLSL 先预编译成与硬件无关的中间字节码（DXIL、SPIR-V）；程序运行时，显卡驱动调用 CPU 的多线程资源把字节码实时编译成当前显卡专属的机器指令（GPU ISA）；编完才把二进制传进显存给 GPU 执行。所以着色器编译的速度主要取决于 CPU 的多核性能（原文写作”完全取决于”，这里改正）。VEX 的 vcc 和 LLVM JIT 同样跑在 CPU 上，见编译栈页。</p>
+<h2 id="渲染里的例子cpu-渲染器为什么还活着">渲染里的例子：CPU 渲染器为什么还活着</h2>
+<p>这一节从 Scene Graph 库迁来。它讲的是同一个取舍在路径追踪里的样子，渲染器只是语境。</p>
+<p>核心：路径追踪每次弹射打到的材质不同，要算的 BSDF 就不同。有的只是一个金属 GGX，有的是 SSS 加 thin film 加多层混合。这是负载不均的问题，放到 GPU 上，同一个 warp 里各条 lane 的负载就不均匀。</p>
+<pre class="txt"><code>bounce(rays):
+    hit = intersect(rays)                   # RT core 加速，相对规整
+    for each ray: bsdf = material[hit.id]   # 材质各不相同 → 分支
+    shade(ray, bsdf)                        # 真正耗时的部分</code></pre>
+<p>GPU 上有两种代价。第一是分歧串行：一个 warp 有 32 条 lane，锁步执行。光线打到几种材质，几段着色代码就要依次跑完，每段只有一部分 lane 在干活，最慢的那条决定整个 warp 的耗时（<a href="simd.html">SIMD、SIMT 与 lane 空转</a> 的图可以调分支比例看这个）。第二是寄存器压力：kernel 按最重的材质分配寄存器，一个复杂的 SSS 着色器会拖低整个 kernel 的 occupancy。GPU 靠同时挂很多 warp 来隐藏内存延迟，occupancy 低了延迟就藏不住，连简单材质的光线也跟着慢。</p>
+<p>GPU 的对策是 wavefront：先让所有光线求交，再按材质排序分组，同一材质的光线凑成一批着色，人为把负载弄均匀。代价是额外的排序开销和显存读写。材质越杂，这个办法越吃亏。</p>
+<p>能不能让 CPU 排序、GPU 计算？能做，但划不来，方向反了。排序要在每次弹射之间做，要排的数据（每条光线打到哪个材质）是 GPU 刚算出来的。交给 CPU 就得每次弹射把几百万条光线的状态经 PCIe 传过去再传回来，按每条几十字节算，来回几百 MB，两边还要同步等待，往往比着色本身还慢。而且排序本来就不是瓶颈：GPU 做 radix sort 每秒几十亿个 key（待查），按材质分组甚至不用完整排序，原子计数分桶就够了。wavefront 真正的开销是光线状态写回显存再读出来，这部分换到 CPU 也省不掉，反而多了 PCIe 这一段。</p>
+<p>业界走的是相反方向，让重排离计算单元越近越好：NVIDIA 从 Ada 起有 SER（Shader Execution Reordering），硬件在 SM 内部按材质或自定义 key 把光线重新组进 warp，不用整体写回显存，RTX 5070 这一代（Blackwell）也支持。Intel Arc 的光追单元也有类似的线程排序。CPU 和 GPU 共享内存的机器（Ryzen AI Max+ 395、Apple M 系列）省掉了 PCIe，但排序仍然放在 GPU 上更快，结论不变。</p>
+<p>有三样东西不是关键。乱序执行和分支预测不是刚需：BVH 遍历的分支由数据决定，预测器经常猜错，Embree 还会故意把分支改写成 SIMD 掩码；乱序的窗口也盖不住 DRAM 延迟；Xeon Phi 用顺序执行的小核也能把光追跑得很好（第一代 Knights Corner 是顺序核；第二代 Knights Landing 已经换成乱序的小核（补写））。核心数也不是关键：CUDA core 只是 SIMD lane，能和一个 CPU 核心对比的是 SM。5090 大约 170 个 SM，EPYC 最多 192 核，独立指令流的数量差不多，GPU 多出来的是每个指令流后面的 lane 宽度。着色器编译也不是原因，GPU 渲染器同样在 CPU 上编译，“分支多”影响的是执行，不是编译。</p>
+<p>所以这里和上一节的”编译只能给会猜的核”要分开看：编译吃的是”猜”，路径追踪吃的不是”猜”，是下面这三样。CPU 真正占的便宜：控制流各自独立（MIMD），每条光线走自己的分支，没有锁步的代价；每个线程背后有大量低延迟存储，L2 每核 1 到 2 MB，L3 整颗芯片可达几百 MB；再往外是内存容量，几百 GB 的场景直接装下，GPU 显存不够就要 out-of-core 走 PCIe。另外还有现实原因：V-Ray 二十多年的功能都按 CPU 的资源配比写，移植成本高，CPU 和 GPU 的结果还会不一致；渲染农场以 CPU 为主；Corona 的定位就是纯 CPU。</p>
+<p>结论：场景简单、材质规整时，GPU 完胜；材质杂、场景大、要求结果一致时，CPU 更合适。趋势是混合：Karma XPU、RenderMan XPU 让 CPU 和 GPU 一起出图（原文写作”Karma XPU、RenderMan XPU、Arnold GPU 都让 GPU 处理规整的部分，CPU 兜底复杂着色和大场景”，这里改正：Arnold GPU 是单独的 GPU 渲染模式，不是 CPU、GPU 混合；XPU 的混合方式按下一节你自己的说法是两种设备按图像空间的 tile / bucket 分活，不是按着色复杂度分（待查））。这条线和 Scene Graph 那边 ocean 材质编译页里你的评论”复杂材质的编译和计算还得靠 CPU”是同一条。</p>
+<h2 id="术语异构运算不等于-uma">术语：异构运算不等于 UMA</h2>
+<p>“异构运算属于计算模型。”判定标准是：系统里有没有架构不同的处理单元（CPU 的标量乱序核、GPU 的 SIMT 大规模并行、NPU 的脉动阵列）在协同承担同一个任务。</p>
+<p>“UMA 讲的是内存怎么组织、怎么寻址，属于存储/系统架构。”判定标准是：各个处理器看到的是不是同一块物理内存、同一个地址空间。</p>
+<p>“XPU 的调度单位是图像空间的 tile/bucket”，所以”xpu 类渲染器就是异构运算但不是 UMA”。反过来，上一节说的 Ryzen AI Max+ 395、Apple M 系列，CPU 和 GPU 共享同一块物理内存，是 UMA（补写）。两个标准一个问”谁在算”，一个问”数据放哪”，所以四种组合都可能出现。</p>
+<blockquote class="src"><p>原笔记（5 篇）：Cell架构、乱序执行核心、CPU编译优势、异构运算、CPU 渲染器为什么还活着：材质负载不均</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="cop-terrain.html"><span>← 07</span>COP 地形性能实测</a><a class="n" href="simd.html"><span>09 →</span>SIMD、SIMT 与 lane 空转</a></nav>
+</main>
+</body>
+</html>

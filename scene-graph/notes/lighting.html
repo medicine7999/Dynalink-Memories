@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人脸打光 · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="camera.html" aria-label="上一篇">←</a><span class="dim mono">09 / 12</span><a href="comp-color.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>09</b>　相机与灯光　·　引用 1 篇笔记</div><h1>人脸打光</h1></div>
+<article>
+<p>五种常见的人脸布光，除了三点光是一个框架，其余四种其实只是主光放在哪里：主光绕着脸转多大的水平角、抬多高，决定了鼻子和颧骨的影子落成什么形状，这个影子形状就是每种布光的名字来源。</p><figure class="f-sg-lighting box"><span class="tag">图 · 主光转到哪，影子就长成什么样</span>
+<style>
+.f-sg-lighting{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-lighting svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-lighting .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-lighting button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-lighting button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-lighting button.main,.f-sg-lighting button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-lighting input[type=range]{accent-color:var(--acc)}
+.f-sg-lighting label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-lighting label b{font-weight:400;color:var(--ink);min-width:2.8em}
+.f-sg-lighting .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-lighting .ro span{display:block;color:var(--mute)}
+.f-sg-lighting .tg{fill:var(--accfill)}
+.f-sg-lighting .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-lighting .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-lighting .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-lighting .zha{font:12px sans-serif;fill:var(--acc)}
+.f-sg-lighting .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-lighting .arc{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:3 4}
+.f-sg-lighting .tk{stroke:var(--rule);stroke-width:1}
+.f-sg-lighting .head{fill:var(--plane);stroke:var(--ink);stroke-width:1.2}
+.f-sg-lighting .ft{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linecap:round}
+.f-sg-lighting .ftm{fill:none;stroke:var(--mute);stroke-width:1;stroke-linecap:round}
+.f-sg-lighting .cam{fill:none;stroke:var(--mute);stroke-width:1.2}
+.f-sg-lighting .key{fill:var(--accfill);filter:drop-shadow(0 0 5px var(--glow))}
+.f-sg-lighting .beam{stroke:var(--acc);stroke-width:.8;opacity:.45}
+.f-sg-lighting .fill{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:2 2}
+.f-sg-lighting .rim{fill:none;stroke:#8fe3f5;stroke-width:1.2}
+.f-sg-lighting .rimg{fill:none;stroke:#8fe3f5;stroke-width:2.2;opacity:.85}
+.f-sg-lighting .eye{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:4 3}
+.f-sg-lighting .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-sg-lighting .sc{fill:var(--acc);fill-opacity:.5}
+.f-sg-lighting .sf{fill:url(#f-sg-lighting-hatch)}
+.f-sg-lighting .hl{stroke:var(--acc);stroke-width:1}
+.f-sg-lighting .sw{stroke:var(--acc);stroke-width:.8}
+.f-sg-lighting .dot{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 350" role="img" aria-label="左边俯视：头在中间，相机在下，主光沿虚线弧从相机方向转到正侧方；右边正面：一张示意的脸，紫色是主光照不到的地方，实色是被鼻子挡住的鼻影，斜线是背光面；右下侧视看主光的高度角">
+<defs>
+<pattern id="f-sg-lighting-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" style="fill:var(--acc);fill-opacity:.16"/><line class="hl" x1="0" y1="0" x2="0" y2="5"/></pattern>
+<clipPath id="f-sg-lighting-clip"><ellipse cx="405" cy="145" rx="60" ry="80"/></clipPath>
+<filter id="f-sg-lighting-blur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur class="f-sg-lighting-bl" stdDeviation="1"/></filter>
+</defs>
+<g class="f-sg-lighting-st"></g>
+<g class="f-sg-lighting-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-p="three">三点光</button>
+<button type="button" data-p="butterfly">蝴蝶光</button>
+<button type="button" data-p="rembrandt">侧上方三角光</button>
+<button type="button" class="main" data-p="loop">环形光</button>
+<button type="button" data-p="split">分割光</button>
+</div>
+<div class="ctl">
+<label>水平角 <input type="range" min="0" max="90" step="5" value="35" data-op="h"><b class="f-sg-lighting-hv">35°</b></label>
+<label>高度角 <input type="range" min="0" max="70" step="5" value="38" data-op="e"><b class="f-sg-lighting-ev">38°</b></label>
+<label>辅光/主光 <input type="range" min="0" max="0.8" step="0.05" value="0" data-op="f"><b class="f-sg-lighting-fv">0.00</b></label>
+<label>灯大小 <input type="range" min="0" max="1" step="0.1" value="0.2" data-op="s"><b class="f-sg-lighting-sv">0.2</b></label>
+</div>
+<p class="ro" id="f-sg-lighting-ro"></p>
+<figcaption>左边是俯视：相机在下面，主光沿虚线弧从相机方向（0°）转到正侧方（90°），弧里标了四种主光布光各自的范围。右边是同一刻的正面示意脸（一个简化的高度场，按主光方向算背光面和被鼻子、眉骨挡住的投影）：紫色实色是投影，斜线是背光面。点按钮切五种布光，或者直接拖水平角、高度角，看鼻影怎么从鼻下对称一小块，斜成小环，再和背光侧接上，最后半张脸进影子。辅光只把影子抬淡，不改形状；灯越大，影子边越软。角度是常见的起点，不是规定。</figcaption>
+<script>
+{
+/*CORE*/
+const RX = 60, RY = 80, CELL = 3;
+const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-((x - cx) * (x - cx)) / (2 * sx * sx) - ((y - cy) * (y - cy)) / (2 * sy * sy));
+// 脸的高度场 z(x, y)：x 向右、y 向下（像素），z 朝相机。椭球底 + 鼻梁 + 眉骨 + 眼窝 + 颧骨 + 嘴唇
+function height(x, y) {
+  const q = 1 - (x / RX) * (x / RX) - (y / RY) * (y / RY);
+  if (q <= 0) return -1e9;
+  let z = 46 * Math.sqrt(q);
+  const t = Math.max(0, Math.min(1, (y + 30) / 42));                      // 鼻梁从眉间 y = −30 到鼻尖 y = 12
+  const nh = y < -30 || y > 20 ? 0 : (y <= 12 ? 5 + 15 * t : 20 * (1 - (y - 12) / 8));
+  z += nh * Math.exp(-(x * x) / (2 * (5 + 3 * t) * (5 + 3 * t)));
+  z += 4 * g2(x, y, 0, -34, 30, 5);                                           // 眉骨
+  z -= 9 * (g2(x, y, -22, -18, 9, 7) + g2(x, y, 22, -18, 9, 7));               // 眼窝
+  z += 4 * (g2(x, y, -30, 6, 12, 10) + g2(x, y, 30, 6, 12, 10));              // 颧骨
+  z += 3 * g2(x, y, 0, 36, 12, 4);                                            // 嘴唇
+  return z;
+}
+// 指向主光的方向：水平角 h（从相机方向往画面左边转），高度角 e（比眼睛高）
+function lightDir(h, e) {
+  const hr = h * Math.PI / 180, er = e * Math.PI / 180;
+  return [-Math.sin(hr) * Math.cos(er), -Math.sin(er), Math.cos(hr) * Math.cos(er)];
+}
+// 每格：0 = 主光照到，1 = 自身背光（形状阴影），2 = 被鼻子 / 眉骨挡住（投影）
+function shade(h, e) {
+  const L = lightDir(h, e), out = [];
+  const lxy = Math.hypot(L[0], L[1]);
+  for (let y = -RY + CELL / 2; y < RY; y += CELL) for (let x = -RX + CELL / 2; x < RX; x += CELL) {
+    const z = height(x, y); if (z < -1e8) continue;
+    const dx = (height(x + 1, y) - height(x - 1, y)) / 2, dyv = (height(x, y + 1) - height(x, y - 1)) / 2;
+    const n = [-dx, -dyv, 1], nl = Math.hypot(n[0], n[1], n[2]);
+    const ndl = (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / nl;
+    let k = ndl <= 0.04 ? 1 : 0;
+    if (!k && lxy > 1e-3) {
+      const sx = L[0] / lxy, sy = L[1] / lxy, sz = L[2] / lxy;               // 沿光的方向每走 1 像素，光线升高 sz
+      for (let d = 1.5; d < 110; d += 1.5) {
+        const hx = x + sx * d, hy = y + sy * d, hz = height(hx, hy);
+        if (hz < -1e8) break;
+        if (hz > z + sz * d + 0.5) { k = 2; break; }
+        if (z + sz * d > 80) break;
+      }
+    }
+    out.push([x, y, k]);
+  }
+  return out;
+}
+const PRESETS = { three: [35, 38, 0.45, true], butterfly: [0, 50, 0, false], rembrandt: [55, 42, 0, false], loop: [35, 38, 0, false], split: [90, 5, 0, false] };
+function classify(h, e) { return h < 15 ? 'butterfly' : h < 45 ? 'loop' : h < 75 ? 'rembrandt' : 'split'; }
+// 量一量：鼻影多长、鼻影有没有和背光侧的暗面连成一片、暗面占脸多少
+function measure(cells) {
+  const W = Math.round(2 * RX / CELL), key = (x, y) => Math.floor((x + RX) / CELL) + Math.floor((y + RY) / CELL) * W;
+  const map = new Map(); cells.forEach(c => map.set(key(c[0], c[1]), c));
+  const nose = cells.filter(c => c[2] === 2 && c[1] > 8 && c[1] < 45 && Math.abs(c[0]) < 32);
+  let len = 0, cx = 0, cy = 0;
+  nose.forEach(c => { len = Math.max(len, Math.hypot(c[0], c[1] - 14)); cx += c[0]; cy += c[1]; });
+  if (nose.length) { cx /= nose.length; cy /= nose.length; }
+  const seen = new Set(), q = nose.map(c => key(c[0], c[1])); q.forEach(k => seen.add(k));
+  let joined = false;
+  while (q.length && !joined) {
+    const k = q.pop(), c = map.get(k);
+    if ((c[0] / RX) * (c[0] / RX) + (c[1] / RY) * (c[1] / RY) > 0.72 && c[0] > 0) { joined = true; break; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nk = key(c[0] + dx * CELL, c[1] + dy * CELL), n = map.get(nk);
+      if (n && n[2] > 0 && !seen.has(nk)) { seen.add(nk); q.push(nk); }
+    }
+  }
+  const dark = cells.filter(c => c[2] > 0).length / cells.length;
+  return { len, cx, cy, n: nose.length, joined, dark };
+}
+/*CORE-END*/
+
+const NAME = { three: '三点光', butterfly: '蝴蝶光', rembrandt: '侧上方三角光', loop: '环形光', split: '分割光' };
+const DESC = {
+  three: '主光、辅光、轮廓光三盏；提供立体感和分离度（这里主光放在环形光的位置）',
+  butterfly: '鼻下对称的蝴蝶状阴影；主光在相机正上方，高角度向下',
+  loop: '鼻下倾斜的小环形阴影；主光介于蝴蝶光与侧上方三角光之间',
+  rembrandt: '背光侧脸颊有封闭的三角亮区；鼻影与颊影相连',
+  split: '一半光明，一半阴影；主光在正侧方 90 度'
+};
+const root = document.querySelector('.f-sg-lighting');
+const st = root.querySelector('.f-sg-lighting-st'), dy = root.querySelector('.f-sg-lighting-dy');
+const ro = root.querySelector('#f-sg-lighting-ro'), bl = root.querySelector('.f-sg-lighting-bl');
+const TX = 130, TY = 150, RK = 95, FX = 405, FY = 145, SX = 322, SY = 318;
+let h = 35, e = 38, fill = 0, size = 0.2, rim = false, preset = 'loop';
+const deg = Math.PI / 180;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${(x + 6).toFixed(1)}" y="${(y + 13).toFixed(1)}">${s}</text>`; }
+const topPos = (a, r) => [TX - r * Math.sin(a * deg), TY + r * Math.cos(a * deg)];
+
+function staticLayer() {
+  let s = '';
+  s += tag(14, 14, '俯视 · 灯在哪');
+  s += tag(282, 14, '正面 · 影子形状');
+  // 主光可走的弧：0° = 相机方向，90° = 正侧方
+  const a0 = topPos(0, RK), a1 = topPos(90, RK);
+  s += `<path class="arc" d="M${a0[0]} ${a0[1]}A${RK} ${RK} 0 0 1 ${a1[0]} ${a1[1]}"/>`;
+  for (const a of [0, 15, 45, 75, 90]) { const p = topPos(a, RK - 5), q = topPos(a, RK + 5); s += `<line class="tk" x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`; }
+  for (const [a, r, t] of [[4, 60, '蝴蝶'], [30, 50, '环形'], [60, 50, '三角'], [83, 50, '分割']]) { const p = topPos(a, r); s += `<text class="zh" x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle">${t}</text>`; }
+  // 头（俯视）：圆 + 朝相机的鼻尖 + 两耳
+  s += `<circle class="head" cx="${TX}" cy="${TY}" r="30"/><path class="ft" d="M${TX - 6} ${TY + 28}L${TX} ${TY + 38}L${TX + 6} ${TY + 28}"/>`;
+  s += `<path class="ftm" d="M${TX - 30} ${TY - 6}q-6 6 0 12M${TX + 30} ${TY - 6}q6 6 0 12"/>`;
+  // 相机
+  s += `<rect class="cam" x="${TX - 12}" y="${TY + 114}" width="24" height="14"/><path class="cam" d="M${TX - 6} ${TY + 114}L${TX - 9} ${TY + 107}H${TX + 9}L${TX + 6} ${TY + 114}"/>`;
+  s += `<text class="lt" x="${TX - 18}" y="${TY + 125}" text-anchor="end">相机</text>`;
+  // 正面：头发轮廓、脖子、肩
+  s += `<path class="ftm" d="M${FX - 64} ${FY + 10}C${FX - 70} ${FY - 70} ${FX - 30} ${FY - 92} ${FX} ${FY - 90}C${FX + 30} ${FY - 92} ${FX + 70} ${FY - 70} ${FX + 64} ${FY + 10}"/>`;
+  s += `<path class="ftm" d="M${FX - 20} ${FY + 77}L${FX - 22} ${FY + 100}L${FX - 76} ${FY + 112}M${FX + 20} ${FY + 77}L${FX + 22} ${FY + 100}L${FX + 76} ${FY + 112}"/>`;
+  // 侧视
+  s += `<text class="lt" x="282" y="${SY + 28}">侧视 · 高度角</text>`;
+  s += `<line class="eye" x1="${SX}" x2="${SX + 84}" y1="${SY}" y2="${SY}"/><text class="lt" x="${SX + 88}" y="${SY + 4}">眼平</text>`;
+  s += `<circle class="head" cx="${SX}" cy="${SY}" r="14"/><path class="ft" d="M${SX + 13} ${SY - 4}l5 6l-4 2"/>`;
+  // 图例
+  s += `<rect class="sc" x="440" y="${SY - 30}" width="11" height="11"/><text class="zh" x="456" y="${SY - 20}">投影（被挡）</text>`;
+  s += `<rect class="sf" x="440" y="${SY - 10}" width="11" height="11"/><rect class="sw" x="440" y="${SY - 10}" width="11" height="11" style="fill:none"/><text class="zh" x="456" y="${SY}">背光面</text>`;
+  st.innerHTML = s;
+}
+function faceFeatures() {
+  return `<ellipse class="head" cx="${FX}" cy="${FY}" rx="${RX}" ry="${RY}" style="fill:none"/>` +
+    `<path class="ft" d="M${FX - 31} ${FY - 18}q9 -6 18 0q-9 5 -18 0M${FX + 13} ${FY - 18}q9 -6 18 0q-9 5 -18 0"/>` +
+    `<path class="ftm" d="M${FX - 34} ${FY - 31}q12 -6 24 -1M${FX + 10} ${FY - 32}q12 -5 24 1"/>` +
+    `<path class="ft" d="M${FX - 2} ${FY - 26}L${FX - 4} ${FY + 8}q-6 4 -2 7q6 3 12 0q4 -3 -2 -7"/>` +
+    `<path class="ft" d="M${FX - 14} ${FY + 36}q14 5 28 0"/>`;
+}
+function draw() {
+  const cells = shade(h, e), m = measure(cells), cls = classify(h, e);
+  let s = '';
+  // —— 俯视 ——
+  const kp = topPos(h, RK), kr = 6 + size * 6;
+  const ang = Math.atan2(TY - kp[1], TX - kp[0]), dd = Math.hypot(TX - kp[0], TY - kp[1]), sp = Math.asin(Math.min(0.99, 30 / dd));
+  for (const sgn of [-1, 1]) { const a = ang + sgn * sp, L = Math.sqrt(dd * dd - 900); s += `<line class="beam" x1="${kp[0].toFixed(1)}" y1="${kp[1].toFixed(1)}" x2="${(kp[0] + L * Math.cos(a)).toFixed(1)}" y2="${(kp[1] + L * Math.sin(a)).toFixed(1)}"/>`; }
+  s += `<circle class="key" cx="${kp[0].toFixed(1)}" cy="${kp[1].toFixed(1)}" r="${kr.toFixed(1)}"/>`;
+  const kt = `主光 ${h}°`, kw = tw(kt) + 12;
+  if (h < 20) s += tag(kp[0] - kr - 6 - kw, kp[1] - 9, kt);
+  else if (h < 70) s += tag(Math.max(4, kp[0] - kw / 2), kp[1] + kr + 4, kt);
+  else s += tag(Math.max(4, kp[0] - kw + 10), kp[1] - kr - 22, kt);
+  if (fill > 0) { const fp = topPos(-35, 85); s += `<circle class="fill" cx="${fp[0].toFixed(1)}" cy="${fp[1].toFixed(1)}" r="7" style="opacity:${(0.35 + fill * 0.8).toFixed(2)}"/><text class="lt" x="${(fp[0] + 11).toFixed(1)}" y="${(fp[1] + 4).toFixed(1)}">辅光 ${fill.toFixed(2)}</text>`; }
+  if (rim) { const rp = topPos(-150, 80); s += `<circle class="rim" cx="${rp[0].toFixed(1)}" cy="${rp[1].toFixed(1)}" r="7"/><text class="lt" x="${(rp[0] + 11).toFixed(1)}" y="${(rp[1] + 4).toFixed(1)}">轮廓光</text>`; }
+  // —— 正面：影子 ——
+  const op = (1 - fill).toFixed(2);
+  let pc = '', pf = '';
+  for (const [x, y, k] of cells) { if (!k) continue; const r = `M${(FX + x - 1.6).toFixed(1)} ${(FY + y - 1.6).toFixed(1)}h3.2v3.2h-3.2z`; if (k === 2) pc += r; else pf += r; }
+  bl.setAttribute('stdDeviation', (0.3 + size * 3.2).toFixed(2));
+  s += `<g clip-path="url(#f-sg-lighting-clip)"><g filter="url(#f-sg-lighting-blur)" style="opacity:${op}"><path class="sf" d="${pf}"/><path class="sc" d="${pc}"/></g></g>`;
+  s += faceFeatures();
+  if (rim) s += `<path class="rimg" d="M${FX + 30} ${FY - 86}C${FX + 58} ${FY - 78} ${FX + 70} ${FY - 50} ${FX + 64} ${FY + 10}M${FX + 22} ${FY + 100}L${FX + 76} ${FY + 112}"/>`;
+  // 标注
+  const shown = preset === 'three' ? 'three' : cls;
+  s += tag(282, 38, NAME[shown]);
+  if (cls === 'split') {
+    s += `<path class="ldr" d="M${FX} ${FY - 10}L476 ${FY - 50}"/>` + tag(478, FY - 59, '鼻梁分界');
+  } else if (m.n) {
+    const nx = FX + m.cx, ny = FY + m.cy;
+    s += `<circle class="dot" cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="2"/><path class="ldr" d="M${nx.toFixed(1)} ${ny.toFixed(1)}L476 ${(ny + 24).toFixed(1)}"/>` + tag(478, ny + 15, '鼻影');
+    if (cls === 'rembrandt') {
+      const tri = cells.filter(c => !c[2] && c[0] > 12 && c[0] < 38 && c[1] > -12 && c[1] < 12);
+      if (tri.length > 6) {
+        const tx = FX + tri.reduce((a, c) => a + c[0], 0) / tri.length, ty = FY + tri.reduce((a, c) => a + c[1], 0) / tri.length;
+        s += `<circle class="dot" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="2"/><path class="ldr" d="M${tx.toFixed(1)} ${ty.toFixed(1)}L476 ${(ty - 26).toFixed(1)}"/>` + tag(478, ty - 35, '三角亮区');
+      }
+    }
+  }
+  // —— 侧视：高度角 ——
+  const lp = [SX + 52 * Math.cos(e * deg), SY - 52 * Math.sin(e * deg)];
+  s += `<line class="beam" x1="${SX}" y1="${SY}" x2="${lp[0].toFixed(1)}" y2="${lp[1].toFixed(1)}"/>`;
+  if (e > 0) s += `<path class="ldr" d="M${SX + 30} ${SY}A30 30 0 0 0 ${(SX + 30 * Math.cos(e * deg)).toFixed(1)} ${(SY - 30 * Math.sin(e * deg)).toFixed(1)}"/>`;
+  s += `<circle class="key" cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="${(4 + size * 4).toFixed(1)}"/>`;
+  s += `<text class="mt" x="${SX + 64}" y="${SY - 14}">e = ${e}°</text>`;
+  dy.innerHTML = s;
+  const pct = Math.round(m.dark * 100);
+  const noseTxt = cls === 'split' ? '鼻梁正好是分界线，半张脸进影子' :
+    m.n ? `鼻影长约 ${Math.round(m.len)}，倒向${m.cx > 3 ? '背光侧斜下方' : '正下方'}；和背光侧暗面${m.joined ? '连上了' : '没连上'}` : '几乎没有鼻影（主光太低或太正）';
+  ro.innerHTML = `主光 水平角 ${h}°　高度角 ${e}° → 最接近 ${NAME[cls]}　辅光/主光 ${fill.toFixed(2)}　灯大小 ${size.toFixed(1)}` +
+    `<span>${noseTxt}　主光照不到的部分占脸 ${pct}%${fill > 0 ? `（辅光把它抬到主光的 ${Math.round(fill * 100)}%）` : ''}</span>` +
+    `<span>${NAME[shown]}：${DESC[shown]}</span>`;
+}
+const inp = k => root.querySelector(`[data-op=${k}]`);
+function syncUI() {
+  inp('h').value = h; inp('e').value = e; inp('f').value = fill; inp('s').value = size;
+  root.querySelector('.f-sg-lighting-hv').textContent = h + '°'; root.querySelector('.f-sg-lighting-ev').textContent = e + '°';
+  root.querySelector('.f-sg-lighting-fv').textContent = fill.toFixed(2); root.querySelector('.f-sg-lighting-sv').textContent = size.toFixed(1);
+  root.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('main', b.dataset.p === preset));
+}
+function setPreset(p) { const v = PRESETS[p]; if (!v) return; preset = p; h = v[0]; e = v[1]; fill = v[2]; rim = v[3]; syncUI(); draw(); }
+root.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.p)));
+for (const k of ['h', 'e', 'f', 's']) inp(k).addEventListener('input', ev => {
+  const v = +ev.target.value; if (!isFinite(v)) return;
+  if (k === 'h') h = v; else if (k === 'e') e = v; else if (k === 'f') fill = v; else size = v;
+  if ((k === 'h' || k === 'e') && preset !== 'three') preset = classify(h, e);
+  syncUI(); draw();
+});
+staticLayer(); setPreset('loop');
+}
+</script>
+</figure>
+
+<blockquote class="pend"><p><b>按建议先定</b>　人脸打光这页丢掉还是做成布光讲解；这里先按建议做成带示意图的布光讲解，伦勃朗光改叫”侧上方三角光（Rembrandt）“，”适合女性 / 男性”换成”柔和 / 硬朗”，你要改就说。</p>
+</blockquote>
+<h2 id="原页的对照表">原页的对照表</h2>
+<p>原页是一张五行表（AI 整理，没有你自己的话），这里保留，只改了一个名字和两处效果描述（原文写作”伦勃朗光”“适合女性”“适合男性”，这里按分拣建议改成描述布光本身的词）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>布光方式</th>
+<th>主要特征</th>
+<th>设置要点</th>
+<th>效果与应用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>三点光</td>
+<td>由主光、辅光、轮廓光构成</td>
+<td>布光基础框架</td>
+<td>提供良好的立体感和分离度</td>
+</tr>
+<tr class="even">
+<td>蝴蝶光</td>
+<td>鼻下有对称的蝴蝶状阴影</td>
+<td>主光在相机正上方，高角度向下</td>
+<td>优雅、迷人、柔和，常用于时尚肖像</td>
+</tr>
+<tr class="odd">
+<td>侧上方三角光（Rembrandt）</td>
+<td>背光侧脸颊有封闭的三角亮区</td>
+<td>主光侧向、高角度，鼻影与颊影相连</td>
+<td>戏剧性、深沉、艺术感强、硬朗，常用于故事性肖像</td>
+</tr>
+<tr class="even">
+<td>环形光</td>
+<td>鼻下有倾斜的小环形阴影</td>
+<td>主光位置介于蝴蝶光与侧上方三角光之间</td>
+<td>通用、自然、有立体感，适合绝大多数人像</td>
+</tr>
+<tr class="odd">
+<td>分割光</td>
+<td>脸部一半光明，一半阴影</td>
+<td>主光在被摄对象正侧方（90 度）</td>
+<td>极具戏剧性、硬朗、神秘感</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="用两个角度读这张表">用两个角度读这张表</h2>
+<p>把主光的位置拆成两个数（补写）：水平角，从相机方向量起，主光往旁边转了多少度；高度角，主光比眼睛高多少度。四种主光布光就排成一条线，水平角从 0 走到 90 度：</p>
+<pre class="txt"><code>key(水平角, 高度角) → 鼻影 + 颊影的形状
+
+蝴蝶光          ( 0°, 高 45°～60°)  → 鼻影正下方、左右对称
+环形光          (30°～45°, 高 30°～45°) → 鼻影斜向下，是个小环，不碰颊影
+侧上方三角光    (45°～60°, 高 45°)  → 鼻影拉长，和背光侧颊影连上，中间围出一个三角亮区
+分割光          (90°, 约与眼平)     → 鼻梁正好是分界线，半张脸全黑</code></pre>
+<p>这些角度是常见的起点，不是规定（补写）。从蝴蝶光往分割光转，鼻影一路变长、往背光侧倒，背光侧的暗面一路变大：先是鼻下一小块对称阴影，然后斜成小环，再和颊影接上只剩眼下一个三角亮区，最后整半张脸进影子。所以环形光写成”介于蝴蝶光与侧上方三角光之间”，侧上方三角光也就是”再转一点、影子刚好接上”的那个位置。高度角主要管鼻影有多长、眼窝有多黑：抬得太高眼窝会吃进阴影，压得太低鼻影就跑到脸颊上而不是嘴唇上方（补写）。</p>
+<h2 id="三点光主光之外的两盏">三点光：主光之外的两盏</h2>
+<p>三点光不是第五种主光位置，它是在任何一种主光上加两盏（补写）：辅光从主光的另一侧、接近相机的方向打，亮度比主光低，只负责把阴影抬起来，主光和辅光的亮度比越大，脸越硬；轮廓光放在人物后上方，照亮头发和肩膀的边缘，让人从背景里分离出来。上面那四种布光说的”影子形状”都是主光造成的，辅光越亮，影子越淡，形状越不明显。</p>
+<p>在 CG 里搭的时候还要多想一件事：影子边缘的软硬由灯的大小决定，不由灯的位置决定（补写）。同样的侧上方三角光，用一盏面积大的矩形光就是柔和的过渡，用很小的点光就是一刀切的硬边，所以表里的”柔和 / 硬朗”一半来自位置、一半来自灯的大小。相机这边的焦距和视角见 <a href="camera.html">USD 相机与 Lens Model</a>。</p>
+<blockquote class="src"><p>原笔记（1 篇）：人脸打光</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="camera.html"><span>← 08</span>USD 相机与 Lens Model</a><a class="n" href="comp-color.html"><span>10 →</span>合成与色彩：Nuke 的原子操作与 ACES</a></nav>
+</main>
+</body>
+</html>

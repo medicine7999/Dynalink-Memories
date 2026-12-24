@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOP 约束节点的实现：VEX 与 CHOP · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="usd-compose.html" aria-label="上一篇">←</a><span class="dim mono">02 / 12</span><a href="render-settings.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>02</b>　场景描述　·　引用 1 篇笔记</div><h1>LOP 约束节点的实现：VEX 与 CHOP</h1></div>
+<article>
+<p>这里的约束是变换约束，把一个 prim 的变换绑到另一个 prim 上（Parent、Look At、沿曲线走这一类），不是 Constraints Dynamics 里 Bullet / Vellum 的动力学约束，两者只是名字相同。下面的正文是原页原文，一字未改，图把它的结论画成菜单项 → 节点 → 实现的对照（补写）。</p><figure class="f-sg-lop-constraints box"><span class="tag">图 · 8 个菜单项 → 6 个节点 → 2 种实现</span>
+<style>
+.f-sg-lop-constraints{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-lop-constraints svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-lop-constraints .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-lop-constraints button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-lop-constraints button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-lop-constraints button.main,.f-sg-lop-constraints button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-lop-constraints .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-lop-constraints .ro span{display:block;color:var(--mute)}
+.f-sg-lop-constraints .tg{fill:var(--accfill)}
+.f-sg-lop-constraints .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-lop-constraints .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-lop-constraints .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-lop-constraints .nf{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-lop-constraints .na{font:600 11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-sg-lop-constraints .bx{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-lop-constraints .bx.on{fill:var(--hov);stroke:var(--acc);stroke-width:1.4;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-lop-constraints .ds{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-sg-lop-constraints .ds.on{stroke:var(--acc);fill:var(--hov)}
+.f-sg-lop-constraints .ln{fill:var(--plane);stroke:var(--rule);stroke-width:1;opacity:.6}
+.f-sg-lop-constraints .ln.on{stroke:var(--acc);opacity:1}
+.f-sg-lop-constraints .w{fill:none;stroke:var(--line);stroke-width:1}
+.f-sg-lop-constraints .w.on{stroke:var(--acc);stroke-width:1.8;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-lop-constraints .ar{stroke:var(--faint);stroke-width:1;fill:none}
+.f-sg-lop-constraints .ar.on{stroke:var(--acc)}
+.f-sg-lop-constraints .ah{fill:var(--faint)}
+.f-sg-lop-constraints .ah.on{fill:var(--acc)}
+.f-sg-lop-constraints .hit{fill:transparent;cursor:pointer;touch-action:manipulation}
+</style>
+<svg viewBox="0 0 540 354" role="img" aria-label="左列是菜单里 8 个约束，中列是 6 个节点类型，右列上方是 LOP 层 VEX 实现，下方是 CHOP 解算；点一个约束看它走哪条路、这次 cook 了哪些部分">
+<g class="f-sg-lop-constraints-dy"></g>
+<g class="f-sg-lop-constraints-hit"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="prev">上一个</button>
+<button type="button" class="main" data-op="next">下一个</button>
+<button type="button" data-op="inst">目标：普通 prim</button>
+<button type="button" data-op="off">keep offset：关</button>
+<button type="button" data-op="snip">snippet / 逐 prim 变化：关</button>
+</div>
+<p class="ro" id="f-sg-lop-constraints-ro"></p>
+<figcaption>按 Houdini 22.0.368 实测画的对照。左边点一个约束，紫线标出它落到哪个节点、走哪条实现，右侧亮起的框是这次真正 cook 的部分，虚线框是只在某些条件下才用的内部网络。Align、Pin 和 Parent 落到同一个 parentconstraint；切到点实例目标或打开 keep offset，内部 sopnet 才参与；CHOP 那几个打开 snippet / 逐 prim 变化，走 foreach1 里的同款 CHOP。</figcaption>
+<script>
+{
+/*CORE*/
+const ITEMS = [
+  { n: 'Parent', node: 0, impl: 'vex', wr: 'parent', mat: '算出新矩阵', note: '', sop: '否（点实例目标、keep offset 才用内部 sopnet）', calc: 'LOP 层 VEX' },
+  { n: 'Align', node: 0, impl: 'vex', wr: 'parent', mat: '算出新矩阵', note: 'shelf 工具，关掉 position、scale、shear，只留旋转', sop: '同 Parent', calc: 'LOP 层 VEX（工具预设，实际就是 Parent Constraint）' },
+  { n: 'Pin', node: 0, impl: 'vex', wr: 'parent', mat: '算出新矩阵', note: 'shelf 工具，关掉 rotation、scale、shear，只留位置', sop: '同 Parent', calc: 'LOP 层 VEX（工具预设，实际就是 Parent Constraint）' },
+  { n: 'Look At', node: 1, impl: 'vex', wr: 'lookat', mat: 'lookat()+maketransform()', note: '', sop: '否（点实例目标才用内部 sopnet）', calc: 'LOP 层 VEX' },
+  { n: 'Follow Path', node: 2, impl: 'chop', chop: 'Constraint Path CHOP', inp: 'constraintgetworldspace', getpos: true, note: '', sop: '是', calc: 'Constraint Path CHOP' },
+  { n: 'Points', node: 3, impl: 'chop', chop: 'Constraint Points CHOP', inp: 'constraintgetworldspace', note: '', sop: '是', calc: 'Constraint Points CHOP' },
+  { n: 'Surface', node: 4, impl: 'chop', chop: 'Constraint Surface CHOP', inp: 'constraintgetworldspace', note: '', sop: '是', calc: 'Constraint Surface CHOP' },
+  { n: 'Blend', node: 5, impl: 'chop', chop: 'Constraint Blend CHOP', inp: '10 个 geometry CHOP', note: '', sop: '是', calc: 'Constraint Blend CHOP' }
+];
+const NODES = ['parentconstraint', 'Look At 节点', 'Follow Path 节点', 'Points 节点', 'Surface 节点', 'Blend 节点'];
+// 这次 cook 了哪些部分（按原页的实测结论）
+function cooked(it, inst, off, snip) {
+  const c = { wrangle: false, sopnet: false, offset: false, getpos: false, input: false, chop: false, foreach: false };
+  if (it.impl === 'vex') {
+    c.wrangle = true;
+    c.sopnet = inst;                                  // 内部 sopnet 只服务点实例目标
+    c.offset = it.node === 0 && off;                  // Parent 的 sopnet_offset 服务 keep offset
+  } else {
+    c.input = true; c.getpos = !!it.getpos;
+    c.chop = !snip; c.foreach = snip;                 // snippet / 逐 prim 变化时走 foreach1 里的同款 CHOP
+  }
+  return c;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-lop-constraints');
+const dy = root.querySelector('.f-sg-lop-constraints-dy'), hitG = root.querySelector('.f-sg-lop-constraints-hit');
+const ro = root.querySelector('#f-sg-lop-constraints-ro');
+const IC = i => 53 + 36 * i;                          // 菜单项中心 y
+const NC = [89, 161, 197, 233, 269, 305];             // 节点中心 y
+const LX = 352, LW = 178;
+let sel = 1, inst = false, off = false, snip = false;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.6; return w; }
+function tag(x, y, s) { const w = tw(s) + 10; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 5}" y="${y + 13}">${s}</text>`; }
+function vline(x, y1, y2, on) { return `<path class="ar${on ? ' on' : ''}" d="M${x} ${y1}V${y2 - 5}"/><path class="ah${on ? ' on' : ''}" d="M${x} ${y2}l-3 -6h6z"/>`; }
+function step(y, txt, on, dashed) {
+  return `<rect class="${dashed ? 'ds' : 'bx'}${on ? ' on' : ''}" x="${LX + 6}" y="${y}" width="${LW - 12}" height="20" rx="2"/>` +
+    `<text class="${on ? 'na' : 'nf'}" x="${LX + LW / 2}" y="${y + 14}" text-anchor="middle">${txt}</text>`;
+}
+
+function draw() {
+  const it = ITEMS[sel], c = cooked(it, inst, off, snip), vex = it.impl === 'vex';
+  let s = '';
+  s += `<text class="zh" x="14" y="24">菜单（8）</text><text class="zh" x="164" y="24">节点类型（6）</text><text class="zh" x="${LX}" y="24">实现（2）</text>`;
+  // 菜单 → 节点 的线
+  ITEMS.forEach((m, i) => {
+    const on = i === sel, y1 = IC(i), y2 = NC[m.node];
+    s += `<path class="w${on ? ' on' : ''}" d="M118 ${y1}C140 ${y1} 142 ${y2} 164 ${y2}"/>`;
+  });
+  // 节点 → 实现 的线
+  NC.forEach((y, k) => {
+    const on = k === it.node, ty = k < 2 ? 116 : 276;
+    s += `<path class="w${on ? ' on' : ''}" d="M302 ${y}C326 ${y} 328 ${ty} ${LX} ${ty}"/>`;
+  });
+  // 菜单项
+  ITEMS.forEach((m, i) => {
+    const on = i === sel, y = IC(i) - 13;
+    s += `<rect class="bx${on ? ' on' : ''}" x="14" y="${y}" width="104" height="26" rx="2"/>`;
+    s += `<text class="${on ? 'na' : 'nm'}" x="22" y="${y + 17}">${m.n}</text>`;
+    if (m.note) s += `<text class="nf" x="112" y="${y + 17}" text-anchor="end">shelf</text>`;
+  });
+  // 节点
+  NODES.forEach((n, k) => {
+    const on = k === it.node, h = k === 0 ? 34 : 26, y = NC[k] - h / 2;
+    s += `<rect class="bx${on ? ' on' : ''}" x="164" y="${y}" width="138" height="${h}" rx="2"/>`;
+    s += `<text class="${on ? 'na' : 'nm'}" x="233" y="${NC[k] + 4}" text-anchor="middle">${n}</text>`;
+  });
+  s += `<text class="zh" x="233" y="${NC[0] - 24}" text-anchor="middle">Align、Pin 也落到这里</text>`;
+  // VEX 一路
+  s += `<rect class="ln${vex ? ' on' : ''}" x="${LX}" y="34" width="${LW}" height="164" rx="2"/>`;
+  s += tag(LX + 6, 40, 'LOP 层 VEX · attribwrangle');
+  const wr = vex ? it.wr : 'parent / lookat';
+  s += `<text class="nf" x="${LX + LW - 6}" y="74" text-anchor="end"></text>`;
+  s += step(66, 'usd_worldtransform', c.wrangle, false) + vline(LX + LW / 2, 86, 94, c.wrangle);
+  s += step(94, vex ? it.mat : '算出新矩阵', c.wrangle, false) + vline(LX + LW / 2, 114, 122, c.wrangle);
+  s += step(122, 'usd_addtransform', c.wrangle, false);
+  s += step(150, '内部 sopnet · 点实例目标', c.sopnet, true);
+  s += step(174, 'sopnet_offset · keep offset', c.offset, true);
+  // CHOP 一路
+  s += `<rect class="ln${!vex ? ' on' : ''}" x="${LX}" y="208" width="${LW}" height="140" rx="2"/>`;
+  s += tag(LX + 6, 214, 'CHOP 解算');
+  s += step(240, vex ? 'constraintgetworldspace' : it.inp, c.input, false) + vline(LX + LW / 2, 260, 268, c.input);
+  s += step(268, 'SOP get_pos → pos 参数', c.getpos, true) + vline(LX + LW / 2, 288, 296, c.input);
+  s += step(296, vex ? 'Constraint … CHOP' : it.chop, c.chop, false);
+  s += step(324, 'foreach1 → OUT_VARIATION', c.foreach, true);
+  dy.innerHTML = s;
+  let h = '';
+  ITEMS.forEach((m, i) => { h += `<rect class="hit" data-i="${i}" x="14" y="${IC(i) - 15}" width="104" height="30"/>`; });
+  NODES.forEach((n, k) => { const i = ITEMS.findIndex(m => m.node === k); h += `<rect class="hit" data-i="${i}" x="164" y="${NC[k] - 15}" width="138" height="30"/>`; });
+  hitG.innerHTML = h;
+  // 读数
+  const parts = [];
+  if (vex) {
+    parts.push(`LOP 层 wrangle（${wr}）`);
+    parts.push(c.sopnet ? '内部 sopnet 参与（点实例目标）' : '内部 sopnet 不 cook（普通 prim）');
+    if (it.node === 0) parts.push(c.offset ? 'sopnet_offset 参与（keep offset）' : 'sopnet_offset 不用');
+    else if (off) parts.push('keep offset 原页只对 Parent 写了');
+    if (snip) parts.push('snippet 的走法原页只对 CHOP 那几个写了');
+  } else {
+    parts.push(it.inp + ' 做输入');
+    if (c.getpos) parts.push('get_pos 只把 position 夹到合法范围，再作为 pos 参数交给 constraintpath');
+    parts.push(c.foreach ? `foreach1 里的同款 CHOP，结果从 OUT_VARIATION 读出` : it.chop);
+    if (inst || off) parts.push('目标类型、keep offset 两个开关只影响 VEX 那几个');
+  }
+  ro.innerHTML = `${it.n} → ${NODES[it.node]}${it.note ? '（' + it.note + '）' : ''} → ${vex ? 'LOP 层 VEX' : 'CHOP 解算'}` +
+    `<span>是否转成 SOP：${it.sop}　计算方式：${it.calc}</span><span>这次 cook：${parts.join('；')}</span>`;
+}
+
+function setBtns() {
+  const q = k => root.querySelector(`[data-op=${k}]`);
+  q('inst').textContent = '目标：' + (inst ? '点实例' : '普通 prim'); q('inst').classList.toggle('on', inst);
+  q('off').textContent = 'keep offset：' + (off ? '开' : '关'); q('off').classList.toggle('on', off);
+  q('snip').textContent = 'snippet / 逐 prim 变化：' + (snip ? '开' : '关'); q('snip').classList.toggle('on', snip);
+}
+hitG.addEventListener('click', e => { const t = e.target; if (!t || !t.dataset || t.dataset.i === undefined) return; sel = +t.dataset.i; draw(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'next') sel = (sel + 1) % ITEMS.length;
+  else if (op === 'prev') sel = (sel + ITEMS.length - 1) % ITEMS.length;
+  else if (op === 'inst') inst = !inst;
+  else if (op === 'off') off = !off;
+  else if (op === 'snip') snip = !snip;
+  setBtns(); draw();
+});
+setBtns(); draw();
+}
+</script>
+</figure>
+
+<p>基于 Houdini 22.0.368 的实测。这些 LOP 约束节点只有一半用 VEX 重写，Parent、Look At、Align、Pin 在 LOP 层用 VEX 计算，Blend、Follow Path、Points、Surface 内部仍是 CHOP 解算。</p>
+<p>菜单里的 8 个约束只对应 6 个节点。Align 和 Pin 不是节点类型，只是 shelf 工具，都创建 parentconstraint：Align 关掉 position、scale、shear，只留旋转；Pin 关掉 rotation、scale、shear，只留位置。</p>
+<p>Parent 和 Look At 内部没有 chopnet，核心是 LOP 层的 attribwrangle（parent、lookat）：用 usd_worldtransform 取世界矩阵，算出新矩阵，再用 usd_addtransform 写回。Look At 用 VEX 的 lookat() 和 maketransform()。内部 sopnet 从代码看只服务点实例目标，Parent 的 sopnet_offset 服务 keep offset。普通 prim 的测试里这些 SOP wrangle 没有 cook，只 cook 了 LOP 层那一个 wrangle。</p>
+<p>除 Blend 外，这几个的输入都有 constraintgetworldspace，Blend 用 10 个 geometry CHOP 做输入。使用 snippet 或逐 prim 变化时，走 foreach1 里的同款 CHOP，结果从 OUT_VARIATION 读出。</p>
+<p>Follow Path 容易被看成 SOP 层 VEX，因为 SOP 里有 get_pos 这个 wrangle。但它只是把 position 夹到合法范围，再作为 pos 参数交给 constraintpath，真正沿曲线求位置的是这个 CHOP。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>约束</th>
+<th>是否转成 SOP</th>
+<th>计算方式</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Look At</td>
+<td>否（点实例目标才用内部 sopnet）</td>
+<td>LOP 层 VEX</td>
+</tr>
+<tr class="even">
+<td>Parent</td>
+<td>否（点实例目标、keep offset 才用内部 sopnet）</td>
+<td>LOP 层 VEX</td>
+</tr>
+<tr class="odd">
+<td>Align、Pin</td>
+<td>同 Parent</td>
+<td>LOP 层 VEX（工具预设，实际就是 Parent Constraint）</td>
+</tr>
+<tr class="even">
+<td>Follow Path</td>
+<td>是</td>
+<td>Constraint Path CHOP</td>
+</tr>
+<tr class="odd">
+<td>Points</td>
+<td>是</td>
+<td>Constraint Points CHOP</td>
+</tr>
+<tr class="even">
+<td>Surface</td>
+<td>是</td>
+<td>Constraint Surface CHOP</td>
+</tr>
+<tr class="odd">
+<td>Blend</td>
+<td>是</td>
+<td>Constraint Blend CHOP</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（1 篇）：LOP 约束节点的实现：VEX 与 CHOP</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="usd-compose.html"><span>← 01</span>OpenUSD 场景图：数据层、合成运算、语义层</a><a class="n" href="render-settings.html"><span>03 →</span>渲染设置：Render Settings、Render Geometry Settings 与 VEX</a></nav>
+</main>
+</body>
+</html>

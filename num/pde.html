@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDE 三类型：平流、扩散、压力投影 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="laplacian.html" aria-label="上一篇">←</a><span class="dim mono">11 / 22</span><a href="poisson.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>11</b>　选算子　·　引用 2 篇笔记</div><h1>PDE 三类型：平流、扩散、压力投影</h1></div>
+<article>
+<p>二阶线性 PDE 按判别式 B² − 4AC 的符号分成双曲、抛物、椭圆三类，判据和高中圆锥曲线是同一个结构，归根到底是问”特征方程在实数域里有没有实解”。对做模拟的人，这个分类的用处是它决定了信息怎么传、能用什么方法解：双曲有实特征线，平流能沿线逐点回溯；抛物把差异摊平；椭圆没有实特征线，压力只能解全局线性系统。黏性流体动量方程一帧里的三步，正好一步一类。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　对照表没收的几个名字；这里先按清单的建议写：Cauchy 动量方程 → 应力形式的动量方程，SOR → 超量松弛，其余（麦克斯韦、皮卡等）写描述名并在括号里留一次原名，你要改就说。</p>
+</blockquote>
+<h2 id="先看一帧流体里的三步">先看一帧流体里的三步</h2>
+<p>原页的三行：</p>
+<pre class="txt"><code>双曲型（Hyperbolic） → 流体在运动、携带动量传播（advection）
+抛物型（Parabolic）  → 动量扩散，速度被黏性平滑（viscosity）
+椭圆型（Elliptic）   → 瞬时压力全局修正，使流体保持不可压缩（projection）</code></pre>
+<p>写成求解流水线就是（补写）：</p>
+<pre class="txt"><code>u = advect(u, dt)       # 双曲：沿特征线往回找、取上游的值，每个格子各算各的
+u = diffuse(u, ν, dt)   # 抛物：邻域不平衡算子抹平速度差，显式子步或隐式求解
+u = project(u)          # 椭圆：解有源平衡方程 ∇²p = (ρ/Δt)·∇·u，全局耦合，再减压力梯度</code></pre>
+<p>在 Houdini 的微解算器里这三步就是 Gas Advect、Gas Diffuse / Gas Viscosity、Gas Project。具体的映射表（每个节点用显式还是隐式、PCG 还是超量松弛）移到了 Gas Dynamics 的扩散和压力投影页，这里不再重复。原页那一节的小标题还写了”微解算器是参照 matlab 的 Simulink 来仿造的动力学网络”，没有出处，当作猜测（待查）。</p>
+<p>下面倒回去看这三类是怎么分出来的。</p>
+<figure class="f-na-pde box"><span class="tag">图 · 同一个脉冲，三种走法</span>
+<style>
+.f-na-pde{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-pde svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-pde .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-pde button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-pde button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-pde button.main,.f-na-pde button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-pde input[type=range]{accent-color:var(--acc)}
+.f-na-pde label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-pde label b{font-weight:400;color:var(--ink);min-width:2.6em}
+.f-na-pde .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-pde .ro span{display:block;color:var(--mute)}
+.f-na-pde .tg{fill:var(--accfill)}
+.f-na-pde .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-pde .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-pde .nma{font:600 11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-na-pde .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-pde .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-pde .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-pde .ax{stroke:var(--rule);stroke-width:1}
+.f-na-pde .sep{stroke:var(--line);stroke-width:1}
+.f-na-pde .ghost{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-na-pde .cur{fill:var(--acc);fill-opacity:.12;stroke:var(--acc);stroke-width:1.6}
+.f-na-pde .src{fill:var(--hin);fill-opacity:.16;stroke:var(--hin);stroke-width:1;stroke-dasharray:2 2}
+.f-na-pde .probe{stroke:var(--mute);stroke-width:1;stroke-dasharray:1 3}
+.f-na-pde .pd{fill:var(--ink)}
+.f-na-pde .pk{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-pde .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-pde .arr{stroke:#8fe3f5;stroke-width:1.2;fill:none}
+.f-na-pde .ah{fill:#8fe3f5}
+.f-na-pde .ib{fill:none;stroke:var(--line);stroke-width:1}
+.f-na-pde .ch{stroke:var(--acc);stroke-width:1.1;opacity:.85}
+.f-na-pde .hit{fill:transparent;cursor:ew-resize;touch-action:none}
+.f-na-pde .hd{fill:var(--hin);cursor:ew-resize;touch-action:none}
+</style>
+<svg viewBox="0 0 540 430" role="img" aria-label="三条横向面板：上面是平流，脉冲沿特征线平移；中间是扩散，脉冲摊开变矮；下面是椭圆型平衡，源一放下，整条线一次解出。右侧小框画每类的特征线和判别式 B² − 4AC 的符号；竖虚线是远处的探针">
+<g class="f-na-pde-st"></g>
+<g class="f-na-pde-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">走一步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="reset">重置</button>
+<button type="button" data-op="hyp">双曲：平流</button>
+<label>c·Δt/Δx <input type="range" min="0.5" max="3" step="0.25" value="1" data-op="cfl"><b class="f-na-pde-cv">1.00</b></label>
+<label>α·Δt/Δx² <input type="range" min="0.25" max="5" step="0.25" value="1" data-op="r"><b class="f-na-pde-rv">1.00</b></label>
+</div>
+<p class="ro" id="f-na-pde-ro"></p>
+<figcaption>三个面板从同一个脉冲出发，x 从 0 到 1 分成 120 格。上：平流，每格沿特征线往回找、取上游的值，脉冲整块平移（切到"波动"则沿两族特征线各带走一半）。中：扩散，每步隐式解一次，脉冲摊开变矮，总量不变。下：椭圆型 −p_xx = f，两端 p = 0，没有时间，源一放下整条线直接解出来；左右拖蓝色的源看整条曲线同时变。右边小框是每类的特征线：双曲有实特征线，抛物只剩 t = 常数那一族，椭圆没有。竖虚线是 x = 0.85 处的探针，读数行看信号什么时候到。</figcaption>
+<script>
+{
+/*CORE*/
+const N = 120, H = 1 / N, R = 0.08, PROBE = 102;
+function bump(c) { const u = new Array(N).fill(0); for (let i = 0; i < N; i++) { const d = Math.abs((i + 0.5) * H - c); if (d < R) { const s = Math.cos(Math.PI * d / (2 * R)); u[i] = s * s; } } return u; }
+function at(u, j) { return j < 0 || j >= N ? 0 : u[j]; }
+// 平流：每格沿特征线往回找 s = i − cfl 格，取上游值（三次插值，夹在两邻值之间防止过冲）
+function advect(u, cfl) {
+  return u.map((_, i) => {
+    const s = i - cfl, j = Math.floor(s), t = s - j;
+    const p0 = at(u, j - 1), p1 = at(u, j), p2 = at(u, j + 1), p3 = at(u, j + 2);
+    let v = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+    return Math.max(Math.min(p1, p2), Math.min(Math.max(p1, p2), v));
+  });
+}
+// 三对角求解 a·x[i−1] + b·x[i] + c·x[i+1] = d
+function tri(a, b, c, d) {
+  const n = d.length, cp = new Array(n), dp = new Array(n), x = new Array(n);
+  cp[0] = c[0] / b[0]; dp[0] = d[0] / b[0];
+  for (let i = 1; i < n; i++) { const m = b[i] - a[i] * cp[i - 1]; cp[i] = c[i] / m; dp[i] = (d[i] - a[i] * dp[i - 1]) / m; }
+  x[n - 1] = dp[n - 1]; for (let i = n - 2; i >= 0; i--) x[i] = dp[i] - cp[i] * x[i + 1];
+  return x;
+}
+// 扩散：隐式一步 (1 + 2r)·u_i − r·(u_{i−1} + u_{i+1}) = 旧 u_i，两端定法向导数边界（不漏，总量守恒）
+function diffuse(u, r) {
+  const a = u.map((_, i) => i === 0 ? 0 : -r), c = u.map((_, i) => i === N - 1 ? 0 : -r);
+  const b = u.map((_, i) => 1 + (i === 0 || i === N - 1 ? 1 : 2) * r);
+  return tri(a, b, c, u);
+}
+// 椭圆：−p_xx = f，两端定值边界 p = 0，一次直接解整条线
+function equil(f) {
+  const a = f.map(() => -1), c = f.map(() => -1), b = f.map(() => 2);
+  return tri(a, b, c, f.map(v => v * H * H));
+}
+const total = u => u.reduce((s, v) => s + v, 0) * H;
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-pde');
+const st = root.querySelector('.f-na-pde-st'), dy = root.querySelector('.f-na-pde-dy');
+const ro = root.querySelector('#f-na-pde-ro'), svg = root.querySelector('svg');
+const cv = root.querySelector('.f-na-pde-cv'), rv = root.querySelector('.f-na-pde-rv');
+const X0 = 24, CW = 3, AMP = 80, PY = [12, 152, 292], BASE = 118, PSC = 40;   // 面板顶边；椭圆的 p 放大 40 倍画
+const IX = 404, IW = 124, IY = 30, IH = 60;
+const C0 = 0.3;
+let ua, uL, uR, ud, xe = C0, steps = 0, cfl = 1, r = 1, wave = false, timer = null, drag = false;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const gx = i => X0 + (i + 0.5) * CW;
+const by = k => PY[k] + BASE;
+function curve(u, k, sc, close) {
+  let d = `M${X0} ${by(k)}`;
+  for (let i = 0; i < N; i++) d += `L${gx(i).toFixed(1)} ${(by(k) - Math.min(1.25, u[i] * sc) * AMP).toFixed(1)}`;
+  d += `L${X0 + N * CW} ${by(k)}`; if (close) d += 'Z';
+  return d;
+}
+function arrowR(x1, x2, y) { if (Math.abs(x2 - x1) < 8) return ''; const s = x2 > x1 ? 1 : -1; return `<line class="arr" x1="${x1}" x2="${(x2 - 5 * s).toFixed(1)}" y1="${y}" y2="${y}"/><path class="ah" d="M${x2.toFixed(1)} ${y}l${-6 * s} -3.5v7z"/>`; }
+
+function staticLayer() {
+  let s = '';
+  for (let k = 0; k < 3; k++) {
+    const y = PY[k];
+    if (k) s += `<line class="sep" x1="10" x2="530" y1="${y - 8}" y2="${y - 8}"/>`;
+    s += `<line class="ax" x1="${X0}" x2="${X0 + N * CW}" y1="${by(k)}" y2="${by(k)}"/>`;
+    for (const t of [0, 0.5, 1]) s += `<line class="ax" x1="${X0 + t * N * CW}" x2="${X0 + t * N * CW}" y1="${by(k)}" y2="${by(k) + 4}"/>`;
+    const px = gx(PROBE);
+    s += `<line class="probe" x1="${px}" x2="${px}" y1="${y + 28}" y2="${by(k)}"/>`;
+    s += `<rect class="ib" x="${IX}" y="${y + IY}" width="${IW}" height="${IH}"/>`;
+    s += `<text class="lt" x="${IX - 4}" y="${y + IY + IH - 2}" text-anchor="end">t↑</text>`;
+    s += `<text class="lt" x="${IX + IW}" y="${y + IY + IH + 12}" text-anchor="end">x→</text>`;
+  }
+  s += `<text class="lt" x="${X0}" y="${by(2) + 14}">0</text><text class="lt" x="${X0 + N * CW}" y="${by(2) + 14}" text-anchor="end">1</text>`;
+  s += `<text class="lt" x="${gx(PROBE)}" y="${PY[0] + 24}" text-anchor="middle">探针 0.85</text>`;
+  s += `<text class="lt" x="${IX}" y="${PY[0] + 24}">特征线</text>`;
+  st.innerHTML = s;
+}
+function reset() {
+  ua = bump(C0); uR = bump(C0).map(v => v / 2); uL = uR.slice(); ud = bump(C0); steps = 0; draw();
+}
+function hypField() { return wave ? uR.map((v, i) => v + uL[i]) : ua; }
+function peakIdx(u) { let m = 0; for (let i = 1; i < N; i++) if (u[i] > u[m]) m = i; return m; }
+function charBox(k) {
+  const y0 = PY[k] + IY, x0 = IX; let s = '';
+  if (k === 0) {
+    const sl = Math.min(3, cfl) * 14;
+    for (let j = 0; j < 5; j++) {
+      const xa = x0 + 8 + j * 26;
+      s += `<line class="ch" x1="${xa}" y1="${y0 + IH}" x2="${Math.min(x0 + IW, xa + sl).toFixed(1)}" y2="${(y0 + IH - IH * Math.min(1, (x0 + IW - xa) / sl)).toFixed(1)}"/>`;
+      if (wave) s += `<line class="ch" x1="${xa + 26}" y1="${y0 + IH}" x2="${Math.max(x0, xa + 26 - sl).toFixed(1)}" y2="${(y0 + IH - IH * Math.min(1, (xa + 26 - x0) / sl)).toFixed(1)}"/>`;
+    }
+  } else if (k === 1) {
+    for (let j = 1; j < 5; j++) s += `<line class="ch" x1="${x0}" x2="${x0 + IW}" y1="${y0 + j * 12}" y2="${y0 + j * 12}"/>`;
+  } else {
+    s += `<text class="zh" x="${x0 + IW / 2}" y="${y0 + 26}" text-anchor="middle">没有实特征线</text>`;
+    s += `<text class="lt" x="${x0 + IW / 2}" y="${y0 + 44}" text-anchor="middle">根是复数</text>`;
+  }
+  return s;
+}
+function draw() {
+  const uh = hypField(), p = equil(bump(xe));
+  const vals = [uh, ud, p.map(v => v * PSC)];
+  let s = '';
+  // 面板标题与判别式
+  const T = [wave ? ['双曲 · 波动', 'u_tt = c²·u_xx'] : ['双曲 · 平流', 'u_t + c·u_x = 0'], ['抛物 · 扩散', 'u_t = α·u_xx'], ['椭圆 · 平衡', '−p_xx = f']];
+  const D = [wave ? ['A=c² B=0 C=−1', 'B²−4AC = 4c² > 0'] : ['一阶，不进判别式', '一族 dx/dt = c'], ['A=α B=0 C=0', 'B²−4AC = 0'], ['二维 A=1 B=0 C=1', 'B²−4AC = −4 < 0']];
+  for (let k = 0; k < 3; k++) {
+    const y = PY[k];
+    s += tag(14, y, T[k][0]);
+    s += `<text class="mt" x="${14 + tw(T[k][0]) + 24}" y="${y + 13}">${T[k][1]}</text>`;
+    s += charBox(k);
+    s += `<text class="nm" x="${IX}" y="${y + IY + IH + 22}">${D[k][0]}</text>`;
+    s += `<text class="nma" x="${IX}" y="${y + IY + IH + 36}">${D[k][1]}</text>`;
+  }
+  // 初始脉冲虚影（上、中）
+  const g0 = bump(C0);
+  s += `<path class="ghost" d="${curve(g0, 0, 1, false)}"/><path class="ghost" d="${curve(g0, 1, 1, false)}"/>`;
+  // 当前场
+  s += `<path class="cur" d="${curve(uh, 0, 1, true)}"/>`;
+  s += `<path class="cur" d="${curve(ud, 1, 1, true)}"/>`;
+  s += `<path class="src" d="${curve(bump(xe), 2, 0.5, true)}"/>`;
+  s += `<path class="cur" d="${curve(p, 2, PSC, false)}" style="fill:none"/>`;
+  // 平流的位移箭头：沿特征线走了 c·t
+  const ic = Math.round(C0 * N - 0.5), shift = steps * cfl * CW, ay = PY[0] + 30;
+  if (wave) s += arrowR(gx(ic), Math.max(X0, gx(ic) - shift), ay) + arrowR(gx(ic), Math.min(X0 + N * CW, gx(ic) + shift), ay);
+  else s += arrowR(gx(ic), Math.min(X0 + N * CW, gx(ic) + shift), ay);
+  // 标注
+  const pd = peakIdx(ud), ph = ud[pd];
+  s += `<path class="ldr" d="M${gx(pd) + 3} ${(by(1) - ph * AMP).toFixed(1)}L${gx(pd) + 40} ${(by(1) - ph * AMP - 14).toFixed(1)}"/>`;
+  s += `<text class="nm" x="${gx(pd) + 43}" y="${(by(1) - ph * AMP - 12).toFixed(1)}">峰 ${ph.toFixed(2)}</text>`;
+  const pp = peakIdx(p), pmax = p[pp] * PSC;
+  s += `<text class="lt" x="${X0 + 4}" y="${PY[2] + 34}">蓝 = 源 f（×½）　紫 = p（×${PSC}）</text>`;
+  s += `<circle class="hit" cx="${gx(Math.round(xe * N - 0.5))}" cy="${by(2) - 20}" r="18"/>`;
+  s += `<rect class="hit" x="${X0}" y="${by(2) - 50}" width="${N * CW}" height="50"/>`;
+  s += `<circle class="hd" cx="${gx(Math.round(xe * N - 0.5))}" cy="${(by(2) - 0.5 * AMP).toFixed(1)}" r="5.5"/>`;
+  // 探针读值
+  for (let k = 0; k < 3; k++) {
+    const v = vals[k][PROBE], yy = by(k) - Math.min(1.25, v) * AMP;
+    s += `<circle class="${v > 1e-12 ? 'pk' : 'pd'}" cx="${gx(PROBE)}" cy="${yy.toFixed(1)}" r="3.5"/>`;
+  }
+  void pmax;
+  dy.innerHTML = s;
+  const vh = uh[PROBE], vd = ud[PROBE], vp = p[PROBE];
+  const fmt = v => v === 0 ? '0' : v < 1e-3 ? v.toExponential(1) : v.toFixed(3);
+  ro.innerHTML = `第 ${steps} 步　c·Δt/Δx = ${cfl.toFixed(2)} 格/步　α·Δt/Δx² = ${r.toFixed(2)}　扩散总量 Σu·Δx = ${total(ud).toFixed(4)}` +
+    `<span>探针 x = 0.85：${wave ? '波动' : '平流'} ${fmt(vh)}（${vh > 1e-12 ? '信号到了' : '信号还没到：沿特征线以有限速度传'}）</span>` +
+    `<span>　　　　　　 扩散 ${fmt(vd)}（${steps === 0 ? '还没走' : '第一步就不是 0，但衰减得极快'}，峰值 ${ph.toFixed(3)}）</span>` +
+    `<span>　　　　　　 椭圆 p = ${fmt(vp)}（源在 x = ${xe.toFixed(2)}，和步数无关：一次解出，整条线都有响应）</span>`;
+}
+function step() {
+  if (wave) { uR = advect(uR, cfl); uL = advect(uL, -cfl); } else ua = advect(ua, cfl);
+  ud = diffuse(ud, r); steps++; draw();
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '播放'; }
+function toX(e) {
+  const rc = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const x = (e.clientX - rc.left) / (rc.width || 1) * vb.width;
+  return Math.max(0.1, Math.min(0.9, (x - X0) / (N * CW)));
+}
+svg.addEventListener('pointerdown', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const c = t.getAttribute('class') || ''; if (c.indexOf('hit') < 0 && c.indexOf('hd') < 0) return;
+  drag = true; if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  e.preventDefault && e.preventDefault(); xe = toX(e); draw();
+});
+svg.addEventListener('pointermove', e => { if (!drag) return; xe = toX(e); draw(); });
+svg.addEventListener('pointerup', () => { drag = false; });
+svg.addEventListener('pointercancel', () => { drag = false; });
+root.querySelector('[data-op=cfl]').addEventListener('input', e => { cfl = +e.target.value || 1; cv.textContent = cfl.toFixed(2); draw(); });
+root.querySelector('[data-op=r]').addEventListener('input', e => { r = +e.target.value || 1; rv.textContent = r.toFixed(2); draw(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); step(); }
+  else if (op === 'reset') { stop(); reset(); }
+  else if (op === 'hyp') { stop(); wave = !wave; b.textContent = wave ? '双曲：波动' : '双曲：平流'; b.classList.toggle('on', wave); reset(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    if (steps >= 110) reset();
+    b.classList.add('on'); b.textContent = '暂停';
+    timer = setInterval(() => { step(); if (steps >= 110) stop(); }, 60);
+  }
+});
+staticLayer(); reset();
+void reduce;
+}
+</script>
+</figure>
+<h2 id="阶数与线性">阶数与线性</h2>
+<p>阶数指方程中未知函数最高阶偏导数的阶数。</p>
+<p>线性 PDE：未知函数 u 及其所有偏导数都只以一次方出现，系数不依赖 u。线性 PDE 满足叠加原理，所以能直接用矩阵、频率分解、特征展开这些线性工具。不满足这个条件的都是非线性 PDE，按复杂程度还可以细分为半线性、拟线性和完全非线性。</p>
+<p>原页的一句话：“对于实际做模拟、物理建模的人来说，偏微分方程（PDE）最关键的往往不是它叫什么类型，而是它描述了什么物理过程，它的解的性质是什么，我能用什么数值方法去解。”三种分类各自决定了什么：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>分类</th>
+<th>实际意义</th>
+<th>决定了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>阶数</td>
+<td>函数依赖的”信息层次”</td>
+<td>需要多少初始 / 边界条件</td>
+</tr>
+<tr class="even">
+<td>线性</td>
+<td>是否可叠加、是否能用线性代数方法求解</td>
+<td>能否直接使用矩阵 / 频率分解 / 特征展开等工具</td>
+</tr>
+<tr class="odd">
+<td>双曲 / 抛物 / 椭圆</td>
+<td>解的传播方式与稳定性</td>
+<td>数值方法的类型（显式 / 隐式，稳定性条件等）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="判别式和圆锥曲线是同一个结构">判别式：和圆锥曲线是同一个结构</h2>
+<p>物理和工程里最重要的是二阶线性 PDE。对 A·u_xx + B·u_xy + C·u_yy + … = 0（省略号是低阶项），按最高阶项的系数算判别式 B² − 4AC，看它的符号（原文这里上下标丢了，写成”Auxx+Buxy+Cuyy+⋯=0”“D=B2−4AC”，这里重写）。</p>
+<p>你写的并入段：“三大 PDE 分类（椭圆 / 抛物 / 双曲）归根到底就是判断其’特征方程’在实数域中是否有实解。”高中学过二元二次曲线的一般式 A·x² + B·xy + C·y² + D·x + E·y + F = 0，按判别式的符号判断曲线类型：B² − 4AC &lt; 0 是椭圆或圆，= 0 是抛物线，&gt; 0 是双曲线。PDE 的分类完全来自同一个数学结构。如果把二阶线性齐次 PDE 写成 a·u_xx + 2b·u_xy + c·u_yy，判别式就变成 b² − ac；没有 4 只是标准形式不同，a 对应 A、b 对应 B/2、c 对应 C，所以 B² − 4AC = 4·(b² − ac)，两个判别式只差一个常数因子，不改变正负。本质上都是二元二次型的分类。椭圆型、抛物型、双曲型这三个名字就直接来自 ellipse、parabola、hyperbola。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方程</th>
+<th>写成 A·u_xx + B·u_xy + C·u_yy（y 当时间 t）</th>
+<th>B² − 4AC</th>
+<th>类型</th>
+<th>物理过程</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>波动方程 u_tt = c²·u_xx</td>
+<td>A = c²，B = 0，C = −1</td>
+<td>4c² &gt; 0</td>
+<td>双曲</td>
+<td>波动和传播</td>
+</tr>
+<tr class="even">
+<td>热传导方程 u_t = α·u_xx</td>
+<td>A = α，B = 0，C = 0</td>
+<td>0</td>
+<td>抛物</td>
+<td>扩散和热传导</td>
+</tr>
+<tr class="odd">
+<td>零源平衡方程 u_xx + u_yy = 0</td>
+<td>A = 1，B = 0，C = 1</td>
+<td>−4 &lt; 0</td>
+<td>椭圆</td>
+<td>稳态、平衡</td>
+</tr>
+<tr class="even">
+<td>黏性流体动量方程</td>
+<td>非线性，含 (u·∇)u</td>
+<td>—</td>
+<td>按项分别落在三类里（见下文）</td>
+<td>流动</td>
+</tr>
+</tbody>
+</table></div>
+<p>这几个方程都是二阶、线性的，只有黏性流体动量方程是非线性的（原表”ut=αuxx”“utt=c2uxx”“uxx+uyy=0”上下标丢了，这里重写）。热传导方程只有 u_xx 一个二阶项，u_t 是一阶的不参与判别，所以判别式为 0。</p>
+<p>把判别式和特征线连起来（补写）：对 A·u_xx + B·u_xy + C·u_yy，特征线的方向 (dx, dy) 满足 A·dy² − B·dx·dy + C·dx² = 0，斜率 dy/dx = (B ± √(B² − 4AC)) / (2A)。判别式大于 0 有两个实根，等于 0 有一个重根，小于 0 根是复数。这就是”特征方程在实数域中是否有实解”的具体样子。</p>
+<h2 id="特征线三类方程的几何差别">特征线：三类方程的几何差别</h2>
+<p>特征线法把 PDE 化成一条线上的常微分方程，但前提是必须有一条真实的线可走：</p>
+<pre class="txt"><code>双曲   两族实特征线        → 每条线上 PDE 变成常微分方程 → 特征线法可用
+抛物   只有一族，而且退化    → dt = 0，只有时间方向，没有实的空间传播路径 → 用不上
+椭圆   判别式 &lt; 0，根是复数 → 没有实特征线</code></pre>
+<p>“特征线法和 PDE 三分类是同一件事的两面：分类判据就是特征线方程的判别式。所以平流能用特征线，压力（椭圆型有源平衡方程）只能解全局线性系统。”节点实现见 Gas Dynamics 的 Gas Advect Field 页。平流项本身是一阶的，不在二阶判别式里；它算双曲，是因为它有一族实特征线，就是沿速度走的那条线，回溯取样平流正是沿这条线往回找（补写）。</p>
+<p>三类的性质和数值方法放在一张表里：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>典型方程</th>
+<th>信息传播</th>
+<th>解的样子</th>
+<th>数值方法</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>双曲</td>
+<td>波动方程、平流</td>
+<td>以有限速度沿特征线传播，有”信号”速度</td>
+<td>保持并传播初始的特征，可能出现激波等间断</td>
+<td>显式差分、单步跨格数限制（CFL）、特征线追踪</td>
+</tr>
+<tr class="even">
+<td>抛物</td>
+<td>热传导方程</td>
+<td>无限速度传播，但影响会衰减</td>
+<td>平滑：初始的尖锐变化变得平缓</td>
+<td>隐式差分、迭代求稳态</td>
+</tr>
+<tr class="odd">
+<td>椭圆</td>
+<td>零源 / 有源平衡方程</td>
+<td>全局耦合，区域内任何一点的扰动瞬间影响整个区域</td>
+<td>稳态，通常非常光滑，由整个边界决定</td>
+<td>直接解线性系统，边界条件影响整体</td>
+</tr>
+</tbody>
+</table></div>
+<p>椭圆型离散后是一个全局线性方程组，用局部迭代去解时一遍只把信息传一格，所以迭代次数至少要够宽度，见 <a href="local-iter.html">局部迭代：信息传播距离与迭代次数</a>；方程本身、离散模板和点源响应函数见 <a href="poisson.html">有源平衡方程与点源响应函数</a>；它们共用的那个算子见 <a href="laplacian.html">邻域不平衡算子</a>。</p>
+<p>原页还有一张知乎配图，推测是判别式或圆锥曲线示意，这次看不到。</p>
+<h2 id="例题黏性流体动量方程三项正好三类">例题：黏性流体动量方程三项正好三类</h2>
+<p>NS 页开头你的原话：“流动的本质是物质随速度场迁移，以及压力场对动量的约束，两者叠加。这种认识先来自对现象的观察，再用语言表达，最后用公理和符号验证。”</p>
+<p>不可压缩的黏性流体动量方程（Navier–Stokes），u 是速度、p 是压力、ρ 是密度、μ 是黏度、f 是外力：</p>
+<pre class="txt"><code>ρ·(∂u/∂t + (u·∇)u) = −∇p + μ·∇²u + f
+∇·u = 0</code></pre>
+<p>按物理项分类：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方程项</th>
+<th>作用</th>
+<th>PDE 类型</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>(u·∇)u</td>
+<td>对流项（advection）</td>
+<td>双曲</td>
+<td>速度场自身的传播，信息沿流线以有限速度传播</td>
+</tr>
+<tr class="even">
+<td>μ·∇²u</td>
+<td>黏性扩散项（diffusion）</td>
+<td>抛物</td>
+<td>速度的耗散和平滑</td>
+</tr>
+<tr class="odd">
+<td>−∇p</td>
+<td>压力项</td>
+<td>椭圆</td>
+<td>瞬时的全局耦合：为了保持 ∇·u = 0，要解一个有源平衡方程</td>
+</tr>
+</tbody>
+</table></div>
+<p>从 PDE 分类看，动量方程本身是双曲–抛物混合型，约束方程（不可压缩条件 ∇·u = 0）引入了一个椭圆型子问题。所以求解时分成两段：动量守恒那段（对流 + 黏性 + 外力）做时间积分，对流用回溯取样平流、其余用切线一步外推或隐式；质量守恒那段做压力投影，解有源平衡方程。</p>
+<p>你的原话：“一个很有意思的现象就是ns方程组同时包含了双曲型 抛物型和椭圆型，实际上PDE一共就这三种类型。”严格说，只是二阶线性 PDE 分这三类（还有混合型和退化的情形），黏性流体动量方程是非线性的，是按项分别落在三类里。</p>
+<p>NS 初版页你的原话：“终于对流体有了初步理解。在此之前，我一直磕磕绊绊地学习，知识零碎而不成体系。”</p>
+<p>术语先要分清。许多文章把”压力项”叫作”投影步”，但两者有本质区别：方程由时间项、对流项、压力项、黏性项、外力项组成，描述流体的物理结构；离散后的求解方式则多种多样。“’压力项’指物理方程本身，’投影步’指数值求解策略——二者不应混为一谈。”五项写在一起：</p>
+<pre class="txt"><code>∂u/∂t     +   (u·∇)u   =   −(1/ρ)·∇p   +   ν·∇²u   +   f
+时间积分项     对流项          压力项         黏性项      外力项</code></pre>
+<p>这五项来自三个基本原理：牛顿第二定律（动量守恒）、牛顿流体假设（应力与速度梯度线性相关）、连续介质假设。改其中任一项，模拟的就不再是这种流体，而是另一种物理模型（比如去掉黏性项的无黏流体方程（Euler 方程）、浅水方程等）。</p>
+<p>数值分析的三句话：连续的极限过程换成离散的差商和累加，这是哲学核心，用差分代替微分，用求和代替积分；微分方程转代数方程，这是离散化的目标，把微积分问题变成计算机能解的线性或非线性方程组；时间积分和空间离散，这是求解含时演化 PDE（比如流体）的两个主要步骤。</p>
+<p>差分代替微分是所有离散 PDE 的核心：差分模板就是在计算机上替代连续导数的工具，黏性流体动量方程、热传导、波动、有源平衡方程的离散都靠它，见 <a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。求和代替积分是所有数值积分的基础，比如梯形法 ∫ₐᵇ f(x) dx ≈ Σᵢ (f(xᵢ) + f(xᵢ₊₁))/2 · Δx；随机取样积分（蒙特卡罗）、最优取样点积分、抛物线拼接积分（Simpson）都是它的变体。时间积分那一步见 <a href="step.html">时间积分</a>。</p>
+<p>各项写成空间导数，可以直接看出每项要几阶差分：对流项 u·∂u/∂x + v·∂u/∂y + w·∂u/∂z 和压力梯度 (∂p/∂x, ∂p/∂y, ∂p/∂z) 是一阶空间导数，黏性项 ν·(∂²u/∂x² + ∂²u/∂y² + ∂²u/∂z²) 是二阶空间导数，不可压缩条件 ∂u/∂x + ∂v/∂y + ∂w/∂z = 0 是一阶。这里 u、v、w 是速度的三个分量。对流项按分量展开：</p>
+<pre class="txt"><code>(u·∇)u = ( u·u_x + v·u_y + w·u_z ,
+           u·v_x + v·v_y + w·v_z ,
+           u·w_x + v·w_y + w·w_z )</code></pre>
+<h2 id="从微团到方程为什么看截面的通量">从微团到方程：为什么看截面的通量</h2>
+<p>所有流体力学 PDE 都来自同一个做法：把连续介质切成极小的一块，对它施加质量、动量和能量守恒，这是定点视角的基础。看微团横截面的通量，是为了把守恒律写成散度形式，结构都是”变化率 = 进入的通量 − 离开的通量”。</p>
+<p>质量守恒：d/dt ∫<em>Ω ρ dV + ∮</em>∂Ω ρ·u·n dS = 0，ρ·u·n 就是穿过截面的质量通量。写成微分形式是 ∂ρ/∂t + ∇·(ρu) = 0。不可压时 ρ 是常数，得到 ∇·u = 0，“这就是 FLIP / PIC / MAC 网格最后要解压力的原因”。</p>
+<p>动量守恒：对微团用牛顿第二定律，穿过小截面的动量通量是 ρ·u·(u·n)，写成散度形式 ∂(ρu)/∂t + ∇·(ρ u⊗u) = 表面力 + 体积力。ρ 为常数且 ∇·u = 0 时，∇·(u⊗u) 展开成 (u·∇)u，就是对流项；压力作用在微团表面，合力为 −∇p；黏性项是 μ·∇²u。</p>
+<h2 id="常微分方程和偏微分方程">常微分方程和偏微分方程</h2>
+<p>常微分方程只有一个自变量（通常是时间 t），描述”集总参数”系统，忽略物理量的空间分布；解是一条随时间演化的曲线，通常只要给初始条件就能唯一确定（初值问题）。解的存在唯一性和稳定性理论已经很成熟（皮卡-林德洛夫定理），数值上主要用一维时间积分，比如切线一步外推、多点试探积分。</p>
+<p>偏微分方程有两个以上自变量（空间 x、y、z 和时间 t），描述”分布式参数”系统，必须考虑物理量在空间上的变化。解是定义在时空区域上的场，除了初始条件，还要给边界条件：定值边界直接钉死边界上的值 u，定斜率边界钉死沿外法线方向的导数 ∂u/∂n。解析解只限极少数理想情况；数值上要先做空间离散，把 PDE 变成大型代数方程组（稳态问题）或常微分方程组（瞬态问题），常用有限差分、有限元、有限体积和谱方法。</p>
+<h2 id="附录推导框图">附录：推导框图</h2>
+<pre class="txt"><code>质量守恒                     动量守恒                        牛顿流体本构关系
+   │                           │                                 │
+   ▼                           ▼                                 │
+连续性方程                  应力形式的动量方程（Cauchy）           │
+∂ρ/∂t + ∇·(ρv) = 0          ρ·Dv/Dt = ∇·σ + ρf                   │
+   │                           │                                 ▼
+   ▼                           ▼                           牛顿流体应力张量
+不可压缩：ρ = 常数          展开物质导数 D/Dt                  σ = −pI + 2μD + λ(∇·v)I
+   │                        ∂v/∂t + (v·∇)v                       │
+   ▼                           │                                 ▼
+不可压缩约束 ∇·v = 0           │                     不可压缩且 μ、λ 为常数：
+   │                           │                     ∇·σ = −∇p + μ·∇²v
+   │                           └───────────────┬─────────────────┘
+   │                                           ▼
+   │                         把 ∇·σ 代入动量方程，加上不可压缩约束
+   └──────────────────────────────────────────►│
+                                               ▼
+                      ★ 不可压缩黏性流体动量方程 ★
+                      ∂v/∂t + (v·∇)v = −(1/ρ)·∇p + ν·∇²v + f
+                      ∇·v = 0</code></pre>
+<p>框图里 v 是速度，D 是应变率张量，ν = μ/ρ 是运动黏度。</p>
+<blockquote class="src"><p>原笔记（2 篇）：PDE分类（阶数、线性和双曲/抛物/椭圆）、Navier–Stokes 方程：推导与 PDE 分类</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="laplacian.html"><span>← 10</span>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</a><a class="n" href="poisson.html"><span>12 →</span>有源平衡方程与点源响应函数</a></nav>
+</main>
+</body>
+</html>

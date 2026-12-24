@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编译栈：VEX 表达式 → 执行 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="node-vs-vex.html" aria-label="上一篇">←</a><span class="dim mono">03 / 25</span><a href="data-stack.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>03</b>　硬件与底层 · 编译与数据　·　引用 2 篇笔记</div><h1>编译栈：VEX 表达式 → 执行</h1></div>
+<article>
+<p>VEX 是一个指令调度器，不是通用编程语言：先有 C++ 写好的函数，再把它们的签名”弹”进一张函数表，VEX 表达式只是按名字去查这张表。整条编译栈是一次”向上弹出、向下解析”，每一级都在把上一级的名字降级成下一级的地址：DSO 注册 → 签名查表 → vcc 出字节码 → LLVM JIT 出本机码 → 按代码内容缓存。</p><figure class="f-cl-compile box"><span class="tag">图 · 一行 VEX 往下走</span>
+<style>
+.f-cl-compile{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-compile svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-compile .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-compile button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-compile button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-compile button.main,.f-cl-compile button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-compile .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-compile .ro span{display:block;color:var(--mute)}
+.f-cl-compile .sep{width:1px;height:26px;background:var(--rule);margin:0 4px}
+.f-cl-compile .tg{fill:var(--accfill)}
+.f-cl-compile .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-compile .bx{fill:none;stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-cl-compile .bx.act{stroke:var(--ink)}
+.f-cl-compile .bx.skip{stroke:var(--line);stroke-dasharray:3 3}
+.f-cl-compile .bx.cur{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-compile .bx.done{fill:var(--plane)}
+.f-cl-compile .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);pointer-events:none}
+.f-cl-compile .nm.skip{fill:var(--faint)}
+.f-cl-compile .mp{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-compile .mp.skip{fill:var(--faint)}
+.f-cl-compile .mp.cur{fill:var(--acc)}
+.f-cl-compile .ln{stroke:var(--rule);stroke-width:1}
+.f-cl-compile .ln.skip{stroke:var(--line);stroke-dasharray:2 3}
+.f-cl-compile .dot{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-compile .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-compile .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-compile .vl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-compile .rl{font:12px sans-serif;fill:var(--mute)}
+.f-cl-compile .rl.on{fill:var(--acc)}
+.f-cl-compile .bd{fill:var(--acc);opacity:.85}
+.f-cl-compile .bj{fill:var(--hin);opacity:.75}
+.f-cl-compile .rowh{fill:var(--hov)}
+.f-cl-compile .tk{stroke:var(--line);stroke-width:1}
+.f-cl-compile .code{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-compile .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 360" role="img" aria-label="编译栈的七级：DSO 注册、vcc 前端、VEX 字节码、特化、LLVM JIT、按内容缓存、执行。选一种情形后单步往下走，被跳过的级是虚线；右边是五种情形的实测耗时柱状图，对数轴">
+<g class="f-cl-compile-st"></g>
+<g class="f-cl-compile-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="jit">JIT：开</button>
+<span class="sep"></span>
+<button type="button" data-sc="0" class="on">第一次 cook</button>
+<button type="button" data-sc="1">换帧</button>
+<button type="button" data-sc="2">改一句</button>
+<button type="button" data-sc="3">改完换帧</button>
+<button type="button" data-sc="4">改回原代码</button>
+</div>
+<p class="ro" id="f-cl-compile-ro"></p>
+<figcaption>左边是一行 VEX 往下走经过的七级，每一级右边写着它把什么降级成什么。先选一种情形（第一次 cook、换帧、改一句……），再按单步：紫点走过这次真正要跑的级，虚线的级这次被跳过。JIT 关掉时 LLVM 那一级不跑，字节码直接解释执行。右边是笔记里 100 个点的 wrangle 实测耗时（对数轴，紫色默认、蓝色关掉 JIT），当前情形那一行高亮。特化和 JIT 两级的细节是笔记里标了把握程度的推测。点左边任一级可单独看说明。</figcaption>
+<script>
+{
+/*CORE*/
+// 七级：名字、"把什么降级成什么"、说明
+const STAGES = [
+  { n: 'DSO 注册', m: 'C++ 回调 → 签名·指针', d: '启动时扫描 HOUDINI_DSO_PATH，执行 newVEXOp，把"签名 → 函数指针"登记进函数表（向上弹出）。只在启动时做一次。' },
+  { n: 'vcc 前端', m: 'noise(v@P) → noise@&FV', d: '源码 → Token → AST；语义分析时把函数名和参数类型拼成签名去函数表比对（签名写法为示意：&F 是唯一只写参数即返回 float，V 是 vector 参数）。' },
+  { n: 'VEX 字节码', m: 'AST → 线性字节码', d: 'AST 降级为 VEX 字节码，失去树形结构。vcc 的产物到这里为止：不是机器码，也不是 LLVM IR。' },
+  { n: '特化', m: 'uniform 参数 → 常量', d: '第一次 cook 时按这次的绑定情况特化，很可能是把常量和 uniform 参数代进去折叠（推测，依据：VEX_SPECIALIZE_DISABLE_JIT、jitSpecializeCache）。' },
+  { n: 'LLVM JIT', m: '字节码 → IR → 本机码', d: '特化后的字节码翻译成 LLVM IR，MCJIT（ORC）生成本机码；符号解析时把内置函数和 DSO 函数的地址填进去（推测；"中间是 LLVM IR"最有把握）。' },
+  { n: '按内容缓存', m: '代码内容 → 缓存键', d: '编译结果按代码内容缓存（实测：改回原代码 1 ms 多就命中）。相关开关：HOUDINI_VEX_MODULECACHESIZE、jitNativeCache。' },
+  { n: '执行', m: '函数指针 → 核 × lane', d: 'TBB 把元素按页切块分到各核，块里同一份代码跑过每个元素；调到 noise 时把参数打包成 argv[]，跳到注册时的函数指针。' }
+];
+// 五种情形：哪几级要跑（JIT 开时），缓存是写入还是命中，实测毫秒 [默认, 关掉 JIT]
+const SC = [
+  { n: '第一次 cook', short: '第一次', run: [1, 2, 3, 4, 5, 6], cache: '写入', ms: [60, 54] },
+  { n: '代码不变，换帧再 cook', short: '换帧', run: [5, 6], cache: '命中', ms: [0.3, 0.2] },
+  { n: '改了一句代码后的第一次 cook', short: '改一句', run: [1, 2, 3, 4, 5, 6], cache: '写入', ms: [13, 4] },
+  { n: '改完后再换帧', short: '改完换帧', run: [5, 6], cache: '命中', ms: [0.4, 0.2] },
+  { n: '改回原来的代码', short: '改回', run: [5, 6], cache: '命中', ms: [1.3, 1.1] }
+];
+function runList(sc, jit) { return SC[sc].run.filter(i => jit || (i !== 3 && i !== 4)); }  // 关掉 JIT：特化与 LLVM 两级不跑
+function barW(ms, W) { return Math.max(2, (Math.log10(ms) + 1) / 3 * W); }                  // 对数轴 0.1 … 100 ms
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-compile');
+const st = root.querySelector('.f-cl-compile-st'), dy = root.querySelector('.f-cl-compile-dy');
+const ro = root.querySelector('#f-cl-compile-ro');
+const X = 24, Y0 = 62, RH = 38, BW = 280, BH = 28;
+const CX = 384, CW = 128, CY0 = 72, CRH = 40;
+let sc = 0, jit = true, pos = 0, focus = -1, timer = null;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const ry = i => Y0 + i * RH;
+
+function staticLayer() {
+  let s = '';
+  s += tag(14, 10, '向下解析 · 名字 → 地址');
+  s += `<text class="code" x="${X}" y="46">f@density = f@mask*noise(v@P)+f@falloff;</text>`;
+  s += tag(322, 10, '实测 ms · 对数轴');
+  s += `<text class="lt" x="322" y="46">100 点 wrangle · 22.0.368</text>`;
+  for (const v of [0.1, 1, 10, 100]) {
+    const x = CX + barW(v, CW);
+    s += `<line class="tk" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${CY0 - 8}" y2="${CY0 + 5 * CRH - 6}"/>`;
+    s += `<text class="lt" x="${x.toFixed(1)}" y="${CY0 + 5 * CRH + 8}" text-anchor="middle">${v}</text>`;
+  }
+  const ly = CY0 + 5 * CRH + 26;
+  s += `<rect class="bd" x="322" y="${ly - 8}" width="12" height="8"/><text class="lt" x="338" y="${ly}">默认</text>`;
+  s += `<rect class="bj" x="384" y="${ly - 8}" width="12" height="8"/><text class="lt" x="400" y="${ly}">关掉 JIT</text>`;
+  s += `<text class="zh" x="${X}" y="${ry(6) + BH + 26}">每一级都在把上一级的名字降级成下一级的地址</text>`;
+  st.innerHTML = s;
+}
+
+function draw() {
+  const run = runList(sc, jit), cur = run[pos];
+  let s = '';
+  for (let i = 0; i < STAGES.length; i++) {
+    const y = ry(i), isRun = run.includes(i), isDone = isRun && run.indexOf(i) < pos, isCur = i === cur;
+    const skip = i > 0 && !isRun;
+    if (i > 0) s += `<line class="ln${skip ? ' skip' : ''}" x1="${X + 16}" x2="${X + 16}" y1="${y - RH + BH}" y2="${y}"/>`;
+    const cls = isCur ? 'cur' : skip ? 'skip' : isDone ? 'act done' : 'act';
+    s += `<rect class="bx ${cls}" data-i="${i}" x="${X}" y="${y}" width="${BW}" height="${BH}"/>`;
+    s += `<text class="nm${skip ? ' skip' : ''}" x="${X + 10}" y="${y + 18}">${STAGES[i].n}</text>`;
+    let m = STAGES[i].m;
+    if (i === 0) m = '启动时已完成';
+    else if (skip) m = SC[sc].run.includes(i) ? '跳过：JIT 关' : '跳过：缓存命中';
+    else if (i === 5) m = SC[sc].cache === '命中' ? '命中：直接取结果' : '写入：' + STAGES[i].m;
+    else if (i === 6 && !jit) m = '解释执行字节码';
+    s += `<text class="mp${skip || i === 0 ? ' skip' : ''}${isCur ? ' cur' : ''}" x="${X + 112}" y="${y + 18}">${m}</text>`;
+    if (focus === i && !isCur) s += `<rect x="${X - 3}" y="${y - 3}" width="${BW + 6}" height="${BH + 6}" fill="none" style="stroke:var(--acc);stroke-width:.8;stroke-dasharray:2 2"/>`;
+  }
+  if (cur !== undefined) s += `<circle class="dot" cx="${X - 10}" cy="${ry(cur) + BH / 2}" r="5"/>`;
+  // 柱状图
+  for (let r = 0; r < SC.length; r++) {
+    const y = CY0 + r * CRH;
+    if (r === sc) s += `<rect class="rowh" x="318" y="${y - 10}" width="218" height="${CRH - 4}"/>`;
+    s += `<text class="rl${r === sc ? ' on' : ''}" x="322" y="${y + 9}">${SC[r].short}</text>`;
+    const w0 = barW(SC[r].ms[0], CW), w1 = barW(SC[r].ms[1], CW);
+    s += `<rect class="bd" x="${CX}" y="${y - 3}" width="${w0.toFixed(1)}" height="8"/><text class="vl" x="${(CX + w0 + 4).toFixed(1)}" y="${y + 5}">${SC[r].ms[0]}</text>`;
+    s += `<rect class="bj" x="${CX}" y="${y + 9}" width="${w1.toFixed(1)}" height="8"/><text class="vl" x="${(CX + w1 + 4).toFixed(1)}" y="${y + 17}">${SC[r].ms[1]}</text>`;
+  }
+  dy.innerHTML = s;
+  const ms = SC[sc].ms[jit ? 0 : 1], other = SC[sc].ms[jit ? 1 : 0];
+  const show = focus >= 0 ? focus : cur;
+  const fin = pos >= run.length - 1;
+  ro.innerHTML = `情形：${SC[sc].n}　JIT ${jit ? '开' : '关'}　第 ${pos + 1} / ${run.length} 级　本次实测 ${ms} ms（${jit ? '关掉 JIT' : '默认'}时 ${other} ms）` +
+    `<span>${show !== undefined ? STAGES[show].n + '：' + STAGES[show].d : ''}</span>` +
+    `<span>${fin ? '走完了。' + (SC[sc].cache === '命中' ? '这次没有重新编译：前端和后端都没跑，只剩查缓存和执行，所以只要零点几到一毫秒多。' : jit ? '改代码后的这一次要跑前端 vcc 和后端 JIT；改一句时开 JIT 比关掉多花约 9 ms，就是生成本机码的代价。' : '关掉 JIT 后字节码直接被执行，结果一样，执行速度也没有可测的差别。') : '按单步继续往下走。'}</span>`;
+}
+function step() { const run = runList(sc, jit); focus = -1; if (pos < run.length - 1) pos++; else pos = 0; draw(); }
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '播放'; }
+function setSc(i) { sc = i; pos = 0; focus = -1; root.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', +b.dataset.sc === sc)); draw(); }
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const i = t.getAttribute('data-i'); if (i === null || i === undefined) return;
+  focus = +i; draw();
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sc !== undefined) { stop(); setSc(+b.dataset.sc); return; }
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); step(); }
+  else if (op === 'jit') { jit = !jit; b.textContent = jit ? 'JIT：开' : 'JIT：关'; b.classList.toggle('on', !jit); pos = 0; focus = -1; draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '暂停';
+    pos = -1; step();
+    timer = setInterval(() => { const run = runList(sc, jit); if (pos >= run.length - 1) { stop(); return; } step(); }, 750);
+  }
+});
+staticLayer(); setSc(0);
+void reduce;
+}
+</script>
+</figure>
+
+<h2 id="这条栈在做什么">这条栈在做什么</h2>
+<p>VEX 是一个指令调度器，不是通用编程语言。它的 AST 只由 If、While、Assign、Call 这类最基础的语法和逻辑节点构成，不像 Haskell 那样具备接近数学推导的抽象能力，也没有复杂的编译器推导求值能力。</p>
+<p>建立顺序是反过来的：“先用 C++ 构造函数、设计内存模型，再建立散列表，把函数的符号’弹’出去，交给表达式来描述，这才有了 VEX 前端表达式。”</p>
+<p>整条栈是一次”向上弹出、向下解析”：</p>
+<pre class="txt"><code>向上弹出   C++ 回调 ──newVEXOp──▶ 函数表新增一行 &quot;签名 → 函数指针&quot;
+向下解析   VEX 函数名 ─vcc 拼签名查表─▶ 字节码里的调用 ─运行时─▶ 函数指针 ─(可选 LLVM JIT)─▶ 本地码</code></pre>
+<p>每一级都在把上一级的名字降级成下一级的地址。</p>
+<p>拿两种编程范式来对照，能看清 VEX 站在哪里。编程范式的两种流派就是决定了想解决的问题。声明式：Haskell 强调数学函数式的描述和不可变性，采用表达式求值而非命令执行，非常接近数学推导的抽象。“编写 Haskell 就像是在描述一个数学定义”，然后交由编译器去推导、优化和执行。</p>
+<pre class="haskell"><code>sumSquares xs = sum (map (^2) xs)</code></pre>
+<p>命令式：C++ 强调对内存布局和生命周期的控制，允许手动管理资源以优化性能，编写的是一步步完成任务的具体命令。编写 C++ “更像是在组装机器”，开发者需要决定零件（指针、引用、对象布局、模板、RAII）的拼接方式。</p>
+<pre class="cpp"><code>int sumSquares(const std::vector&lt;int&gt;&amp; xs) {
+    int s = 0;
+    for (auto x : xs) {
+        s += x * x;
+    }
+    return s;
+}</code></pre>
+<p>“那么 VEX 两种范式都不是，它其实就是命令式的一种指令发送器，用于调度模板化的特制 C++（HDK）。”这和上面”VEX 是一个指令调度器”是同一个判断，下面各节就是这个调度器从注册到执行的每一级。整条线在库里的位置见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a>；一段计算该不该收进 wrangle，见 <a href="node-vs-vex.html">节点 vs VEX</a>。</p>
+<h2 id="起点dso-注册向上弹出">起点：DSO 注册（向上弹出）</h2>
+<ol type="1">
+<li>编译期：把包含自定义功能的 C++ 源代码编译成一个独立的动态共享对象（DSO）文件。</li>
+<li>启动注册期：Houdini 启动时会扫描 <code>HOUDINI_DSO_PATH</code> 环境变量中指定的所有路径。发现 DSO 文件后，在其中寻找并执行注册钩子函数，把自定义功能（节点构造器、函数指针）及其元数据（名称、参数类型）登记进全局功能表。VEX 函数的钩子是 <code>newVEXOp(void *)</code>（依据：toolkit/samples/VEX/VEX_Example.C、VEX_Ops.C、VEX_Sort.C），SOP 节点的钩子是 <code>newSopOperator()</code>，自定义图元的钩子是 <code>newGeometryPrim(GA_PrimitiveFactory *)</code>（依据：HDK GA Users Guide）。</li>
+<li>运行时：用户在节点网络或 VEX 代码中使用自定义功能时，VEX 或节点系统按名称和参数查询这张表，找到注册时登记的函数指针，直接调用，执行你的 C++ 代码。</li>
+</ol>
+<p>这构成了”DSO + 注册入口 + 静态表”的经典模式。VEX 只负责查询这张已经填好的表，不关心 DSO 是怎么加载的。</p>
+<h2 id="函数签名唯一键">函数签名：唯一键</h2>
+<p>签名字符串是连接 VEX 环境与 C++ 代码的桥梁。以 <code>"mytime@&amp;I"</code> 为例：<code>mytime</code> 是函数在 VEX 中的调用名称，<code>@</code> 是分隔符，<code>&amp;I</code> 是参数与返回类型。</p>
+<p>签名的作用有两个。第一，它是唯一键：完整签名（名称 + 参数 + 返回值）是函数表中的唯一标识，以此支持重载。第二，它是调用准备：VEX 据此解析代码、准备调用堆栈、处理必要的类型转换。</p>
+<p>签名语法（依据：VEX/VEX_VexOp.h 头部注释）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>写法</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>F I S D</td>
+<td>float、int、string、dict</td>
+</tr>
+<tr class="even">
+<td>U V P</td>
+<td>vector2、vector、vector4</td>
+</tr>
+<tr class="odd">
+<td>2 3 4</td>
+<td>matrix2、matrix3、matrix4</td>
+</tr>
+<tr class="even">
+<td><code>[</code> 前缀</td>
+<td>数组，例如 <code>[F</code> 是 float 数组</td>
+</tr>
+<tr class="odd">
+<td><code>&amp;</code></td>
+<td>该参数只写不读</td>
+</tr>
+<tr class="even">
+<td><code>*</code></td>
+<td>先读后改</td>
+</tr>
+<tr class="odd">
+<td><code>+</code></td>
+<td>变参</td>
+</tr>
+</tbody>
+</table></div>
+<p>返回值的判定：只有一个参数是只写的时候，编译器把它当作返回值；有多个只写参数时，可以用构造函数参数 <code>force_return_code</code> 强制把第一个当作返回值。所以 <code>&amp;I</code> 之所以等同于返回 int，是因为它是唯一的只写参数。头文件里的例子：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>签名</th>
+<th>等价的 C 声明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>test@&amp;IF</code></td>
+<td><code>int test(float)</code></td>
+</tr>
+<tr class="even">
+<td><code>test@*IF</code></td>
+<td><code>void test(int &amp;, float)</code></td>
+</tr>
+<tr class="odd">
+<td><code>test@&amp;IF+</code></td>
+<td><code>int test(float, ...)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>VEX 支持只按返回类型重载，例如 <code>float n = noise(@P)</code> 和 <code>vector m = noise(@P)</code> 查到的是表里不同的两行。这正是签名必须包含返回类型的原因（依据：两句写在同一个 wrangle 里能通过编译，Houdini 22.0.368 实测）。</p>
+<h2 id="最小实现hdk-官方演示案例">最小实现（HDK 官方演示案例）</h2>
+<pre class="cpp"><code>#include &lt;VEX/VEX_VexOp.h&gt;
+
+template &lt;VEX_Precision PREC&gt;
+static void mytimeEval(int, void *argv[], void *)
+{
+    // 写回第 0 个参数（&amp;I 代表写整型）
+    auto *result = reinterpret_cast&lt;VEXint&lt;PREC&gt; *&gt;(argv[0]);
+    *result = static_cast&lt;int&gt;(time(nullptr));
+}
+
+void newVEXOp(void *)
+{
+    // &quot;mytime@&amp;I&quot; → int mytime()
+    new VEX_VexOp(&quot;mytime@&amp;I&quot;,
+                  mytimeEval&lt;VEX_32&gt;,  // 32-bit evaluator
+                  mytimeEval&lt;VEX_64&gt;,  // 64-bit evaluator
+                  VEX_ALL_CONTEXT);    // 允许所有上下文调用
+}</code></pre>
+<p>把 .so / .dll 放进 <code>$HOUDINI_PATH/dso</code> 或 <code>$HOUDINI_DSO_PATH</code>，重启 Houdini，就能在 wrangle 里直接调用 <code>mytime()</code>。</p>
+<p>构建 VEX 函数只接受函数指针：签名 + C 风格回调指针 + 可选的 init / cleanup，回调本质上就是裸函数指针。回调的类型（依据：VEX/VEX_VexOp.h）：</p>
+<ul>
+<li><code>typedef void (*VEX_VexOpCallback)(int argc, void *argv[], void *data);</code></li>
+<li><code>typedef void (*VEX_VexOpTypedCallback)(int argc, VEX_VexOpArg argv[], void *data);</code> 每个参数带有 <code>myArg</code>、<code>myType</code>、<code>myArray</code>；变参函数必须使用这一版。</li>
+<li>另有 <code>VEX_VexOpInit</code>、<code>VEX_VexOpCleanup</code>，以及 <code>VEX_VexOpCompleted</code>（一次着色器调用的全部求值结束时触发）。</li>
+<li>构造函数有四个重载：单精度 / 双精度 × 普通 / 带类型回调。<code>VEXint&lt;PREC&gt;</code> 定义在 VEX/VEX_PodTypes.h（依据：同上）。</li>
+</ul>
+<p>注册时还有一个 <code>optimize_level</code> 参数，默认值是 <code>VEX_OPTIMIZE_2</code>，它实际上是”写给编译器的纯度声明”（依据：VEX/VEX_VexOp.h）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>级别</th>
+<th>编译器可以做什么</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>不做任何优化，函数在任何情况下都执行</td>
+<td>printf 这类有副作用的函数</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>返回值没有被使用时，可以删除这次调用</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>2（默认）</td>
+<td>所有参数都是常量时，可以预先算出结果并缓存</td>
+<td>纯函数</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="vcc-前端">vcc 前端</h2>
+<p>vcc（VEX C Compiler）的工作范围，是代码变成 VEX 字节码之前的整个前端：</p>
+<pre class="txt"><code>源码 → 词法分析 → 将字符流切成 Token（变量名、操作符）
+           ↓
+        语法分析 → 按 VEX 语言规则把 Token 组装成 AST
+           ↓
+        语义分析 → 遍历 AST，类型检查，拼出签名到函数表里比对
+           ↓
+        代码生成 → AST 降级为 VEX 字节码，失去树形结构</code></pre>
+<p>vcc 的产物是 VEX 字节码，不是 x86-64 机器码（如 AVX-512 指令），也不是 LLVM IR。LLVM 只出现在运行时，见下面”运行时”一节。实际的指令执行与硬件指令集映射，由运行时的 CVEX 引擎完成，所以某条 SIMD 指令用不上，责任不在 vcc 本身。</p>
+<p>AST 节点清单（依据：程序朋友从二进制中导出，无法复核；公开头文件的 VCC/ 目录下只有 VCC_API.h、VCC_Utils.h）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>节点</th>
+<th>含义</th>
+<th>节点</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>VCC_ASTModule</code></td>
+<td>模块，整个 wrangle 的代码，AST 的根</td>
+<td><code>VCC_ASTCast</code></td>
+<td>类型转换</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTFunction</code></td>
+<td>函数定义</td>
+<td><code>VCC_ASTArrayIndex</code></td>
+<td>数组索引</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTStruct</code></td>
+<td>结构体定义</td>
+<td><code>VCC_ASTArraySlice</code></td>
+<td>数组切片</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTVarDecl</code></td>
+<td>变量声明</td>
+<td><code>VCC_ASTSubscript</code></td>
+<td>下标操作</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTNode</code></td>
+<td>基础节点</td>
+<td><code>VCC_ASTOperator</code></td>
+<td>一元或二元操作符</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTIf</code></td>
+<td>if / else</td>
+<td><code>VCC_ASTTernary</code></td>
+<td>三元操作符（条件表达式）</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTWhile</code></td>
+<td>while 循环</td>
+<td><code>VCC_ASTExpr</code></td>
+<td>表达式</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTForpoints</code></td>
+<td>forpoints 循环</td>
+<td><code>VCC_ASTExpressionList</code></td>
+<td>表达式列表</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTBreak</code></td>
+<td>break</td>
+<td><code>VCC_ASTStatementList</code></td>
+<td>语句列表</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTContinue</code></td>
+<td>continue</td>
+<td><code>VCC_ASTIntLiteral</code></td>
+<td>整型字面量</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTReturn</code></td>
+<td>return</td>
+<td><code>VCC_ASTFloatLiteral</code></td>
+<td>浮点型字面量</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTAssign</code></td>
+<td>赋值</td>
+<td><code>VCC_ASTStringLiteral</code></td>
+<td>字符串字面量</td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTCall</code></td>
+<td>函数调用</td>
+<td><code>VCC_ASTArrayLiteral</code></td>
+<td>数组字面量</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTPragma</code></td>
+<td>编译指示 <code>#pragma</code></td>
+<td><code>VCC_ASTImport</code></td>
+<td>导入 / 包含 <code>#include</code></td>
+</tr>
+<tr class="odd">
+<td><code>VCC_ASTShader</code></td>
+<td>着色器</td>
+<td><code>VCC_ASTIlluminance</code></td>
+<td>着色器中对场景光源迭代</td>
+</tr>
+<tr class="even">
+<td><code>VCC_ASTGather</code></td>
+<td>光线追踪中收集周围表面的信息</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>最后三个节点（Shader、Illuminance、Gather）在 wrangle 里用不到，它们属于 surface、light 等着色上下文。AST 的节点集合是全集，上下文负责裁剪出可用的部分。</p>
+<h2 id="上下文编译期的裁剪">上下文：编译期的裁剪</h2>
+<p>Context 指 VEX 程序的执行环境。它决定四件事：可用的函数、隐式的全局变量、迭代的范围（点 / 面 / 体素），以及输入和数据的绑定方式。前两件在编译期生效：注册时的 <code>ctx_mask</code>（例如 <code>VEX_ALL_CONTEXT</code>）决定一个函数在哪些上下文里可见（依据：VEX/VEX_VexOp.h）；后两件属于数据栈，见 <a href="data-stack.html">数据栈</a> 里 Attribute Wrangle 与 Geometry Wrangle 对照的那一节。</p>
+<h2 id="纯函数约束">纯函数约束</h2>
+<pre class="c"><code>// 无法在函数内部直接访问全局变量 / 属性 @ptnum
+vector test_global() {
+    return @ptnum;
+}
+
+// 不支持闭包，函数无法访问外部作用域的变量
+int i = 10;
+int test_closure() {
+    return i;
+}
+
+// 函数的输出只由输入参数决定，必须把外部变量作为参数传递
+int current_point = @ptnum;
+vector result = test(current_point);</code></pre>
+<p>调用现成的函数（比如 <code>ocean.h</code> 里已定义好的 <code>wavefrequencyphase</code>）不需要加 <code>function</code>，自己写的函数才需要加。</p>
+<p>这条约束和上面的 <code>VEX_OPTIMIZE_2</code> 是”同一个设计的两面”：语言层保证用户代码无副作用，注册层默认内置函数也是纯的。两者合起来，编译器才敢删除、预计算和特化，调度层才敢无锁地按页切块并行。“VEX 禁止闭包和全局访问，不是语言缺陷，而是并行能力的前提。”</p>
+<p>用户自定义函数会被编译器自动内联，所以递归不能用；需要递归算法时，官方建议改用 shader call（依据：SideFX VEX 语言文档 User-defined functions 一节，链接在原页）。</p>
+<h2 id="运行时从签名到执行向下解析">运行时：从签名到执行（向下解析）</h2>
+<p>VEX 调用 HDK 编译的 DSO，是一个跨越多个阶段的协同过程：AST 决定代码能不能编译通过（签名比对）；字节码决定数据怎么传给 C++（参数打包）；运行时决定去内存的哪里执行（把签名换成函数指针）。HDK 中的自定义 VEX 函数，不像普通的 C/C++ 静态库那样在编译期直接链接。</p>
+<ol type="1">
+<li>预备：Houdini 启动时加载 DSO，注册入口向函数表注入签名和 C++ 回调函数的指针。</li>
+<li>前端：编译器解析到函数名时去表里查找，比对参数类型和注册签名是否一致，把这次调用标记为外部函数调用。</li>
+<li>参数打包：VEX 的参数传递规则和原生 C++ 不同，HDK 回调接收的是一个包含所有参数指针的数组（依据：<code>VEX_VexOpCallback</code> 的签名 <code>(int argc, void *argv[], void *data)</code>）。所以调用前要把当前 VEX 上下文里的变量打包成这个数组。</li>
+<li>执行：把签名解析成注册时记录的函数指针，CVEX 遍历几何时通过这个指针调用。</li>
+</ol>
+<p>VEX 运行时有一条基于 LLVM 的 JIT 路径。libVEX.dll 静态链入了 LLVM 4.0.1，bin 目录下没有独立的 LLVM dll（依据：libVEX.dll 中的字符串 “llvm-mc (based on LLVM 4.0.1)”）。它使用的是 ORC 层实现的 MCJIT 兼容引擎（依据：libVEX.dll 中的 <code>llvm::orc::OrcMCJITReplacement</code>、<code>llvm::MCJIT</code>、<code>RuntimeDyld</code>）。VEX 自己的 JIT 类和选项包括 <code>vex_KVexJIT</code>、<code>VEX_JITOptions</code>，以及 jitNativeCode、jitNativeCache、jitLLVMEngine、jitOptimizeNativeCode、jitCodeGenLevel、jitGlobalOptimize、jitSpecializeCache、jitSkylakeBug（依据：同上）。JIT 和”特化”是绑在一起的：公开头文件中有特化标志 <code>VEX_SPECIALIZE_DISABLE_JIT</code>，同组还有 <code>VEX_SPECIALIZE_KARMA</code>、<code>VEX_SPECIALIZE_LPE</code>（依据：VEX/VEX_VexTypes.h）。</p>
+<p>JIT 可以用环境变量关掉：<code>HOUDINI_VEX_DISABLE_JIT</code>，另有 <code>HOUDINI_VEX_JIT_OPTIMIZE</code>（依据：bin/libUT.dll 中的字符串）。实测：一百万点、每点 200 次 sin/cos 的 Attribute Wrangle，设不设这个变量耗时都是约 0.075 秒（依据：Houdini 22.0.368 headless hython，三次运行）。所以至少在普通的 SOP wrangle 里，关掉 JIT 对执行速度没有可测的影响。</p>
+<p>编译发生在代码改动之后的第一次 cook，不是每次 cook 都重新生成。实测（100 个点的 wrangle，只换帧触发重算，单位毫秒；依据：Houdini 22.0.368 headless hython）：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>情形</th>
+<th>默认</th>
+<th>关掉 JIT</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>第一次 cook</td>
+<td>60</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>代码不变，换帧再 cook</td>
+<td>0.3</td>
+<td>0.2</td>
+</tr>
+<tr class="odd">
+<td>改了一句代码后的第一次 cook</td>
+<td>13</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>改完后再换帧</td>
+<td>0.4</td>
+<td>0.2</td>
+</tr>
+<tr class="odd">
+<td>改回原来的代码</td>
+<td>1.3</td>
+<td>1.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>从这张表能读出三件事。第一，代码不变时重新 cook 只要零点几毫秒，说明没有重新编译，用的是缓存好的结果。第二，改代码后的那次 cook，开着 JIT 比关掉多花约 9 毫秒，这部分就是 JIT 生成本机码的代价，说明默认状态下 JIT 确实在工作。第三，改回原来的代码只要 1 毫秒多，说明编译结果按代码内容缓存，换回来会直接命中。与此对应，环境变量里有 <code>HOUDINI_VEX_MODULECACHESIZE</code>、<code>HOUDINI_VEX_DISABLE_INSTANCE_CACHE</code>，JIT 选项里有 <code>jitNativeCache</code>、<code>jitSpecializeCache</code>（依据：bin/libUT.dll、bin/libVEX.dll 中的字符串）。</p>
+<p>把两组实测合起来看：JIT 的开销花在代码改动后的那一次编译上；对这类以内置函数为主的 wrangle，它没有带来可测的执行加速，因为时间主要花在 sin、cos 这些本来就是编译好的 C++ 里。（这些标量数学函数在 22 起走 libSYS 里内嵌的 CORE-MATH，见 <a href="mathlib.html">Houdini 数学库架构</a>；它们在 VEX 里怎么实现，Numerical Analysis 的「数学函数与高斯函数在 VEX 中的实现」页有一份。）</p>
+<p>推测的完整链条（下面每一步都注明了推理依据和把握程度，但闭源部分无法直接证实）：</p>
+<pre class="txt"><code>改代码
+  → vcc：源码 → AST → VEX 字节码
+  → 第一次 cook：加载字节码，按这次的绑定情况特化
+  → 把特化后的字节码翻译成 LLVM IR
+  → MCJIT（ORC）生成本机码，符号解析时把函数地址填进去
+  → 按代码内容缓存
+之后的 cook：命中缓存，直接执行</code></pre>
+<ol type="1">
+<li>编译只在改代码后发生一次，并按内容缓存：这一步是实测结果，见上表。</li>
+<li>先特化再编译：特化标志里有一个”Disable JIT”，JIT 选项里有 <code>jitSpecializeCache</code>，说明 JIT 处理的是特化后的代码。特化很可能就是把这次绑定里的常量和 uniform 参数代进去做折叠。</li>
+<li>中间是 LLVM IR：LLVM 的 MCJIT 只接受 LLVM IR 模块作为输入，没有别的入口。既然 libVEX.dll 用的是 MCJIT，又确实生成了本机码（上表里那 9 毫秒），从 VEX 字节码到 LLVM IR 这一步就必然存在。这是整条链里最有把握的推断。</li>
+<li>地址在 JIT 时填入：libVEX.dll 里有 <code>JITSymbolResolver</code>、<code>RuntimeDyld</code>，这是 MCJIT 在链接阶段把外部符号换成真实地址的机制。所以内置函数和 DSO 函数的地址，很可能就是在这一步写进本机码的。但对自定义函数来说，调用仍然要走 <code>(argc, argv[], data)</code> 这个回调签名：本机码先把参数打包成数组，再跳到那个地址。</li>
+<li>不走 JIT 时还有一条解释执行的路：用 <code>HOUDINI_VEX_DISABLE_JIT</code> 关掉 JIT 后，wrangle 照样输出正确结果，速度也一样，说明字节码可以直接被执行。这一步是实测结果。</li>
+</ol>
+<p>这条链和 vcc 前端那一节连起来就是完整的编译栈：vcc 是前端，产物是字节码；JIT 是后端，把字节码经 LLVM IR 变成本机码。前端在改代码时跑，后端在改代码后的第一次 cook 时跑，之后两者都不再跑。</p>
+<h2 id="执行后端并行与-simd">执行后端：并行与 SIMD</h2>
+<p>并行分两层。第一层是多线程：元素被切成若干块，由 TBB 分配到各个核心上，各自执行同一份代码（依据：libVEX.dll 的导入表中有 tbb12.dll；按页切块的规则见 <a href="data-stack.html">数据栈</a>）。第二层是每个核里的 SIMD lane（补写）。</p>
+<p>用 Run Over Detail 跑算法，等于把隐式的多线程并行和按页切块的处理降级成一段普通的单线程脚本。这正是一些 VEX 高手用 Detail 模式写串行算法（比如自己维护优先队列做边坍缩）的原因：“只有单线程执行，才能边改数据边读改过的结果。”代价是失去了多线程。</p>
+<p>一个具体例子：用 VEX 写稀疏矩阵乘向量时，组装和逐行求值的 Point Wrangle 本身就是隐式并行循环，不写显式 <code>for</code>，这正是 SoA 加分块最擅长的形态；Wrangle 里那层 <code>for (k &lt; len(nb))</code> 是在遍历稀疏行的非零元，任何语言写稀疏矩阵乘向量都要这一层，CSR 格式在 C++ 里也是这么写。另一个版本用 Detail Wrangle 把矩阵整个显式写出来，那才是”全靠循环”的写法，单线程、标量执行，等于把 VEX 当普通脚本语言用，完全绕开了底层的并行结构；那”是为了教学展示矩阵，不是 VEX 该有的写法”。</p>
+<p>“VEX 的函数内部可以是串行算法。”<code>sort()</code>、<code>pcfind</code> 内部都是普通的串行代码，但放在点模式下照样并行，因为一个元素的调用只读共享数据、只写自己。PolyReduce 这类算法进不了点模式，原因不是它串行，而是它每一步都要读前一步改过的共享拓扑。写别的元素（<code>setpointattrib</code>、<code>addpoint</code>、<code>removeprim</code>）不会立即生效，而是排队到最后统一应用。拓扑编辑为什么因此留在 VEX、规整数值为什么交给 OpenCL，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　原文这一节说 FLIP 压力投影、Vellum、FEM 依赖 MKL，和 Houdini 数学库架构页的实测矛盾；这里先按数学库架构页的实测改写（FLIP / Pyro / Vellum / VDB / VEX 用 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上），还没有用 hython 再测一次（看 GAS / SIM 相关 DLL 的导入表），你要改就说。</p>
+</blockquote>
+<p>AVX-512 在 Houdini 里用不用，取决于当前节点调用的底层 C++ 库和处理器本身。有依据的只有两处：</p>
+<ul>
+<li>VEX 侧：vcc 默认把代码编译为中间字节码，CVEX 执行引擎在运行时主要依赖隐式 SIMD 向量化。内置的 LLVM 4.0.1 JIT 本身能生成 AVX-512 代码，libVEX.dll 里有上千处 avx512 字符串，来自内置 LLVM 的 x86 后端，说明 JIT 具备生成 AVX-512 的能力（依据：bin/libVEX.dll）。</li>
+<li>Karma CPU：集成了 Intel Embree，Embree 针对 AVX-512 做了原生优化。bin 目录下有 embree_sidefx.dll，其中有 AVX512F、AVX512VL 等指令集标识（依据：bin/embree_sidefx.dll）。（原文还有一句”单周期指令可处理 16 个 FP32 的射线求交”，是宣传口吻，这里删掉。）</li>
+</ul>
+<p>求解器那一侧：FLIP、Pyro、Vellum 的求解是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO 和 LAPACK 分解里。MKL 没有单独的 dll，而是静态链入了 libUT.dll 和 libGU.dll，版本串是 Intel(R) oneAPI Math Kernel Library，Product 20250306（依据：这两个 dll 中的字符串）；它在 Linear Solver SOP 的稀疏直接法里露面。（原文写作”FLIP 压力投影、Vellum 约束迭代、FEM 依赖 Intel MKL 与 TBB，MKL 的共轭梯度求解器在兼容硬件上显式调用 AVX-512”，“Houdini 的流体解算、体积处理等高度依赖 Intel MKL 和 TBB”，按 Houdini 数学库架构页的 DLL 导入表实测改正。）硬件上，AMD 从 Zen 4 起原生提供 AVX-512。</p>
+<p>AVX-512 本身能做什么（寄存器宽度、FMA、Scatter/Gather、掩码寄存器）见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>，这里只留两句。理论吞吐：设频率 f、核心数 N、单周期并发浮点数 F，则 T_max = N · f · F；AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。为什么开了 AVX-512 反而可能更慢：Houdini 的工作流里标量指令和向量指令混在一起，某个库短暂调用 AVX-512，会让 CPU 降到更低的频率许可等级（license level，不是 L2 缓存），其余依靠串行或 AVX2 执行的模块也跟着在低频下运行。“低层的能力提升，以高层的频率损失为代价”：层级越低能力越强，但高层会被低层拖累。这种降频在 Skylake-SP 一代最明显，Ice Lake 之后的 Intel 和 Zen 4 上已经大幅减轻。</p>
+<p>另一个收敛点是内存墙：瓶颈是搬运不是算力，见 <a href="data-stack.html">数据栈</a> 的最后一节。</p>
+<blockquote class="src"><p>原笔记（2 篇）：编译栈：VEX 表达式 → 执行、编程范式</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="node-vs-vex.html"><span>← 02</span>节点 vs VEX：什么时候该收进 wrangle</a><a class="n" href="data-stack.html"><span>04 →</span>数据栈：模拟状态 → 字节</a></nav>
+</main>
+</body>
+</html>

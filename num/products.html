@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>向量的积：点积、外积、叉积 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="transform.html" aria-label="上一篇">←</a><span class="dim mono">05 / 22</span><a href="fourier.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>05</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>向量的积：点积、外积、叉积</h1></div>
+<article>
+<p>三种积都是矩阵乘法，差别只在形状：把列向量看成 n×1 矩阵、行向量看成 1×n 矩阵，aᵀb 是 1×1 的标量，abᵀ 是 n×n、秩为 1 的矩阵，叉积 a × b 是一个反对称矩阵 [a]ₓ 乘向量 b。点积是投影，外积是”用一个向量的分量给另一个向量加权”，叉积是面积和法线方向。</p><figure class="f-na-products box"><span class="tag">图 · 三种积的形状</span>
+<style>
+.f-na-products{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-products svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-na-products .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-products button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-products button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-products button.main,.f-na-products button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-products .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-products .ro span{display:block;color:var(--mute)}
+.f-na-products .tg{fill:var(--accfill)}
+.f-na-products .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-products .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-products .big{font:600 18px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-products .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-products .mt{font:italic 14px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-na-products .ms{font:italic 12px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-products .ax{stroke:var(--rule);stroke-width:1}
+.f-na-products .sep{stroke:var(--line);stroke-width:1}
+.f-na-products .va{stroke:var(--acc);stroke-width:2.2;fill:none}
+.f-na-products .vah{fill:var(--acc)}
+.f-na-products .vb{stroke:var(--ink);stroke-width:2.2;fill:none}
+.f-na-products .vbh{fill:var(--ink)}
+.f-na-products .pg{fill:var(--hov);stroke:var(--line);stroke-width:1}
+.f-na-products .pj{stroke:var(--hfl);stroke-width:5;stroke-linecap:round;opacity:.75}
+.f-na-products .pp{stroke:var(--hbd);stroke-width:1.6;stroke-dasharray:4 3;fill:none}
+.f-na-products .oc{stroke:var(--hin);stroke-width:1.6;stroke-dasharray:5 3;fill:none}
+.f-na-products .och{fill:var(--hin)}
+.f-na-products .hd{fill:var(--acc);stroke:var(--accink);stroke-width:1.2;cursor:grab;filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-products .hdb{fill:var(--ink);stroke:var(--plane);stroke-width:1.2;cursor:grab}
+.f-na-products .cz{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-na-products .czd{fill:var(--acc)}
+.f-na-products .cell{fill:none;stroke:var(--rule);stroke-width:1}
+.f-na-products .brk{fill:none;stroke:var(--ink);stroke-width:1.2}
+.f-na-products .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-products .box1{fill:none;stroke:var(--rule);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="左边平面上可以拖动两个向量 a 和 b 的端点；右边同时显示点积这个标量、外积这个 2×2 矩阵和叉积这个垂直于平面的向量">
+<g class="f-na-products-st"></g>
+<g class="f-na-products-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="all">三种一起看</button>
+<button type="button" data-op="dot">点积</button>
+<button type="button" data-op="crs">叉积</button>
+<button type="button" data-op="out">外积</button>
+<button type="button" data-op="swap">交换 a、b</button>
+<button type="button" data-op="reset">重置</button>
+</div>
+<p class="ro" id="f-na-products-ro"></p>
+<figcaption>拖紫色的 a 端点和白色的 b 端点。绿色粗线是 a 在 b 上的投影，点积 = 它的长度 × |b|；红色虚线是 a 垂直于 b 的分量，叉积模长 = 它的长度 × |b|，正好是浅色平行四边形的面积；蓝色虚线是外积 abᵀ 的两列 b₁a 和 b₂a（太长时按比例缩短画），不管怎么拖都躺在 a 那条线上，所以行列式总是 0、秩为 1。按"交换 a、b"看哪个不变、哪个变号、哪个转置。</figcaption>
+<script>
+{
+/*CORE*/
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+function crossZ(a, b) { return a[0] * b[1] - a[1] * b[0]; }            // 二维向量补 z = 0 后叉积的 z 分量
+function outer(a, b) { return [[a[0] * b[0], a[0] * b[1]], [a[1] * b[0], a[1] * b[1]]]; }  // abᵀ，第 j 列 = bⱼ·a
+function parts(a, b) {                                                     // a 沿 b 的投影分量和垂直分量
+  const bb = dot(b, b) || 1e-9, s = dot(a, b) / bb;
+  const par = [s * b[0], s * b[1]], perp = [a[0] - par[0], a[1] - par[1]];
+  return { par, perp };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-products');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-na-products-st'), dy = root.querySelector('.f-na-products-dy');
+const ro = root.querySelector('#f-na-products-ro');
+const OX = 130, OY = 205, S = 46;
+const XMIN = -2.5, XMAX = 3.6, YMIN = -2.5, YMAX = 3.5;
+const A0 = [1.1, 2.3], B0 = [2.6, 0.5];
+let a = A0.slice(), b = B0.slice(), mode = 'all', drag = null;
+
+function f2(v) { return (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); }
+function sx(x) { return OX + x * S; } function sy(y) { return OY - y * S; }
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function arrow(x1, y1, x2, y2, c, h) {
+  const dx = x2 - x1, dyy = y2 - y1, L = Math.hypot(dx, dyy); if (L < 2) return '';
+  const ux = dx / L, uy = dyy / L, s = Math.min(9, L * 0.5);
+  const bx = x2 - ux * s, by = y2 - uy * s;
+  return `<path class="${c}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/><path class="${h}" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - uy * 4).toFixed(1)} ${(by + ux * 4).toFixed(1)}L${(bx + uy * 4).toFixed(1)} ${(by - ux * 4).toFixed(1)}Z"/>`;
+}
+function vis(k) { return mode === 'all' || mode === k ? 1 : 0.15; }
+
+function staticLayer() {
+  let s = '';
+  s += `<line class="ax" x1="${sx(XMIN)}" x2="${sx(XMAX)}" y1="${OY}" y2="${OY}"/><line class="ax" x1="${OX}" x2="${OX}" y1="${sy(YMIN)}" y2="${sy(YMAX)}"/>`;
+  for (let i = Math.ceil(XMIN); i <= Math.floor(XMAX); i++) if (i) s += `<line class="ax" x1="${sx(i)}" x2="${sx(i)}" y1="${OY - 3}" y2="${OY + 3}"/>`;
+  for (let j = Math.ceil(YMIN); j <= Math.floor(YMAX); j++) if (j) s += `<line class="ax" x1="${OX - 3}" x2="${OX + 3}" y1="${sy(j)}" y2="${sy(j)}"/>`;
+  s += `<line class="sep" x1="318" x2="318" y1="10" y2="330"/>`;
+  s += tag(10, 10, '平面 · 拖端点');
+  st.innerHTML = s;
+}
+
+function draw() {
+  const d = dot(a, b), z = crossZ(a, b), M = outer(a, b), p = parts(a, b);
+  const nb = Math.hypot(b[0], b[1]), np = Math.hypot(p.perp[0], p.perp[1]), npar = d / (nb || 1e-9);
+  let s = '';
+  // 平行四边形 = 叉积模长
+  s += `<path class="pg" opacity="${vis('crs')}" d="M${sx(0)} ${sy(0)}L${sx(a[0])} ${sy(a[1])}L${sx(a[0] + b[0])} ${sy(a[1] + b[1])}L${sx(b[0])} ${sy(b[1])}Z"/>`;
+  // 外积两列：b1·a、b2·a
+  const c1 = [M[0][0], M[1][0]], c2 = [M[0][1], M[1][1]];
+  const cm = Math.max(Math.hypot(c1[0], c1[1]), Math.hypot(c2[0], c2[1]), 1e-9), k = Math.min(1, 2.4 / cm);
+  const ks = k < 1 ? ' ×' + k.toFixed(2) : '';
+  s += `<g opacity="${vis('out')}">` + arrow(sx(0), sy(0), sx(c1[0] * k), sy(c1[1] * k), 'oc', 'och') + arrow(sx(0), sy(0), sx(c2[0] * k), sy(c2[1] * k), 'oc', 'och');
+  s += `<text class="ms" x="${sx(c1[0] * k) + 8}" y="${sy(c1[1] * k) + 16}">b₁a${ks}</text><text class="ms" x="${sx(c2[0] * k) - 8}" y="${sy(c2[1] * k) - 8}" text-anchor="end">b₂a${ks}</text></g>`;
+  // 投影与垂直分量
+  s += `<line class="pj" opacity="${vis('dot')}" x1="${sx(0)}" y1="${sy(0)}" x2="${sx(p.par[0])}" y2="${sy(p.par[1])}"/>`;
+  s += `<line class="pp" opacity="${Math.max(vis('crs'), vis('dot') * 0.6)}" x1="${sx(p.par[0])}" y1="${sy(p.par[1])}" x2="${sx(a[0])}" y2="${sy(a[1])}"/>`;
+  // 两个向量
+  s += arrow(sx(0), sy(0), sx(b[0]), sy(b[1]), 'vb', 'vbh') + arrow(sx(0), sy(0), sx(a[0]), sy(a[1]), 'va', 'vah');
+  s += `<text class="mt" x="${sx(a[0]) + 10}" y="${sy(a[1]) - 8}">a</text><text class="mt" x="${sx(b[0]) + 10}" y="${sy(b[1]) + 18}">b</text>`;
+  // 叉积方向符号（在原点）
+  const r = 4 + Math.min(10, Math.sqrt(Math.abs(z)) * 3.2), qx = 34, qy = 300;
+  s += `<g opacity="${vis('crs')}"><circle class="cz" cx="${qx}" cy="${qy}" r="${r.toFixed(1)}"/>` +
+    (z >= 0 ? `<circle class="czd" cx="${qx}" cy="${qy}" r="2.4"/>` :
+      `<path class="cz" d="M${qx - r * 0.6} ${qy - r * 0.6}L${qx + r * 0.6} ${qy + r * 0.6}M${qx + r * 0.6} ${qy - r * 0.6}L${qx - r * 0.6} ${qy + r * 0.6}"/>`) +
+    `<text class="ms" x="${qx + 20}" y="${qy + 4}">a×b 垂直于平面</text></g>`;
+  // 拖动把手
+  s += `<circle class="hdb" data-h="b" cx="${sx(b[0])}" cy="${sy(b[1])}" r="7"/><circle class="hd" data-h="a" cx="${sx(a[0])}" cy="${sy(a[1])}" r="7"/>`;
+
+  // 右栏：三个结果
+  const R = 334;
+  s += `<g opacity="${vis('dot')}">` + tag(R, 14, '点积 aᵀb · 1×1');
+  s += `<rect class="box1" x="${R}" y="40" width="86" height="34"/><text class="big" x="${R + 43}" y="63" text-anchor="middle">${f2(d)}</text>`;
+  s += `<text class="zh" x="${R + 96}" y="52">标量</text><text class="zh" x="${R + 96}" y="70">投影 × |b|</text></g>`;
+
+  s += `<g opacity="${vis('out')}">` + tag(R, 98, '外积 abᵀ · 2×2 秩 1');
+  const gx = R + 8, gy = 126, cw = 66, ch = 28;
+  s += `<path class="brk" d="M${gx - 2} ${gy}h-5v${2 * ch}h5M${gx + 2 * cw + 2} ${gy}h5v${2 * ch}h-5"/>`;
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    s += `<rect class="cell" x="${gx + j * cw}" y="${gy + i * ch}" width="${cw}" height="${ch}"/>`;
+    s += `<text class="nm" x="${gx + j * cw + cw / 2}" y="${gy + i * ch + 19}" text-anchor="middle">${f2(M[i][j])}</text>`;
+  }
+  s += `<text class="ms" x="${gx + cw / 2}" y="${gy + 2 * ch + 16}" text-anchor="middle">b₁a</text><text class="ms" x="${gx + cw * 1.5}" y="${gy + 2 * ch + 16}" text-anchor="middle">b₂a</text>`;
+  const det = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+  s += `<text class="zh" x="${R}" y="${gy + 2 * ch + 36}">两列都 ∥ a，det = ${f2(det)}</text></g>`;
+
+  s += `<g opacity="${vis('crs')}">` + tag(R, 236, '叉积 a×b · 法向量');
+  s += `<text class="nm" x="${R}" y="282">(0, 0, ${f2(z)})</text>`;
+  s += `<text class="zh" x="${R}" y="304">${z >= 0 ? '⊙ 朝屏幕外' : '⊗ 朝屏幕里'}，长 = 面积</text>`;
+  s += `<text class="zh" x="${R}" y="324">= |b| × |a⊥| = ${f2(nb)} × ${f2(np)}</text></g>`;
+  dy.innerHTML = s;
+
+  ro.innerHTML = `a = (${f2(a[0])}, ${f2(a[1])})　b = (${f2(b[0])}, ${f2(b[1])})　|b| = ${f2(nb)}` +
+    `<span>点积 a·b = 投影 ${f2(npar)} × |b| ${f2(nb)} = ${f2(d)}</span>` +
+    `<span>叉积 |a×b| = 垂直分量 ${f2(np)} × |b| ${f2(nb)} = ${f2(Math.abs(z))}（z ${z >= 0 ? '为正' : '为负'}）</span>` +
+    `<span>外积 abᵀ = [[${f2(M[0][0])}, ${f2(M[0][1])}], [${f2(M[1][0])}, ${f2(M[1][1])}]]，行列式 ${f2(det)}，秩 ${Math.hypot(a[0], a[1]) > 1e-6 && nb > 1e-6 ? 1 : 0}</span>`;
+}
+
+function toUser(e) {
+  const r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 540 / (r.width || 540), y = (e.clientY - r.top) * 340 / (r.height || 340);
+  return [Math.max(XMIN, Math.min(XMAX, (x - OX) / S)), Math.max(YMIN, Math.min(YMAX, (OY - y) / S))];
+}
+svg.addEventListener('pointerdown', e => {
+  const r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 540 / (r.width || 540), y = (e.clientY - r.top) * 340 / (r.height || 340);
+  const da = Math.hypot(x - sx(a[0]), y - sy(a[1])), db = Math.hypot(x - sx(b[0]), y - sy(b[1]));
+  if (Math.min(da, db) > 26) return;
+  drag = da <= db ? 'a' : 'b';
+  if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  if (e.preventDefault) e.preventDefault();
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const v = toUser(e);
+  if (drag === 'a') a = v; else b = v;
+  draw();
+});
+function end() { drag = null; }
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
+root.querySelector('.ctl').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  const op = btn.dataset.op;
+  if (op === 'swap') { const t = a; a = b; b = t; }
+  else if (op === 'reset') { a = A0.slice(); b = B0.slice(); }
+  else if (op) {
+    mode = op;
+    root.querySelectorAll('[data-op]').forEach(x => { if (['all', 'dot', 'crs', 'out'].includes(x.dataset.op)) x.classList.toggle('on', x.dataset.op === mode); });
+  }
+  draw();
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+
+<h2 id="三种积是同一种乘法">三种积是同一种乘法</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>运算</th>
+<th>矩阵写法</th>
+<th>形状</th>
+<th>结果</th>
+<th>几何核心</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>点积</td>
+<td>a · b = aᵀb</td>
+<td>(1×n)(n×1)</td>
+<td>1×1，标量</td>
+<td>投影、重合度</td>
+</tr>
+<tr class="even">
+<td>外积</td>
+<td>abᵀ</td>
+<td>(n×1)(1×n)</td>
+<td>n×n，秩为 1（每一列都是 a 的倍数）</td>
+<td>用一个向量的分量给另一个向量加权</td>
+</tr>
+<tr class="odd">
+<td>叉积</td>
+<td>a × b = [a]ₓb</td>
+<td>(3×3)(3×1)</td>
+<td>向量</td>
+<td>面积、法线方向</td>
+</tr>
+</tbody>
+</table></div>
+<p>叉积里那个反对称矩阵是：</p>
+<pre class="txt"><code>        |  0   −a3   a2 |
+[a]ₓ =  |  a3   0   −a1 |
+        | −a2   a1   0  |</code></pre>
+<p>形状一旦定下，乘出来是什么也就定了：中间维度对得上的两个下标被求和掉，剩下的两个外侧维度就是结果的形状。aᵀb 外侧是 1 和 1，所以是一个数；abᵀ 外侧是 n 和 n，所以是一张表，第 j 列等于 a 乘上 b 的第 j 个分量 bⱼ，于是每一列都躺在 a 那条直线上，整张表只有一个方向，秩为 1（补写）。矩阵为什么按这个形状规则乘，见<a href="matrix.html">矩阵：线性映射的编码</a>里形状和张量那一节。</p>
+<h2 id="向量基础">向量基础</h2>
+<p>向量由模和方向构成，是对偏移的抽象；三维向量的模是 √(x² + y² + z²)。归一化把非零向量变成模为 1 的单位向量，法线、光照方向在计算前通常要归一化。标量乘向量是缩放模长，负数还会反向；除以标量是乘以它的倒数，所以不存在标量除以向量。向量加法满足三角形定则；a − b 的模就是两点的距离。</p>
+<h2 id="点积投影">点积：投影</h2>
+<pre class="txt"><code>a · b = |a| |b| cos θ</code></pre>
+<p>|a| cos θ 是 a 在 b 方向上的投影长度，点积 = 投影长度 × |b|。两个单位向量的点积就是夹角的余弦；任意向量点乘单位向量，得到它在该方向上的投影长度。矩阵乘法的每个元素都是一次点积：(AB)ᵢⱼ = A 的第 i 行 · B 的第 j 列。点积可以推广到任意维度，属于内积；把信号按一组正交基拆开时，每个系数也正是信号和那个基的点积（补写），见<a href="fourier.html">频率分解与球谐函数</a>。</p>
+<h2 id="叉积面积和法线">叉积：面积和法线</h2>
+<pre class="txt"><code>|a × b| = |a| |b| sin θ</code></pre>
+<p>模长等于两个向量张成的平行四边形面积，方向垂直于它们所在的平面。叉积本身不是投影，但和投影有两点关联：一是模长 = |b| × a 垂直于 b 的分量长度，这个分量正是投影之外剩下的部分（a 减去它在 b 上的投影，补写）；二是标量三重积 (a × b) · c 是平行六面体的体积，它把面积和投影结合起来：底面积乘上 c 在法线方向的投影高度（补写）。</p>
+<p>这种二元叉积只在三维和七维有定义。在三维里它正好是旋转切空间（so(3)，原名李代数）里的交换差（原名李括号）：把 a、b 各自写成反对称矩阵，[a]ₓ[b]ₓ − [b]ₓ[a]ₓ = [a × b]ₓ（补写）。这部分推导在 Constraints Dynamics 的刚体旋转页（原”旋转的导数：李群与李代数”，已迁过去）。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　对照表还没收”李代数”“李括号”；这里先按分拣建议写成旋转切空间（so(3)）、交换差，你要改就说。</p>
+</blockquote>
+<h2 id="在模拟里的用处">在模拟里的用处</h2>
+<p>外积：APIC 每个粒子带的那个矩阵 B_p = Σᵢ w_ip · vᵢ (xᵢ − x_p)ᵀ，就是一堆外积加权加起来，每一项是”格点速度 × 格点相对粒子的偏移”这一对向量的外积，乘上插值权重（补写）（见 Gas Dynamics 的 PIC / FLIP / APIC 页；权重本身见<a href="kernels.html">权重函数家族</a>）。</p>
+<p>反对称矩阵和三维向量一一对应：3×3 反对称矩阵只有 3 个独立数。速度梯度的反对称部分 ½(∇u − ∇uᵀ) = [½ω]ₓ，对应的向量就是涡度 ω 的一半。也就是说，一个速度场局部的”转动”部分，本身就是一次叉积 ½ω × r（补写）。</p>
+<h2 id="不同领域的叫法">不同领域的叫法</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>数学本体</th>
+<th>数学 / 数值分析</th>
+<th>计算机图形 / 物理模拟</th>
+<th>机器学习 / 信号处理</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>内积</td>
+<td>点积（Dot Product）</td>
+<td>相似度（Similarity）</td>
+<td>注意力得分（Attention Score）</td>
+<td>实质上都是”投影”运算。</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（1 篇）：向量的积：点积、外积、叉积</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="transform.html"><span>← 04</span>仿射变换与齐次坐标</a><a class="n" href="fourier.html"><span>06 →</span>频率分解与球谐函数</a></nav>
+</main>
+</body>
+</html>

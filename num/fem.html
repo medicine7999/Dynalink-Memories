@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>有限元刚度矩阵 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="finite-diff.html" aria-label="上一篇">←</a><span class="dim mono">16 / 22</span><a href="solve.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>16</b>　离散　·　引用 1 篇笔记</div><h1>有限元刚度矩阵</h1></div>
+<article>
+<p>有限元分析（FEM）是一套”把连续问题切成小单元、再拼回去求解”的方法；刚度矩阵 K 是这套方法在线性静力（以及椭圆型 PDE）问题里最终要面对的核心对象。FEM 是”怎么造方程”，K 是”造出来的方程长什么样”：它的位置编码网格拓扑，数值编码材料物理，谱（特征值）决定求解难度。</p>
+<h2 id="七步写成一条流水线">七步，写成一条流水线</h2>
+<p>有限元分析将复杂的机械结构切成成千上万个简单的小单元，在每个单元内用简单函数（通常是线性或二次多项式）近似真实场，再把所有单元拼装成一个整体代数系统。按一步一步怎么算写出来是这样（补写：把原文的七步排成流水线，注释里的编号对应下面的列表）：</p>
+<pre class="txt"><code>mesh  = subdivide(Ω)                         # 1 剖分成三角形、四面体、六面体等单元
+φ     = shape_functions(mesh)                # 2 每个节点一个形函数，u_h(x) = Σ_j u_j·φ_j(x)
+                                             # 3 弱形式：PDE 乘测试函数、积分、分部积分（推导时做一次）
+K, F  = zeros(n, n), zeros(n)
+for e in mesh.elements:                      # 4 每个单元算一个小矩阵 k⁽ᵉ⁾
+    k_e = ∫_e κ ∇φ_a · ∇φ_b dx               #   一维杆 2×2，三角形 3×3，四面体 4×4
+    K[idx_e, idx_e] += k_e                   # 5 组装：按节点编号累加到全局 K
+K, F  = apply_fixed_values(K, F)             # 6 施加边界条件（定值边界就是删行删列）
+u     = solve(K, F)                          #   解 K u = F
+σ     = postprocess(u)                       # 7 由位移算应变、应力</code></pre>
+<ol type="1">
+<li>建模与网格划分：把几何区域剖分成三角形、四面体、六面体等单元。</li>
+<li>选形函数：在每个单元内用节点值插值，例如 u_h(x) = Σⱼ uⱼ·φⱼ(x)。</li>
+<li>写弱形式：把 PDE 乘以测试函数后积分、分部积分。</li>
+<li>算单元矩阵：每个单元得到一个小矩阵 k⁽ᵉ⁾。</li>
+<li>组装：把所有 k⁽ᵉ⁾ 按节点编号累加成全局 K。</li>
+<li>施加边界条件并求解：解 K u = f。</li>
+<li>后处理：由位移算应变、应力等。</li>
+</ol>
+<p>第 4 到 6 步全部围绕刚度矩阵展开，这也是为什么两者常被混为一谈。</p>
+<h2 id="从弹簧到单元一维杆">从弹簧到单元：一维杆</h2>
+<p>先看一根一维杆单元，长度 L，截面积 A，弹性模量 E，两端节点位移为 u₁、u₂。</p>
+<pre class="txt"><code>形函数（单元内位移线性插值）： u(x) = (1 − x/L)·u₁ + (x/L)·u₂
+应变：                         ε = du/dx = (u₂ − u₁) / L
+应变能：                       Πₑ = ½ ∫₀ᴸ EA·ε² dx = ½ · (EA/L) · (u₂ − u₁)²
+                                  = ½ · [u₁ u₂] · (EA/L)·[[1, −1], [−1, 1]] · [u₁ u₂]ᵀ</code></pre>
+<p>于是单元刚度矩阵就是能量二次型的系数矩阵：</p>
+<pre class="txt"><code>k⁽ᵉ⁾ = (EA/L) · [ 1  −1 ]
+                [ −1  1 ]</code></pre>
+<p>这正是一根倔强系数为 k = EA/L 的弹簧。两点观察：每一行和为 0，两端一起平移（u₁ = u₂）不产生任何力，这是刚体位移，对应 k⁽ᵉ⁾ 的零空间 [1, 1]ᵀ；对角为正、非对角为负，拉动自己需要克服阻力，邻居向同方向移动会”帮”你一把。</p>
+<p>组装两根杆（节点 1–2–3，刚度 k_a、k_b）：把两个 2×2 小矩阵按节点编号叠加到 3×3 大矩阵上，共享节点 2 处相加：</p>
+<pre class="txt"><code>    [  k_a    −k_a       0   ]
+K = [ −k_a   k_a + k_b  −k_b ]
+    [   0     −k_b      k_b  ]</code></pre>
+<p>此时 K 仍然奇异（整体平移不受力）。固定 u₁ = 0，删去第一行第一列后矩阵变为对称正定，方程才有唯一解。边界条件的本质就是消灭刚体模态。</p>
+<p>把所有 k 都取 1，这个 K 就是一条链的连接矩阵 L = D − A：对角是度数，非对角是 −1。所以刚度矩阵和<a href="laplacian.html">邻域不平衡算子</a>页的图矩阵是同一个结构，“系数矩阵 = 连接骨架 + 物理权重”，骨架给出非零位置，材料给出数值（补写：这句串联取自分拣时的判断）。</p>
+<figure class="f-na-fem box"><span class="tag">图 · 组装刚度矩阵</span>
+<style>
+.f-na-fem{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-fem svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-fem .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-fem button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-fem button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-fem button.main,.f-na-fem button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-fem input[type=range]{accent-color:var(--acc)}
+.f-na-fem label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-fem .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-fem .ro span{display:block;color:var(--mute)}
+.f-na-fem .tg{fill:var(--accfill)}
+.f-na-fem .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-fem .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-fem .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-fem .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-fem .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-fem .seg{stroke:var(--rule);stroke-linecap:round}
+.f-na-fem .seg.off{stroke:var(--line);stroke-dasharray:3 4}
+.f-na-fem .seg.sel{stroke:var(--acc)}
+.f-na-fem .hit{stroke:transparent;stroke-width:22;cursor:pointer}
+.f-na-fem .nd{fill:var(--ink)}
+.f-na-fem .gh{fill:none;stroke:var(--acc);stroke-width:1.2}
+.f-na-fem .ghl{stroke:var(--acc);stroke-width:1;stroke-dasharray:2 3}
+.f-na-fem .cell{fill:none;stroke:var(--line);stroke-width:1}
+.f-na-fem .cell.nz{fill:var(--plane)}
+.f-na-fem .cell.add{fill:var(--hov);stroke:var(--acc)}
+.f-na-fem .cell.cut{fill:none;stroke:var(--line);stroke-dasharray:2 3}
+.f-na-fem .cut-t{fill:var(--faint)}
+.f-na-fem .pos{fill:var(--acc);font-weight:600}
+.f-na-fem .wall{stroke:var(--mute);stroke-width:1}
+.f-na-fem .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-fem .ar{stroke:var(--ink);stroke-width:1.3;fill:none}
+.f-na-fem .ah{fill:var(--ink)}
+.f-na-fem .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 380" role="img" aria-label="一维杆被切成几个单元，每个单元的 2×2 刚度矩阵按节点编号逐个累加进总刚度矩阵 K；右侧显示每行之和，可以固定左端看矩阵变正定">
+<g class="f-na-fem-st"></g>
+<g class="f-na-fem-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">装配下一个单元</button>
+<button type="button" data-op="all">全部装配</button>
+<button type="button" data-op="play">从头播放</button>
+<button type="button" data-op="clear">清空 K</button>
+<button type="button" data-op="fix">固定左端：关</button>
+</div>
+<div class="ctl">
+<label>单元数 <input type="range" min="2" max="5" step="1" value="3" data-in="n"> <b class="f-na-fem-nv">3</b></label>
+<button type="button" data-op="prev">◀</button>
+<button type="button" data-op="next">▶</button>
+<label><span class="f-na-fem-sl">单元 2 的刚度 κ</span> <input type="range" min="-10" max="10" step="1" value="0" data-in="k"> <b class="f-na-fem-kv">1.0</b></label>
+</div>
+<p class="ro" id="f-na-fem-ro"></p>
+<figcaption>上面是一根一维杆，切成几个单元，线越粗刚度 κ 越大（κ 从 0.1 的橡皮筋到 10 的钢条）；下面是总刚度矩阵 K，右边一列是每行之和。每按一次"装配"，一个单元的 κ·[[1, −1], [−1, 1]] 按它两端的节点编号叠进 K，共享节点处相加。没固定时每行和都是 0，整体平移不受力，矩阵奇异；固定左端（删掉第 1 行第 1 列）后，节点 2 那一行和变成正的，矩阵对称正定，读数行给出最小特征值和条件数，并在右端加单位拉力算出位移。点杆上的一段或用 ◀ ▶ 选单元，再拖 κ。</figcaption>
+<script>
+{
+/*CORE*/
+function assemble(kap, a) {                 // 把前 a 个单元的 2×2 单元刚度矩阵累加进 (n+1)×(n+1) 的 K
+  const N = kap.length + 1, K = [];
+  for (let i = 0; i < N; i++) K.push(new Array(N).fill(0));
+  for (let e = 0; e < a; e++) {
+    const k = kap[e], i = e, j = e + 1;     // 单元 e 连节点 e 和 e+1
+    K[i][i] += k; K[j][j] += k; K[i][j] -= k; K[j][i] -= k;
+  }
+  return K;
+}
+function reduce(K, fixed) {                  // 定值边界：固定节点 1 = 删第一行第一列
+  return fixed ? K.slice(1).map(r => r.slice(1)) : K.map(r => r.slice());
+}
+function rowSums(K) { return K.map(r => r.reduce((s, v) => s + v, 0)); }
+function eigSym(M) {                         // 对称矩阵特征值：反复做平面旋转把非对角元消掉
+  const n = M.length, A = M.map(r => r.slice());
+  for (let sweep = 0; sweep < 60; sweep++) {
+    let off = 0;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
+    if (off < 1e-22) break;
+    for (let p = 0; p < n; p++) for (let q = p + 1; q < n; q++) {
+      if (Math.abs(A[p][q]) < 1e-300) continue;
+      const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), c = Math.cos(th), s = Math.sin(th);
+      for (let k = 0; k < n; k++) { const akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++) { const apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
+    }
+  }
+  return A.map((r, i) => r[i]).sort((x, y) => x - y);
+}
+function solveSPD(A, b) {                    // 小矩阵直接消元（只在对称正定时调用）
+  const n = A.length, M = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) for (let r = c + 1; r < n; r++) {
+    const f = M[r][c] / M[c][c]; for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+  return x;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-fem');
+const st = root.querySelector('.f-na-fem-st'), dy = root.querySelector('.f-na-fem-dy');
+const ro = root.querySelector('#f-na-fem-ro');
+const inN = root.querySelector('[data-in=n]'), inK = root.querySelector('[data-in=k]');
+const nv = root.querySelector('.f-na-fem-nv'), kv = root.querySelector('.f-na-fem-kv'), sl = root.querySelector('.f-na-fem-sl');
+const BX0 = 70, BX1 = 420, BY = 58, UY = 104, MY = 150, C = 36;
+const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+let n = 3, kap = [1, 1, 1], a = 1, last = 0, sel = 1, fixed = false, timer = null;
+
+const f1 = v => Math.abs(v) < 1e-9 ? '0' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(v) < 1 ? 2 : 1);
+const fk = k => k.toFixed(k < 1 ? 2 : 1);
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(1)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function nx(i) { return BX0 + i * (BX1 - BX0) / n; }
+
+function staticLayer() {
+  let s = tag(14, 10, '一维杆');
+  s += `<line class="sep" x1="10" x2="530" y1="128" y2="128"/>`;
+  s += tag(14, 136, 'K 总刚度矩阵');
+  st.innerHTML = s;
+}
+function draw() {
+  const N = n + 1, K = assemble(kap, a), R = reduce(K, fixed), rs = rowSums(R);
+  let s = '';
+  // 杆
+  if (fixed) {
+    s += `<line class="wall" x1="${BX0 - 10}" x2="${BX0 - 10}" y1="${BY - 16}" y2="${BY + 16}"/>`;
+    for (let k = 0; k < 5; k++) s += `<line class="wall" x1="${BX0 - 10}" x2="${BX0 - 18}" y1="${BY - 14 + k * 7}" y2="${BY - 8 + k * 7}"/>`;
+  }
+  for (let e = 0; e < n; e++) {
+    const x1 = nx(e), x2 = nx(e + 1), w = 4 + 3 * Math.log10(kap[e]);
+    const cls = 'seg' + (e >= a ? ' off' : '') + (e === sel ? ' sel' : '');
+    s += `<line class="${cls}" x1="${x1 + 7}" x2="${x2 - 7}" y1="${BY}" y2="${BY}" style="stroke-width:${w.toFixed(1)}"/>`;
+    s += `<line class="hit" data-e="${e}" x1="${x1 + 7}" x2="${x2 - 7}" y1="${BY}" y2="${BY}"/>`;
+    s += `<text class="mt" x="${(x1 + x2) / 2 - 16}" y="${BY - 14}">κ</text><text class="nm" x="${(x1 + x2) / 2 - 6}" y="${BY - 14}">${fk(kap[e])}</text>`;
+    s += `<text class="lt" x="${(x1 + x2) / 2}" y="${BY + 22}" text-anchor="middle">e${e + 1}</text>`;
+  }
+  for (let i = 0; i < N; i++) {
+    s += `<circle class="nd" cx="${nx(i)}" cy="${BY}" r="5"/>`;
+    s += `<text class="lt" x="${nx(i)}" y="${BY + 22}" text-anchor="middle">${i + 1}</text>`;
+  }
+  // 固定 + 全部装配后：右端单位拉力下的位移
+  let u = null;
+  if (fixed && a === n) {
+    u = [0].concat(solveSPD(R, R.map((_, i) => i === R.length - 1 ? 1 : 0)));
+    const um = u[N - 1], sc = 52 / um;
+    s += `<text class="zh" x="14" y="${UY + 4}">受拉后</text>`;
+    for (let i = 0; i < N; i++) {
+      const x = nx(i) + u[i] * sc;
+      s += `<line class="ghl" x1="${nx(i)}" x2="${x.toFixed(1)}" y1="${UY}" y2="${UY}"/>`;
+      s += `<circle class="gh" cx="${x.toFixed(1)}" cy="${UY}" r="4"/>`;
+    }
+    const xe = nx(N - 1) + 52;
+    s += `<path class="ar" d="M${xe + 4} ${UY}L${xe + 22} ${UY}"/><path class="ah" d="M${xe + 26} ${UY}L${xe + 20} ${UY - 3.5}L${xe + 20} ${UY + 3.5}Z"/>`;
+    s += `<text class="mt" x="${Math.min(xe + 8, 510)}" y="${UY - 8}">F</text>`;
+  }
+  // 矩阵
+  const MX = 120;
+  for (let j = 0; j < N; j++) s += `<text class="lt" x="${MX + j * C + C / 2}" y="${MY - 6}" text-anchor="middle">${j + 1}</text>`;
+  s += `<text class="zh" x="${MX + N * C + 14}" y="${MY - 6}">行和</text>`;
+  for (let i = 0; i < N; i++) {
+    const y = MY + i * C;
+    s += `<text class="lt" x="${MX - 10}" y="${y + C / 2 + 4}" text-anchor="end">${i + 1}</text>`;
+    for (let j = 0; j < N; j++) {
+      const x = MX + j * C, v = K[i][j], cut = fixed && (i === 0 || j === 0);
+      const added = a > 0 && last === a - 1 && (i === last || i === last + 1) && (j === last || j === last + 1);
+      const cls = 'cell' + (cut ? ' cut' : added ? ' add' : Math.abs(v) > 1e-12 ? ' nz' : '');
+      s += `<rect class="${cls}" x="${x + 1}" y="${y + 1}" width="${C - 2}" height="${C - 2}"/>`;
+      if (Math.abs(v) > 1e-12) s += `<text class="nm${cut ? ' cut-t' : ''}" x="${x + C / 2}" y="${y + C / 2 + 4}" text-anchor="middle">${f1(v)}</text>`;
+      else s += `<text class="lt" x="${x + C / 2}" y="${y + C / 2 + 4}" text-anchor="middle">·</text>`;
+    }
+    const ri = fixed ? i - 1 : i;
+    if (ri >= 0) {
+      const v = rs[ri], pos = Math.abs(v) > 1e-9;
+      s += `<text class="nm${pos ? ' pos' : ''}" x="${MX + N * C + 14}" y="${y + C / 2 + 4}">${f1(v)}</text>`;
+    } else s += `<text class="lt" x="${MX + N * C + 14}" y="${y + C / 2 + 4}">删去</text>`;
+  }
+  // 刚装进去的单元矩阵
+  if (a > 0 && last === a - 1) {
+    const ex = 432, ey = MY + 18, k = kap[last];
+    s += tag(ex, MY - 20, `+ k(e${last + 1})`);
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      s += `<rect class="cell add" x="${ex + j * C + 1}" y="${ey + i * C + 1}" width="${C - 2}" height="${C - 2}"/>`;
+      s += `<text class="nm" x="${ex + j * C + C / 2}" y="${ey + i * C + C / 2 + 4}" text-anchor="middle">${f1(i === j ? k : -k)}</text>`;
+    }
+    s += `<text class="lt" x="${ex}" y="${ey + 2 * C + 16}">节点 ${last + 1}、${last + 2}</text>`;
+  }
+  dy.innerHTML = s;
+  // 读数
+  const ev = eigSym(R), lmin = ev[0], lmax = ev[ev.length - 1];
+  let l2;
+  if (lmin < 1e-9) {
+    l2 = a < n ? `还有单元没装配，有节点没连上，矩阵奇异。` :
+      (fixed ? '矩阵奇异。' : `最小特征值 0：整体平移 [1, …, 1] 在零空间里，K 奇异，K u = F 没有唯一解。`);
+  } else {
+    l2 = `固定节点 1 后：最小特征值 ${lmin.toFixed(3)} > 0，对称正定；条件数 λmax/λmin = ${(lmax / lmin).toFixed(1)}。`;
+  }
+  let l3 = '';
+  if (u) l3 = `<span>右端单位拉力：位移 u = [${u.map(v => v.toFixed(2)).join(', ')}]，每段伸长 = 1/κ，橡皮筋段被拉得最长。</span>`;
+  ro.innerHTML = `已装配 ${a}/${n} 个单元　${fixed ? '删去行列后的' : ''}行和：${rs.map(f1).join(', ')}<span>${l2}</span>${l3}`;
+  sl.textContent = `单元 ${sel + 1} 的刚度 κ`;
+  kv.textContent = fk(kap[sel]);
+  inK.value = String(Math.round(10 * Math.log10(kap[sel])));
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '从头播放'; }
+function step() { if (a < n) { a++; last = a - 1; } draw(); }
+root.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset) {
+    const op = b.dataset.op;
+    if (op === 'step') { stop(); step(); }
+    else if (op === 'all') { stop(); a = n; last = n - 1; draw(); }
+    else if (op === 'clear') { stop(); a = 0; last = -1; draw(); }
+    else if (op === 'fix') { fixed = !fixed; b.classList.toggle('on', fixed); b.textContent = '固定左端：' + (fixed ? '开' : '关'); draw(); }
+    else if (op === 'prev') { sel = (sel + n - 1) % n; draw(); }
+    else if (op === 'next') { sel = (sel + 1) % n; draw(); }
+    else if (op === 'play') {
+      if (timer) { stop(); return; }
+      a = 0; last = -1; draw();
+      b.classList.add('on'); b.textContent = '暂停';
+      timer = setInterval(() => { step(); if (a >= n) stop(); }, 900);
+    }
+    return;
+  }
+  const h = e.target.closest('[data-e]');
+  if (h && h.dataset && h.dataset.e !== undefined) { sel = +h.dataset.e; draw(); }
+});
+inN.addEventListener('input', () => {
+  stop();
+  const m = Math.max(2, Math.min(5, +inN.value || 3));
+  while (kap.length < m) kap.push(1);
+  kap = kap.slice(0, m); n = m; a = Math.min(a, n); last = a - 1; sel = Math.min(sel, n - 1);
+  nv.textContent = String(n); draw();
+});
+inK.addEventListener('input', () => {
+  const v = Math.max(-10, Math.min(10, +inK.value || 0));
+  kap[sel] = Math.pow(10, v / 10); draw();
+});
+staticLayer(); draw();
+if (reduceMotion) stop();
+}
+</script>
+</figure>
+<h2 id="一般推导弱形式-k_ij">一般推导：弱形式 → K_ij</h2>
+<p>以稳态扩散 / 导热问题为例：</p>
+<pre class="txt"><code>−∇·(κ ∇u) = f      在 Ω 内
+        u = 0      在边界 ∂Ω 上（定值边界）</code></pre>
+<p>乘以测试函数 v 并分部积分，得到弱形式：</p>
+<pre class="txt"><code>∫_Ω κ ∇u · ∇v dx = ∫_Ω f v dx</code></pre>
+<p>代入 u_h = Σⱼ uⱼ φⱼ，并依次取 v = φᵢ，就得到 K u = F，其中</p>
+<pre class="txt"><code>K_ij = ∫_Ω κ ∇φ_i · ∇φ_j dx          F_i = ∫_Ω f φ_i dx</code></pre>
+<p>这条公式几乎解释了刚度矩阵的全部性质。对称：∇φᵢ·∇φⱼ = ∇φⱼ·∇φᵢ。稀疏：只有 φᵢ 与 φⱼ 支集重叠（即节点 i、j 同属某个单元）时 K_ij ≠ 0，非零元素的位置就是网格的”骨架拓扑”。半正定 / 正定：uᵀK u = ∫_Ω κ |∇u_h|² dx ≥ 0，等号只在 u_h 为常数时成立；施加定值边界后常数被排除，K 对称正定。能量视角：解 K u = F 等价于最小化总势能 Π(u) = ½ uᵀK u − uᵀF，与上一节的弹簧能量完全同构。</p>
+<p>“刚度矩阵”这个名字来自结构力学；在这类由对称双线性形式离散得到的问题中（导热、静电、扩散），人们沿用了这个称呼。但并非所有 PDE 离散得到的系数矩阵都叫刚度矩阵：对流项会让矩阵非对称，时间项会带来质量矩阵，有限差分 / 有限体积的系数矩阵一般也不这么叫。</p>
+<h2 id="数值在说什么从骨架到血肉">数值在说什么：从骨架到血肉</h2>
+<p>如果说矩阵非零元素的位置决定了网格的骨架拓扑，那么这些元素的数值大小就填补了网格的物理属性。</p>
+<p>把网格想成由一根根弹簧连接的节点，求解 K u = f（刚度矩阵 × 节点位移 = 外部节点力）。非对角元 K_ij 是邻居对你的影响：其绝对值代表节点 i、j 之间的耦合刚度（符号为负）。|K_ij| 很大，连接极其僵硬（钢条），节点 j 稍动就会强烈拉扯节点 i；|K_ij| 很小，连接很疲软（橡皮筋），邻居怎么动对节点 i 影响都不大。对角元 K_ii 是你自己的抗拒力，等于所有相连弹簧刚度之和，含义是：所有邻居都被固定时，把节点 i 单独拉开一个单位距离所需的力。这个弹簧读法和 Vellum 里约束刚度的读法是同一回事，见 Constraints Dynamics 的相关页。</p>
+<p>由 K_ij = ∫ κ ∇φᵢ·∇φⱼ 可以直接看出材料参数如何进入矩阵。材料复合：左半边是铜、右半边是木头，铜区域对应的局部块数值会比木头区域大好几个数量级。各向异性：把 κ 换成张量，例如 κ = diag(100, 2)（木材顺纹 vs 横纹），积分变为 ∫ ∇φᵢᵀ κ ∇φⱼ，同一节点 x 向邻居的系数（如 −100）与 y 向邻居的系数（如 −2）显著不同。</p>
+<h2 id="和五点差分模板的联系">和五点差分模板的联系</h2>
+<p>在规则正方形网格上，把每个方格沿对角线切成两个直角三角形，用线性形函数、取 κ = 1 计算 K_ij，会发现内部节点对应的行恰好是：对角元 4，上下左右四个邻居各 −1，对角方向邻居为 0。</p>
+<p>也就是说，五点差分模板正是一个特例下的有限元刚度矩阵（右端项相差 h² 的缩放）。差分里工整的 4 和 −1 来自”各向同性 + 均匀 + 规则网格”这三个假设；一旦材料、方向或网格变得不规则，FEM 的积分公式会自动给出相应的数值，而差分模板需要手工重新推导。差分模板怎么一格一格生成稀疏矩阵的一行，见<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。</p>
+<h2 id="条件数数学层面的难">条件数：数学层面的”难”</h2>
+<p>当模型里刚度差异悬殊（钢条与橡皮筋混搭），或网格疏密不均时，矩阵里同时存在极大和极小的数，条件数 cond(K) = λ_max / λ_min 会变得巨大，矩阵是病态（ill-conditioned）的。即使材料均匀，二阶问题的刚度矩阵条件数也会随网格加密按 O(h⁻²) 增长：最高频模态（相邻节点反向振荡）对应 λ_max ~ O(1)，最光滑模态对应 λ_min ~ O(h²)。（原文没说明这两个量级的前提，这里补上：λ_max ~ O(1)、λ_min ~ O(h²) 依赖矩阵缩放约定，是二维线性元的情形；一维杆的 K 带一个 1/h 因子，两者变成 O(1/h) 和 O(h)，比值仍是 h⁻²，所以条件数 O(h⁻²) 这个结论不变。）</p>
+<p>计算后果：直接法会损失有效数字；共轭梯度等迭代法的收敛步数大约与 √cond(K) 成正比，网格一密、材料一乱，迭代就迟迟不收敛。迭代为什么怕这个，从”每遍信息只走一格”的角度看见<a href="local-iter.html">局部迭代</a>；矩阵对角够不够”主导自己”和收敛的关系见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<h2 id="刚度矩阵的亲戚">刚度矩阵的亲戚</h2>
+<p>非线性问题：平衡方程是 R(u) = f_int(u) − f_ext = 0。切线迭代每一步解 K_T Δu = −R(u)，其中 K_T = ∂f_int/∂u 是切线刚度矩阵，也就是残差的局部拉伸矩阵。每一步都是在切线上求解一个线性方程 Ax = b，这正是<a href="solve.html">线性求解</a>页说的”一切都化成 Ax = b”。</p>
+<p>动力问题：M ü + C u̇ + K u = f(t)，多出质量矩阵 M_ij = ∫ ρ φᵢ φⱼ 和阻尼矩阵 C；模态分析解广义特征值问题 K φ = ω² M φ。</p>
+<p>瞬态扩散：隐式时间积分得到 (M + Δt·K) uⁿ⁺¹ = M uⁿ + Δt·F，K 仍是核心，但不再单独出现。</p>
+<h2 id="小结">小结</h2>
+<p>FEM 提供方法：网格、形函数、弱形式、组装、边界条件。刚度矩阵是这套方法在线性椭圆问题中的产物和枢纽：前处理的一切最终都汇入 K，求解器的一切都作用于 K。它的位置编码网格拓扑，数值编码材料物理，谱（特征值）决定求解难度。在非线性和动力问题中，K 演化为切线刚度矩阵，或与质量矩阵、阻尼矩阵一起出现。</p>
+<p>原页最后留了一个问题：“既然刚度差异悬殊会让矩阵难以求解（条件数变大），你能猜到计算数学中通常会给这种矩阵套上一层什么’数学滤镜’或’外挂’，来帮它理顺悬殊的比例，从而加速求解吗？”答案是预条件：找一个和 K 差不多、但很容易求逆的矩阵 P，改解 P⁻¹K u = P⁻¹F，让特征值挤到一起、条件数变小。最简单的是按对角元缩放（对角预条件），一下就能抹掉钢条和橡皮筋之间的数量级差；更强的是不完全的三角拆分，例如压力投影里常用的近似对称三角预条件（MIC），以及多重网格。它们在<a href="local-iter.html">局部迭代</a>页的方法表里各占一行（补写）。</p>
+<blockquote class="src"><p>原笔记（1 篇）：有限元分析中的刚度矩阵</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="finite-diff.html"><span>← 15</span>离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a><a class="n" href="solve.html"><span>17 →</span>线性求解：为什么一切都化成 Ax = b</a></nav>
+</main>
+</body>
+</html>

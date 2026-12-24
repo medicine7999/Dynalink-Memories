@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COP 地形性能实测 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="vex-opencl.html" aria-label="上一篇">←</a><span class="dim mono">07 / 25</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>07</b>　硬件与底层 · VEX 与 OpenCL　·　引用 1 篇笔记</div><h1>COP 地形性能实测</h1></div>
+<article>
+<p>本机实测 2048² 高度场，SOP 和 COP 两边、CPU 和 GPU 两种设备：COP 在 CPU 上整体不比 SOP 慢；很多 SOP 高度场节点根本不走 OpenCL；COP 真正的优势在 GPU 上，轻量节点都在 1 ms 以下、数据一直留在显存。OpenCL 的编译只是第一次用时的一次性开销，磁盘缓存能消掉约 90%。</p>
+<p>你对地形的直觉是这页的出发点：</p>
+<blockquote>
+<p>地形图本质就是一张2.5D图，每个位置一个高度值，很多operator根据高度值计算，比如降雨落下来，沿坡度往低处流，沿途剥蚀基岩、携带 sediment、容量超了就沉积。</p>
+</blockquote>
+<p>下面的图就是这句话的玩具版：一张高度场，按”降雨 → 沿坡度流 → 剥蚀 → 携带 → 超容量沉积”一步步算。它是”每个位置一个高度值”的规整数组，每一步每个格子只看自己和邻居，这正是 OpenCL 擅长的那类计算（见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>）。海洋工程里用的 Copernicus terrain 也是这一套节点。</p>
+<figure class="f-cl-cop-terrain box"><span class="tag">图 · 降雨沿坡度剥蚀与沉积</span>
+<style>
+.f-cl-cop-terrain{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-cop-terrain svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-cop-terrain .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-cop-terrain button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-cop-terrain button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-cop-terrain button.main,.f-cl-cop-terrain button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-cop-terrain input[type=range]{accent-color:var(--acc)}
+.f-cl-cop-terrain label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-cl-cop-terrain .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-cop-terrain .ro span{display:block;color:var(--mute)}
+.f-cl-cop-terrain .tg{fill:var(--accfill)}
+.f-cl-cop-terrain .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-cop-terrain .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-cop-terrain .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-cop-terrain .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-cop-terrain .wf{fill:none;stroke:var(--rule);stroke-width:.7}
+.f-cl-cop-terrain .wfr{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-cl-cop-terrain .er{fill:var(--hbd)}
+.f-cl-cop-terrain .de{fill:var(--hfl)}
+.f-cl-cop-terrain .ax{stroke:var(--rule);stroke-width:1}
+.f-cl-cop-terrain .h0{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 2}
+.f-cl-cop-terrain .h1{fill:none;stroke:var(--ink);stroke-width:1.4}
+.f-cl-cop-terrain .wa{fill:#8fe3f5;opacity:.35}
+.f-cl-cop-terrain .sd{fill:#8fe3f5}
+.f-cl-cop-terrain .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="左边是一张 28×28 高度场的斜视线框图，红点是被剥蚀的格子、绿点是沉积的格子，紫线是剖面所在的行；右边是这一行的剖面：虚线是原始高度，实线是现在的高度，青色是水；下面是高度变化和携带的 sediment">
+<g class="f-cl-cop-terrain-st"></g>
+<g class="f-cl-cop-terrain-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="step">单步 ×10</button>
+<button type="button" data-op="reset">换一块地形</button>
+<label>降雨 <input type="range" min="0.001" max="0.01" step="0.0005" value="0.004" data-op="rain"><b class="f-cl-cop-terrain-rv">0.0040</b></label>
+<label>剥蚀系数 <input type="range" min="0.1" max="1" step="0.05" value="0.5" data-op="ke"><b class="f-cl-cop-terrain-kv">0.50</b></label>
+<label>剖面行 <input type="range" min="0" max="27" step="1" value="12" data-op="row"><b class="f-cl-cop-terrain-jv">12</b></label>
+</div>
+<p class="ro" id="f-cl-cop-terrain-ro"></p>
+<figcaption>一张 28×28 的高度场（"每个位置一个高度值"），左边斜着看它的线框，右边是紫线那一行的剖面。每一步：每格下一点雨，水流向四邻里水面最低的那格并带走一部分 sediment，流量大、坡度陡的地方携带容量大，没装满就剥蚀基岩，超了就沉积，最后蒸发一点。红点是比原来低的格子，绿点是比原来高的格子；右下的读数里，高度加 sediment 的总量一直不变。玩具模型，只为看清"降雨 → 流 → 剥蚀 → 携带 → 沉积"这条流水线，不是 HeightField Erode 的真实算法。</figcaption>
+<script>
+{
+/*CORE*/
+const G=28;
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function makeTerrain(seed){
+  const r=rng(seed), h=new Float64Array(G*G);
+  const waves=[];for(let k=0;k<6;k++)waves.push([r()*2-1,r()*2-1,1+r()*3,r()*6.28,0.5/(k+1)]);
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){
+    const x=i/(G-1),y=j/(G-1);
+    let v=0.55*Math.exp(-((x-0.5)**2*6+(y-0.55)**2*3))+0.25*(1-y);   // 一道山脊 + 往前倾
+    for(const [a,b,f,p,am] of waves)v+=0.12*am*Math.sin((a*x+b*y)*f*6.28+p);
+    h[j*G+i]=v;
+  }
+  let mn=Infinity,mx=-Infinity;for(const v of h){mn=Math.min(mn,v);mx=Math.max(mx,v);}
+  for(let n=0;n<h.length;n++)h[n]=(h[n]-mn)/(mx-mn)*0.9+0.05;
+  return h;
+}
+// 一步：降雨 → 沿坡度流到最低邻居（读旧态、写新态）→ 按流量和坡度定容量 → 剥蚀或沉积 → 蒸发
+function erodeStep(S,rain,Ke){
+  const {h,w,s}=S, n=G*G;
+  for(let q=0;q<n;q++)w[q]+=rain;
+  const nw=new Float64Array(w), ns=new Float64Array(s), flow=new Float64Array(n), slope=new Float64Array(n);
+  let eroded=0,deposited=0;
+  for(let j=0;j<G;j++)for(let i=0;i<G;i++){
+    const q=j*G+i, H=h[q]+w[q];let best=-1,bh=H;
+    if(i>0&&h[q-1]+w[q-1]<bh){bh=h[q-1]+w[q-1];best=q-1;}
+    if(i<G-1&&h[q+1]+w[q+1]<bh){bh=h[q+1]+w[q+1];best=q+1;}
+    if(j>0&&h[q-G]+w[q-G]<bh){bh=h[q-G]+w[q-G];best=q-G;}
+    if(j<G-1&&h[q+G]+w[q+G]<bh){bh=h[q+G]+w[q+G];best=q+G;}
+    if(best<0||w[q]<=0)continue;
+    const dw=Math.min(w[q],(H-bh)/2), ds=s[q]*dw/w[q];
+    nw[q]-=dw;nw[best]+=dw;ns[q]-=ds;ns[best]+=ds;
+    flow[best]+=dw;slope[best]=Math.max(slope[best],h[q]-h[best]);
+  }
+  for(let q=0;q<n;q++){
+    const cap=4*Math.max(0.002,slope[q])*flow[q];
+    if(ns[q]>cap){const d=0.3*(ns[q]-cap);ns[q]-=d;h[q]+=d;deposited+=d;}
+    else{const e=Math.min(Ke*(cap-ns[q]),0.02);ns[q]+=e;h[q]-=e;eroded+=e;}
+    nw[q]*=0.97;
+  }
+  S.w=nw;S.s=ns;return {eroded,deposited};
+}
+function newState(seed){const h=makeTerrain(seed);return {h,h0:new Float64Array(h),w:new Float64Array(G*G),s:new Float64Array(G*G)};}
+/*CORE-END*/
+const root=document.querySelector('.f-cl-cop-terrain');
+const st=root.querySelector('.f-cl-cop-terrain-st'), dy=root.querySelector('.f-cl-cop-terrain-dy'), ro=root.querySelector('#f-cl-cop-terrain-ro');
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed=7, S, steps=0, rain=0.004, Ke=0.5, row=12, rainSum=0, m0=0, playing=false, raf=0, last=0;
+const sx=(i,j)=>22+i*7.6+j*3.6, sy=(i,j,h)=>300-j*5-h*70;
+const PX=i=>352+i*6.5, PY=v=>215-v*120;
+function tw(s){let w=0;for(const c of s)w+=c.charCodeAt(0)>255?11.5:6.8;return w;}
+function tag(x,y,s){const w=tw(s)+12;return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x+6}" y="${y+13}">${s}</text>`;}
+const sum=a=>{let t=0;for(const v of a)t+=v;return t;};
+function staticLayer(){
+  let s=tag(14,12,'高度场 · 28×28');
+  s+=`<circle class="er" cx="150" cy="21" r="3.5"/><text class="zh" x="157" y="25">剥蚀</text><circle class="de" cx="196" cy="21" r="3.5"/><text class="zh" x="203" y="25">沉积</text>`;
+  s+=`<line class="sep" x1="340" x2="340" y1="12" y2="332"/>`;
+  s+=`<line class="ax" x1="350" x2="530" y1="215" y2="215"/>`;
+  s+=`<text class="mt" x="346" y="52">h</text><text class="lt" x="530" y="228" text-anchor="end">i →</text>`;
+  s+=`<line class="ax" x1="350" x2="530" y1="266" y2="266"/><text class="zh" x="350" y="238">高度变化 h − h₀</text>`;
+  s+=`<line class="ax" x1="350" x2="530" y1="330" y2="330"/><text class="zh" x="350" y="302">携带的 sediment</text>`;
+  st.innerHTML=s;
+}
+function reset(){S=newState(seed);steps=0;rainSum=0;m0=sum(S.h)+sum(S.s);for(let t=0;t<60;t++)tick();draw();}
+function tick(){erodeStep(S,rain,Ke);steps++;rainSum+=rain*G*G;}
+function draw(){
+  const {h,h0,w,s:sd}=S;let o='';
+  o+=tag(352,12,'剖面 · 第 '+row+' 行');
+  for(let j=G-1;j>=0;j--){let d='';for(let i=0;i<G;i++)d+=(i?'L':'M')+sx(i,j).toFixed(1)+' '+sy(i,j,h[j*G+i]).toFixed(1);o+=`<path class="${j===row?'wfr':'wf'}" d="${d}"/>`;}
+  for(let i=0;i<G;i+=1){let d='';for(let j=0;j<G;j++)d+=(j?'L':'M')+sx(i,j).toFixed(1)+' '+sy(i,j,h[j*G+i]).toFixed(1);o+=`<path class="wf" d="${d}"/>`;}
+  for(let q=0;q<G*G;q++){const dd=h[q]-h0[q];if(Math.abs(dd)<0.012)continue;const i=q%G,j=(q/G)|0;o+=`<circle class="${dd<0?'er':'de'}" cx="${sx(i,j).toFixed(1)}" cy="${sy(i,j,h[q]).toFixed(1)}" r="${Math.min(3.2,1.2+Math.abs(dd)*20).toFixed(1)}"/>`;}
+  // 剖面
+  let a='',b='',wp='',wb='';
+  for(let i=0;i<G;i++){const q=row*G+i;a+=(i?'L':'M')+PX(i).toFixed(1)+' '+PY(h0[q]).toFixed(1);b+=(i?'L':'M')+PX(i).toFixed(1)+' '+PY(h[q]).toFixed(1);wp+=(i?'L':'M')+PX(i).toFixed(1)+' '+PY(Math.min(1.35,h[q]+w[q])).toFixed(1);}
+  for(let i=G-1;i>=0;i--)wb+='L'+PX(i).toFixed(1)+' '+PY(h[row*G+i]).toFixed(1);
+  o+=`<path class="wa" d="${wp}${wb}Z"/><path class="h0" d="${a}"/><path class="h1" d="${b}"/>`;
+  for(let i=0;i<G;i++){
+    const q=row*G+i, dd=Math.max(-20,Math.min(20,(h[q]-h0[q])*150)), x=PX(i)-2;
+    if(Math.abs(dd)>0.3)o+=`<rect class="${dd<0?'er':'de'}" x="${x.toFixed(1)}" y="${(dd>0?266-dd:266).toFixed(1)}" width="4" height="${Math.abs(dd).toFixed(1)}"/>`;
+    const sh=Math.min(22,sd[q]*900);if(sh>0.3)o+=`<rect class="sd" x="${x.toFixed(1)}" y="${(330-sh).toFixed(1)}" width="4" height="${sh.toFixed(1)}"/>`;
+  }
+  dy.innerHTML=o;
+  let ero=0,dep=0;for(let q=0;q<G*G;q++){const dd=h[q]-h0[q];if(dd<0)ero-=dd;else dep+=dd;}
+  const drift=sum(h)+sum(sd)-m0;
+  ro.innerHTML=`第 ${steps} 步　累计降雨 ${rainSum.toFixed(1)}　剥蚀 ${ero.toFixed(2)}　沉积 ${dep.toFixed(2)}　携带 sediment ${sum(sd).toFixed(3)}`+
+    `<span>高度 + sediment 总量的变化 = ${Math.abs(drift)<1e-9?'0':drift.toExponential(1)}（只搬家，不凭空产生）。每步：rain → flow（读旧态、写新态）→ capacity → erode / deposit → evaporate。</span>`;
+}
+function loop(t){if(!playing)return;if(!last||t-last>60){last=t;tick();tick();draw();}raf=requestAnimationFrame(loop);}
+function setPlay(p){playing=p;const b=root.querySelector('[data-op=play]');b.classList.toggle('on',p);b.textContent=p?'暂停':'播放';if(p){last=0;raf=requestAnimationFrame(loop);}else cancelAnimationFrame(raf);}
+root.querySelector('.ctl').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const op=b.dataset.op;
+  if(op==='play')setPlay(!playing);
+  else if(op==='step'){setPlay(false);for(let t=0;t<10;t++)tick();draw();}
+  else if(op==='reset'){seed=(seed*7+13)%1000+1;reset();}
+});
+root.querySelector('[data-op=rain]').addEventListener('input',e=>{rain=+e.target.value||0.004;root.querySelector('.f-cl-cop-terrain-rv').textContent=rain.toFixed(4);});
+root.querySelector('[data-op=ke]').addEventListener('input',e=>{Ke=+e.target.value||0.5;root.querySelector('.f-cl-cop-terrain-kv').textContent=Ke.toFixed(2);});
+root.querySelector('[data-op=row]').addEventListener('input',e=>{row=Math.max(0,Math.min(G-1,Math.round(+e.target.value)));root.querySelector('.f-cl-cop-terrain-jv').textContent=row;draw();});
+staticLayer();reset();
+void reduce;   // 不自动播放；打开时已预跑 60 步
+}
+</script>
+</figure>
+<h2 id="cop-已有的地形节点">COP 已有的地形节点</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>节点</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HeightField</td>
+<td>本质是预配置的 Layer COP</td>
+</tr>
+<tr class="even">
+<td>HeightField Noise</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>HeightField Erode</td>
+<td>参数与 SOP 3.0 版几乎逐条对应（待查，原页没有出处）</td>
+</tr>
+<tr class="even">
+<td>HeightField Slump</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>HeightField Strata</td>
+<td>COP 独占</td>
+</tr>
+<tr class="even">
+<td>HeightField Terrace</td>
+<td>输出多出 mesa / cliffs 两个 mask</td>
+</tr>
+<tr class="odd">
+<td>HeightField Clip</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>HeightField Mask by Feature</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>HeightField Project</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>HeightField Transform 2D / 3D</td>
+<td>SOP 只有一个 Transform</td>
+</tr>
+<tr class="odd">
+<td>HeightField Visualize</td>
+<td></td>
+</tr>
+<tr class="even">
+<td>HeightField Blur</td>
+<td></td>
+</tr>
+<tr class="odd">
+<td>HeightField to Mono / Mono to HeightField</td>
+<td>COP 独占，类型互转</td>
+</tr>
+<tr class="even">
+<td>HeightField to Geometry</td>
+<td>COP 独占，回 SOP 的桥</td>
+</tr>
+<tr class="odd">
+<td>Height to Shadow</td>
+<td>COP 独占</td>
+</tr>
+<tr class="even">
+<td>Terrain Cobblestone / Sandy Rocks (recipes)</td>
+<td>COP 独占，官方明说 SOP 无对应物（待查，原页没有出处）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="被通用节点接管的-sop-节点">被通用节点接管的 SOP 节点</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>SOP 节点</th>
+<th>COP 替代</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HeightField Layer（合成）</td>
+<td>Blend COP</td>
+</tr>
+<tr class="even">
+<td>HeightField Blur / Distort by Noise</td>
+<td>通用噪声 + Blur / Displace</td>
+</tr>
+<tr class="odd">
+<td>HeightField Remap</td>
+<td>Ramp / Color Correct</td>
+</tr>
+<tr class="even">
+<td>HeightField Resample</td>
+<td>分辨率类 COP</td>
+</tr>
+<tr class="odd">
+<td>HeightField File / Output</td>
+<td>通用图像 IO</td>
+</tr>
+<tr class="even">
+<td>HeightField Paint / Draw Mask</td>
+<td>Paint 3D COP（比 SOP 版强得多）</td>
+</tr>
+<tr class="odd">
+<td>HeightField Pattern / Patch</td>
+<td>通用图案 COP</td>
+</tr>
+<tr class="even">
+<td>HeightField Mask by Geometry</td>
+<td>SOP Import / Project</td>
+</tr>
+<tr class="odd">
+<td>HeightField Layer Clear / Properties</td>
+<td>通用图层操作</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="编译只是一次性开销">编译只是一次性开销</h2>
+<p>原页的两个问答：</p>
+<blockquote>
+<p>cop的terrian如果用CPU编译的化，速度会不会比SOP层级的terrian节点要慢？不会</p>
+<p>可是opencl不是要编译吗？要编译，但这只是一次性开销，不影响每次 cook 的速度。</p>
+</blockquote>
+<p>某个 kernel 第一次在某个设备上用到时，驱动或运行时会把 OpenCL C 现场编译成该设备的机器码，CPU 和 GPU 都一样；CPU 上通常由 LLVM 那类后端把它编成多线程加 SIMD 的代码。之后不会重复编译：同一个 session 里编译结果会被缓存，后面拖参数、换帧都直接调用编好的版本；GPU 驱动通常还会把编译结果缓存到磁盘，下次打开会更快。会触发重新编译的情况是 kernel 代码改了，或者某个参数被做成了编译期常量（#define 或 option 开关），切换它时会生成一个新版本，第一次切换会稍微顿一下；普通的数值参数不会触发。</p>
+<p>SOP 那边其实也一样：VEX 也要编译（wrangle 改代码时那一下停顿就是在编译，见<a href="compile.html">编译栈</a>），HeightField Erode 也是 OpenCL，同样要编译。底层基本是同一套东西：Copernicus 的节点几乎全是 OpenCL kernel，在 CPU 上跑时用的是 CPU 的 OpenCL 运行时，会多线程加 SIMD；SOP 那边最重的 HeightField Erode 本身也是 OpenCL，切到 CPU 设备后跑的是类似的代码。所以侵蚀这类迭代计算，两边在 CPU 上差不多。</p>
+<p>COP 的额外开销更小。它的数据就是 2D 图层，节点之间传递很轻；SOP heightfield 是 volume 原语，每个节点都要走 SOP 的 cook、拷贝几何体和 mask / layer 管理。所以噪声、mask、remap 这类简单链条，COP 在 CPU 上甚至可能更快。</p>
+<p>COP 在 GPU 上的最大优势在 CPU 上就没了。在 GPU 上，COP 的数据可以一直留在显存里，节点之间不来回拷贝，这是它比 SOP 快一大截的主要原因；换成 CPU 后这个优势消失，只剩下”算法本身的速度”在比较。可能更慢的情况：有些 COP 节点是按 GPU 思路写的，比如多 pass、大半径的 blur 或 distance 类操作，GPU 上这样很划算，CPU 上就显得笨重。</p>
+<h2 id="怎么测的">怎么测的</h2>
+<p>把地形相关的节点尽量都测一遍：SOP 和 COP 两边、CPU 和 GPU 两种设备，每个节点分别记录冷启动（含编译）、磁盘缓存命中和热 cook 三种时间。2048² 高度场，侵蚀类节点 20 步，SOP 19 个节点、COP 20 个节点。设备分 GPU 和 CPU，每种都先用全冷缓存跑一个进程，再复用磁盘缓存跑一个进程，总共 4 个独立进程。</p>
+<figure class="f-cl-cop-terrain2 box"><span class="tag">图 · 实测耗时</span>
+<style>
+.f-cl-cop-terrain2{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-cop-terrain2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-cop-terrain2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-cop-terrain2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-cop-terrain2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-cop-terrain2 button.main,.f-cl-cop-terrain2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-cop-terrain2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-cop-terrain2 .ro span{display:block;color:var(--mute)}
+.f-cl-cop-terrain2 .tg{fill:var(--accfill)}
+.f-cl-cop-terrain2 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-cop-terrain2 .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-cop-terrain2 .lb{font:12px sans-serif;fill:var(--ink);cursor:pointer}
+.f-cl-cop-terrain2 .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-cop-terrain2 .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-cop-terrain2 .gl{stroke:var(--line);stroke-width:1}
+.f-cl-cop-terrain2 .ax{stroke:var(--rule);stroke-width:1}
+.f-cl-cop-terrain2 .ms{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3}
+.f-cl-cop-terrain2 .b1{fill:var(--faint)}
+.f-cl-cop-terrain2 .b2{fill:var(--acc)}
+.f-cl-cop-terrain2 .rowbg{fill:transparent;cursor:pointer}
+.f-cl-cop-terrain2 .rowbg.sel{fill:var(--hov)}
+.f-cl-cop-terrain2 .rf{font:600 11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-cl-cop-terrain2 .rs{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 350" role="img" aria-label="原页实测耗时的横向条形图，对数轴；每行两根条，按按钮切换比较哪两列：同一节点 CPU 对 GPU、同一设备 SOP 对 COP、编译开销无缓存对有缓存；点一行看这一行四个数">
+<g class="f-cl-cop-terrain2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-m="0">COP：CPU 对 GPU</button>
+<button type="button" data-m="1">SOP：CPU 对 GPU</button>
+<button type="button" data-m="2">CPU 上：SOP 对 COP</button>
+<button type="button" data-m="3">GPU 上：SOP 对 COP</button>
+<button type="button" data-m="4">编译：无缓存对有缓存</button>
+</div>
+<p class="ro" id="f-cl-cop-terrain2-ro"></p>
+<figcaption>数据全部照原页的两张表（2048² 高度场，侵蚀类 20 步）。横轴是对数轴，紫色虚线是 1 ms。每行灰条是前一列、紫条是后一列，右边是"灰 ÷ 紫"的倍数，紫色字表示后一列更快。前两个按钮是最可靠的"同一节点 CPU 对 GPU"，最后一个是"无缓存对有缓存"；SOP 对 COP 的两个按钮里带 * 的行两边算法不等价，只看量级。点一行看它的四个数。</figcaption>
+<script>
+{
+/*CORE*/
+const F=['噪声','侵蚀','坍塌 slump','梯田','裁切 clip','模糊','重采样 2x','坡度遮罩','AO','阴影','重映射','投影'];
+const V=[[391,125,390,3],[15938,14952,1548,2060],[300,1572,79,80],[177,45,174,5],[31,4,31,0.7],[27,34,27,0.9],[177,24,174,0.6],[61,2161,57,51],[4988,7347,117,135],[1319,475,23,9],[8.5,1.2,8.2,0.1],[25,80,26,73]];
+const COL=['SOP·CPU','COP·CPU','SOP·GPU','COP·GPU'];
+const NONEQ=new Set([2,8]);                 // 坍塌、AO：两边算法不等价
+const NOCL=new Set([0,3,5,6,10,11]);        // SOP 这几个节点 CPU 和 GPU 一样快：不走 OpenCL
+const MODES=[[1,3],[0,2],[0,1],[2,3]];
+const CF=['SOP·GPU','SOP·CPU','COP·GPU','COP·CPU','OpenCL 启动'];
+const CV=[[8700,1300],[5700,1200],[6600,440],[4400,510],[1800,200]];
+const LO=0.1, HI=20000;
+function lx(v,x0,w){return x0+(Math.log10(v)-Math.log10(LO))/(Math.log10(HI)-Math.log10(LO))*w;}
+function fmt(v){return v>=1000?(v/1000).toFixed(v>=10000?1:2).replace(/\.?0+$/,'')+' s':v+' ms';}
+/*CORE-END*/
+const root=document.querySelector('.f-cl-cop-terrain2');
+const dy=root.querySelector('.f-cl-cop-terrain2-dy'), ro=root.querySelector('#f-cl-cop-terrain2-ro'), svg=root.querySelector('svg');
+const X0=108, W=360, Y0=62;
+let mode=0, sel=7;
+function tw(s){let w=0;for(const c of s)w+=c.charCodeAt(0)>255?11.5:6.8;return w;}
+function tag(x,y,s){const w=tw(s)+12;return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x+6}" y="${y+13}">${s}</text>`;}
+function draw(){
+  const comp=mode===4, rows=comp?CF.length:F.length, RH=comp?44:21, bh=comp?12:7;
+  const names=comp?['无缓存（第一次用）','有磁盘缓存']:[COL[MODES[mode][0]],COL[MODES[mode][1]]];
+  let s=tag(14,10,comp?'编译开销 · 全部节点合计':'热 cook 耗时 · 已排除编译');
+  s+=`<rect class="b1" x="14" y="36" width="14" height="8"/><text class="nm" x="33" y="44">${names[0]}</text>`;
+  const x2=33+tw(names[0])+18;
+  s+=`<rect class="b2" x="${x2}" y="36" width="14" height="8"/><text class="nm" x="${x2+19}" y="44">${names[1]}</text>`;
+  if(!comp&&mode>=2)s+=`<text class="zh" x="330" y="44">* 算法不等价，只看量级</text>`;
+  if(!comp&&mode===1)s+=`<text class="zh" x="330" y="44">≈ 不走 OpenCL</text>`;
+  const yEnd=Y0+rows*RH;
+  for(const [v,t] of [[0.1,'0.1'],[1,'1 ms'],[10,'10'],[100,'100'],[1000,'1 s'],[10000,'10 s']]){
+    const x=lx(v,X0,W);
+    s+=`<line class="${v===1?'ms':'gl'}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${Y0-4}" y2="${yEnd}"/>`;
+    s+=`<text class="lt" x="${x.toFixed(1)}" y="${yEnd+14}" text-anchor="middle">${t}</text>`;
+  }
+  s+=`<line class="ax" x1="${X0}" x2="${X0+W}" y1="${yEnd}" y2="${yEnd}"/>`;
+  s+=`<text class="lt" x="532" y="${Y0-8}" text-anchor="end">灰÷紫</text>`;
+  for(let r=0;r<rows;r++){
+    const y=Y0+r*RH, a=comp?CV[r][0]:V[r][MODES[mode][0]], b=comp?CV[r][1]:V[r][MODES[mode][1]];
+    s+=`<rect class="rowbg${r===sel?' sel':''}" data-r="${r}" x="10" y="${y}" width="525" height="${RH}"/>`;
+    let lab=comp?CF[r]:F[r];
+    if(!comp&&mode>=2&&NONEQ.has(r))lab+=' *';
+    if(!comp&&mode===1&&NOCL.has(r))lab+=' ≈';
+    s+=`<text class="lb" data-r="${r}" x="${X0-6}" y="${y+RH/2+4}" text-anchor="end">${lab}</text>`;
+    const g=(RH-2*bh)/3;
+    s+=`<rect class="b1" data-r="${r}" x="${X0}" y="${(y+g).toFixed(1)}" width="${(lx(a,X0,W)-X0).toFixed(1)}" height="${bh}"/>`;
+    s+=`<rect class="b2" data-r="${r}" x="${X0}" y="${(y+2*g+bh).toFixed(1)}" width="${(lx(b,X0,W)-X0).toFixed(1)}" height="${bh}"/>`;
+    if(comp){s+=`<text class="lt" x="${(lx(a,X0,W)+4).toFixed(1)}" y="${(y+g+bh-2).toFixed(1)}">${r===4?'1.7–1.9 s':fmt(a)}</text><text class="lt" x="${(lx(b,X0,W)+4).toFixed(1)}" y="${(y+2*g+2*bh-2).toFixed(1)}">${fmt(b)}</text>`;}
+    const q=a/b;
+    s+=`<text class="${q>=1.15?'rf':'rs'}" x="532" y="${y+RH/2+4}" text-anchor="end">${q>=10?q.toFixed(0):q.toFixed(q>=1?1:2)}×</text>`;
+  }
+  dy.innerHTML=s;
+  let a,b;
+  if(comp){
+    const c=CV[sel]||CV[0];
+    a=`${CF[sel]}：无缓存 ${sel===4?'1.7–1.9 s':fmt(c[0])}，有磁盘缓存 ${fmt(c[1])}。`;
+    b=sel<2?'SOP 有缓存后仍剩约 1.2 s，CPU 和 GPU 一样多，所以这部分不是编译，而是 HDA 加载等首次初始化。':sel===4?'OpenCL 启动本身也是一次性的。缓存在 %TEMP%\\houdini_temp 下的 OCL_CodeCache、VEX_CodeCache 和 NVIDIA 的 ComputeCache。':'磁盘缓存消掉约 90%：单节点里 COP 侵蚀首次多 2.9 s、strata 多 1.15 s，有缓存后只剩几十毫秒。';
+  }else{
+    const v=V[sel];
+    a=`${F[sel]}：SOP·CPU ${v[0]}　COP·CPU ${v[1]}　SOP·GPU ${v[2]}　COP·GPU ${v[3]}（ms）`;
+    const notes=[];
+    if(sel===7)notes.push('坡度遮罩在 CPU 上 COP 慢 35 倍（2161 ÷ 61）。');
+    if(NONEQ.has(sel))notes.push('这一行 SOP 和 COP 的参数或算法不等价，横向只看量级。');
+    if(NOCL.has(sel))notes.push('SOP 这个节点 CPU 和 GPU 耗时一样：根本不走 OpenCL。');
+    if(v[3]<1)notes.push('COP·GPU 在 1 ms 以下：拖参数是实时的，数据一直留在显存。');
+    if(sel===1)notes.push('重计算节点在 GPU 上和 SOP 差不多，侵蚀反而 SOP 略快；CPU 上两边打平。');
+    a=a; b=notes.join(' ')||'点别的行看看；COP 和 SOP 互转只要 2 到 5 ms。';
+  }
+  ro.innerHTML=a+`<span>${b}</span>`;
+}
+svg.addEventListener('pointerdown',e=>{const t=e.target;if(!t||!t.getAttribute)return;const r=t.getAttribute('data-r');if(r===null||r===undefined)return;sel=+r;draw();});
+root.querySelector('.ctl').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const m=+b.dataset.m;if(isNaN(m))return;
+  const wasComp=mode===4;mode=m;
+  if((mode===4)!==wasComp)sel=mode===4?2:7;
+  root.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',+x.dataset.m===mode));
+  draw();
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="热-cook-耗时">热 cook 耗时</h2>
+<p>单位 ms，已排除编译时间。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>功能</th>
+<th>SOP·CPU</th>
+<th>COP·CPU</th>
+<th>SOP·GPU</th>
+<th>COP·GPU</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>噪声</td>
+<td>391</td>
+<td>125</td>
+<td>390</td>
+<td>3</td>
+</tr>
+<tr class="even">
+<td>侵蚀</td>
+<td>15938</td>
+<td>14952</td>
+<td>1548</td>
+<td>2060</td>
+</tr>
+<tr class="odd">
+<td>坍塌 slump</td>
+<td>300</td>
+<td>1572</td>
+<td>79</td>
+<td>80</td>
+</tr>
+<tr class="even">
+<td>梯田</td>
+<td>177</td>
+<td>45</td>
+<td>174</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>裁切 clip</td>
+<td>31</td>
+<td>4</td>
+<td>31</td>
+<td>0.7</td>
+</tr>
+<tr class="even">
+<td>模糊</td>
+<td>27</td>
+<td>34</td>
+<td>27</td>
+<td>0.9</td>
+</tr>
+<tr class="odd">
+<td>重采样 2x</td>
+<td>177</td>
+<td>24</td>
+<td>174</td>
+<td>0.6</td>
+</tr>
+<tr class="even">
+<td>坡度遮罩</td>
+<td>61</td>
+<td>2161</td>
+<td>57</td>
+<td>51</td>
+</tr>
+<tr class="odd">
+<td>AO</td>
+<td>4988</td>
+<td>7347</td>
+<td>117</td>
+<td>135</td>
+</tr>
+<tr class="even">
+<td>阴影</td>
+<td>1319</td>
+<td>475</td>
+<td>23</td>
+<td>9</td>
+</tr>
+<tr class="odd">
+<td>重映射</td>
+<td>8.5</td>
+<td>1.2</td>
+<td>8.2</td>
+<td>0.1</td>
+</tr>
+<tr class="even">
+<td>投影</td>
+<td>25</td>
+<td>80</td>
+<td>26</td>
+<td>73</td>
+</tr>
+</tbody>
+</table></div>
+<p>两边互转很便宜：COP → 几何体和 SOP → COP 都只要 2 到 5 ms。</p>
+<h2 id="编译开销">编译开销</h2>
+<p>每个节点首次 cook 比热 cook 多出的时间，全部节点合计：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th></th>
+<th>无缓存（第一次用）</th>
+<th>有磁盘缓存</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SOP·GPU</td>
+<td>8.7 s</td>
+<td>1.3 s</td>
+</tr>
+<tr class="even">
+<td>SOP·CPU</td>
+<td>5.7 s</td>
+<td>1.2 s</td>
+</tr>
+<tr class="odd">
+<td>COP·GPU</td>
+<td>6.6 s</td>
+<td>0.44 s</td>
+</tr>
+<tr class="even">
+<td>COP·CPU</td>
+<td>4.4 s</td>
+<td>0.51 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>另外，OpenCL 启动本身要 1.7 到 1.9 秒，有缓存后降到 0.2 秒。单个节点里开销最大的是：SOP 侵蚀在 GPU 上首次 cook 多出 5.6 秒，COP 侵蚀多出 2.9 秒，COP strata 多出 1.15 秒；有缓存后这些都只剩几十毫秒。SOP 有缓存后仍剩约 1.2 秒，CPU 和 GPU 一样多，所以这部分不是编译，而是 HDA 加载等首次初始化。</p>
+<h2 id="结论">结论</h2>
+<p>回答最初的问题：COP 在 CPU 上整体不比 SOP 慢。COP 这组合计 27 秒，SOP 这组合计 45 秒，不过两组包含的节点不完全相同，合计只能作参考。逐个节点看，COP 更快的是噪声、梯田、裁切、重采样、阴影；COP 更慢的是坡度遮罩（慢 35 倍，2161 对 61 ms）、坍塌、AO、投影；侵蚀打平。</p>
+<p>很多 SOP 高度场节点根本不走 OpenCL。噪声、梯田、模糊、重采样、重映射、投影、散布在 CPU 和 GPU 上耗时完全一样，切换设备对它们没有影响；只有侵蚀系列、AO、阴影、凹度、流场、坍塌受设备影响。</p>
+<p>COP 真正的优势在 GPU 上的轻量节点。它们都在 1 ms 以下，所以拖参数是实时的（表里 COP·GPU 的裁切 0.7、模糊 0.9、重采样 0.6、重映射 0.1；噪声 3、梯田 5 也只是几毫秒）。重计算的节点（侵蚀、AO、坡度遮罩）在 GPU 上和 SOP 差不多，侵蚀反而是 SOP 略快。</p>
+<p>“预编译”的作用：只有第一次使用时要付几秒的编译代价，之后磁盘缓存能消掉约 90%。缓存在三个地方：%TEMP%\houdini_temp 下的 OCL_CodeCache 和 VEX_CodeCache，以及 NVIDIA 的 ComputeCache。升级 Houdini 或显卡驱动、或者用清理工具清了 Temp 目录之后，会重新编译一次。</p>
+<p>注意两点。坍塌、AO、扭曲、凹度和曲率这几组，SOP 和 COP 的参数或算法并不等价，横向比较只能看量级；最可靠的是”同一个节点 CPU 对 GPU”和”无缓存对有缓存”这两类对比，前面的耗时柱状图默认就停在”同一个节点 CPU 对 GPU”，也能切到”无缓存对有缓存”。SOP 的 xform 只改变换信息，不重采样，所以几乎是 0 ms。</p>
+<blockquote class="src"><p>原笔记（1 篇）：COP terrian性能实测</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="vex-opencl.html"><span>← 06</span>VEX 与 OpenCL 的分工</a><a class="n" href="cpu-core.html"><span>08 →</span>CPU 核：猜数据还是多算</a></nav>
+</main>
+</body>
+</html>

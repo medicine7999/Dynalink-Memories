@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>约束的矩阵形式 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="iterate.html" aria-label="上一篇">←</a><span class="dim mono">04 / 12</span><a href="bullet-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>04</b>　原理　·　引用 3 篇笔记</div><h1>约束的矩阵形式</h1></div>
+<article>
+<p>Bullet 和 XPBD 都是 J M⁻¹ Jᵀ 这个结构，一个在速度层，一个在位置层。J 给方向，λ 给大小，Jᵀλ 是最后施加出去的冲量或位移；Bullet 的 CFM 和 XPBD 的柔度 α̃ 都加在这个矩阵的对角线上，作用都是让约束变软。</p>
+<h2 id="先看一行约束怎么算">先看一行约束怎么算</h2>
+<p>两层的迭代里，处理一行约束的步骤几乎逐字相同。下面 M⁻¹ 对刚体包含逆质量和逆惯性张量两部分，J 的一行同时含线速度和角速度两段。</p>
+<pre class="txt"><code>// 速度层（Bullet），每一行约束 i：
+A_i  = J_i M⁻¹ J_iᵀ                                  // 这一行的&quot;有效质量&quot;的倒数
+Δλ   = (−ERP·C_i/Δt − J_i v − CFM·λ_i) / (A_i + CFM)
+λ_i  = clamp(λ_i + Δλ)                               // 接触 λ ≥ 0，摩擦、马达有上下限
+v   += M⁻¹ J_iᵀ · (λ_i 的实际增量)                    // 冲量 P = Jᵀλ 写回速度
+
+// 位置层（XPBD），每一条约束 j：
+A_j  = J_j M⁻¹ J_jᵀ                                  // J_j = ∇C_j
+Δλ   = (−C_j(x) − α̃·λ_j) / (A_j + α̃)                 // α̃ = α / Δt²
+λ_j += Δλ
+x   += M⁻¹ J_jᵀ · Δλ                                 // 位移修正写回位置</code></pre>
+<p>把两段并排看就能看到整页的结论：分母都是 J M⁻¹ Jᵀ 加一个对角项（CFM 或 α̃），分子都是”约束现在差多少”减去”对角项乘已累积的 λ”。区别只在写回的是速度还是位置。每行算完马上写回，就是<a href="iterate.html">即时回写</a>；Bullet 里那个 clamp 就是”投影”二字的来源，也是 Motor 的 Max Impulse 起作用的地方（见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
+<figure class="f-matrix box"><span class="tag">图 · 一行约束</span>
+<style>
+.f-matrix{margin:2.2em 0;padding:34px 20px 18px;--cy:#8fe3f5}
+:root[data-gn=light] .f-matrix{--cy:#1b8db0}
+.f-matrix svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-matrix .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-matrix button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-matrix button:hover{border-color:var(--acc);color:var(--acc)}
+.f-matrix button.main,.f-matrix button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-matrix input[type=range]{accent-color:var(--acc);width:100px}
+.f-matrix label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px;min-height:36px}
+.f-matrix label.off{opacity:.4}
+.f-matrix .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-matrix .ro span{display:block;color:var(--mute)}
+.f-matrix .tg{fill:var(--accfill)}
+.f-matrix .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-matrix .m{font:italic 15px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-matrix .ma{font:italic 15px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-matrix .mb{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hin)}
+.f-matrix .mc{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--cy)}
+.f-matrix .mr{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hbd)}
+.f-matrix .ms{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-matrix .big{font:italic 18px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-matrix .nv{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-matrix .na{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-matrix .res{font:600 14px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-matrix .zh{font:11.5px sans-serif;fill:var(--mute)}
+.f-matrix .op{font:15px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-matrix .ln{stroke:var(--line);stroke-width:1;fill:none}
+.f-matrix .rl{stroke:var(--rule);stroke-width:1;fill:none}
+.f-matrix .fbar{stroke:var(--ink);stroke-width:1.2}
+.f-matrix .cn{stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4;fill:none}
+.f-matrix .dim{stroke:var(--mute);stroke-width:1;fill:none}
+.f-matrix .dr{stroke:var(--hbd);stroke-width:1.6;fill:none}
+.f-matrix .body{fill:var(--acc);fill-opacity:.88;filter:drop-shadow(0 0 5px var(--glow))}
+.f-matrix .grab{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:2 3}
+.f-matrix .gh{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3}
+.f-matrix .ja{stroke:var(--hin);stroke-width:1.4;fill:none}.f-matrix .jh{fill:var(--hin)}
+.f-matrix .pa{stroke:var(--acc);stroke-width:2.4;fill:none}.f-matrix .ph{fill:var(--acc)}
+.f-matrix .va{stroke:var(--cy);stroke-width:1.5;fill:none}.f-matrix .vh{fill:var(--cy)}
+.f-matrix .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-matrix .lv{font:11.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 372" role="img" aria-label="两个物体之间一条距离约束：J 是方向箭头，λ 是沿 J 的大小，修正按逆质量分到两个物体上；下方是这一行约束的 Δλ 公式和每一项的数值">
+<g class="f-matrix-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="vel">速度层（Bullet）</button>
+<button type="button" data-op="pos">位置层（XPBD）</button>
+<button type="button" class="main" data-op="it">迭代一次</button>
+<button type="button" data-op="reset">重置</button>
+<label>m₁ <input type="range" data-k="m1" min="0.5" max="5" step="0.1" value="1"> <b>1.0</b></label>
+<label>m₂ <input type="range" data-k="m2" min="0.5" max="5" step="0.1" value="1"> <b>1.0</b></label>
+<label data-l="cfm">CFM <input type="range" data-k="cfm" min="0" max="2" step="0.05" value="0"> <b>0.00</b></label>
+<label data-l="alpha" class="off">α̃ <input type="range" data-k="alpha" min="0" max="2" step="0.05" value="0" disabled> <b>0.00</b></label>
+</div>
+<p class="ro" id="f-matrix-ro"></p>
+<figcaption>两个物体（圆点大小表示质量）之间一条距离约束，长度应为 d₀，现在被拉长了 C。蓝箭头是 J 给的方向，紫箭头是这一次要写回的修正 M⁻¹Jᵀ·Δλ，按逆质量分配，重的那个动得少；虚线圈是写回后的位置。下面是这一行的 Δλ：分子"目标 − 现状 − 对角·λ"，分母"J M⁻¹ Jᵀ + 对角"，切换速度层和位置层时，只有目标、现状和写回对象（v 或 x）在变，分母结构不变。拉大 CFM 或 α̃，修正变小，停下来时约束差的那一截正好等于对角·λ，约束变软。右边的物体可以拖动。</figcaption>
+<script>
+{
+/*CORE*/
+const D0 = 1, ERP = 0.2, DT = 0.1, V0 = 1;
+function makeState(x1, x2) {
+  const n = unit(x2, x1);
+  return { x1: x1.slice(), x2: x2.slice(), v1: [0, 0], v2: [V0 * n[0], V0 * n[1]], lam: 0, it: 0 };
+}
+function unit(a, b) { const dx = a[0] - b[0], dy = a[1] - b[1], l = Math.hypot(dx, dy); return [dx / l, dy / l]; }
+// 一行约束：J = [−n, n]，返回分子分母各项和 Δλ
+function terms(s, layer, p) {
+  const n = unit(s.x2, s.x1), w1 = 1 / p.m1, w2 = 1 / p.m2, A = w1 + w2;   // J M⁻¹ Jᵀ = w₁|−n|² + w₂|n|²
+  const C = Math.hypot(s.x2[0] - s.x1[0], s.x2[1] - s.x1[1]) - D0;
+  const dg = layer === 'vel' ? p.cfm : p.alpha;
+  const tgt = layer === 'vel' ? -ERP * C / DT : 0;                        // 目标
+  const cur = layer === 'vel' ? n[0] * (s.v2[0] - s.v1[0]) + n[1] * (s.v2[1] - s.v1[1]) : C;   // 现状：J v 或 C(x)
+  const dl = (tgt - cur - dg * s.lam) / (A + dg);
+  return { n, w1, w2, A, C, dg, tgt, cur, dl };
+}
+function iterate(s, layer, p) {               // 算完马上写回：速度层写 v，位置层写 x
+  const t = terms(s, layer, p), k = layer === 'vel' ? ['v1', 'v2'] : ['x1', 'x2'];
+  s[k[0]] = [s[k[0]][0] - t.w1 * t.n[0] * t.dl, s[k[0]][1] - t.w1 * t.n[1] * t.dl];
+  s[k[1]] = [s[k[1]][0] + t.w2 * t.n[0] * t.dl, s[k[1]][1] + t.w2 * t.n[1] * t.dl];
+  s.lam += t.dl; s.it++;
+  return t;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-matrix');
+const svg = root.querySelector('svg'), gdy = root.querySelector('.f-matrix-dy'), ro = root.querySelector('#f-matrix-ro');
+const U = 150, OX = 140, OY = 128, VS = 42;
+const P = { m1: 1, m2: 1, cfm: 0, alpha: 0 };
+let layer = 'vel', home = [[0, 0], [1.35, 0.12]], s = makeState(home[0], home[1]), drag = false;
+const f1 = v => v.toFixed(1), f3 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3), f2 = v => v.toFixed(2);
+const X = p => OX + p[0] * U, Y = p => OY + p[1] * U;
+function tw(t) { let w = 0; for (const c of t) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, t) { const w = tw(t) + 12; return `<rect class="tg" x="${f1(x)}" y="${f1(y)}" width="${w}" height="18"/><text class="tt" x="${f1(x + 6)}" y="${f1(y + 13)}">${t}</text>`; }
+function arrow(x1, y1, x2, y2, c, h) {
+  const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy); if (l < 2) return '';
+  const ux = dx / l, uy = dy / l, k = Math.min(7, l * 0.5), bx = x2 - ux * k, by = y2 - uy * k;
+  return `<path class="${c}" d="M${f1(x1)} ${f1(y1)}L${f1(bx)} ${f1(by)}"/><path class="${h}" d="M${f1(x2)} ${f1(y2)}L${f1(bx - uy * 3.6)} ${f1(by + ux * 3.6)}L${f1(bx + uy * 3.6)} ${f1(by - ux * 3.6)}Z"/>`;
+}
+const rad = m => 5 + 3.2 * Math.sqrt(m);
+function draw() {
+  const t = terms(s, layer, P), n = t.n, px = -n[1], py = n[0];   // px,py：垂直于约束的方向
+  const a = [X(s.x1), Y(s.x1)], b = [X(s.x2), Y(s.x2)];
+  let o = tag(12, 10, layer === 'vel' ? '速度层 · 写回 v' : '位置层 · 写回 x');
+  o += `<text class="zh" x="528" y="23" text-anchor="end">${layer === 'vel' ? 'ERP = 0.2，Δt = 0.1' : 'α̃ = α / Δt²'}</text>`;
+  o += `<path class="cn" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}"/>`;
+  // 尺寸线：d₀ 灰、超出的 C 红
+  const off = 38, e = [a[0] + n[0] * D0 * U, a[1] + n[1] * D0 * U];
+  const A2 = [a[0] + px * off, a[1] + py * off], E2 = [e[0] + px * off, e[1] + py * off], B2 = [b[0] + px * off, b[1] + py * off];
+  o += `<path class="ln" d="M${f1(a[0] + px * 10)} ${f1(a[1] + py * 10)}L${f1(A2[0] + px * 6)} ${f1(A2[1] + py * 6)}M${f1(b[0] + px * 10)} ${f1(b[1] + py * 10)}L${f1(B2[0] + px * 6)} ${f1(B2[1] + py * 6)}"/>`;
+  o += `<path class="dim" d="M${f1(A2[0])} ${f1(A2[1])}L${f1(E2[0])} ${f1(E2[1])}M${f1(E2[0] - px * 5)} ${f1(E2[1] - py * 5)}l${f1(px * 10)} ${f1(py * 10)}M${f1(A2[0] - px * 5)} ${f1(A2[1] - py * 5)}l${f1(px * 10)} ${f1(py * 10)}"/>`;
+  o += `<text class="ms" x="${f1((A2[0] + E2[0]) / 2 + px * 14)}" y="${f1((A2[1] + E2[1]) / 2 + py * 14 + 4)}" text-anchor="middle">d₀</text>`;
+  if (Math.abs(t.C) > 0.003) {
+    o += `<path class="dr" d="M${f1(E2[0])} ${f1(E2[1])}L${f1(B2[0])} ${f1(B2[1])}"/>`;
+    o += `<text class="mr" x="${f1((E2[0] + B2[0]) / 2 + px * 14)}" y="${f1((E2[1] + B2[1]) / 2 + py * 14 + 4)}" text-anchor="middle">C</text>`;
+  }
+  // 速度（速度层）
+  if (layer === 'vel') for (const [p, v, nm] of [[a, s.v1, 'v₁'], [b, s.v2, 'v₂']]) {
+    const l = Math.hypot(v[0], v[1]); if (l * VS < 3) continue;
+    const q = [p[0] - px * 9, p[1] - py * 9];
+    o += arrow(q[0], q[1], q[0] + v[0] * VS, q[1] + v[1] * VS, 'va', 'vh');
+    o += `<text class="mc" x="${f1(q[0] + v[0] * VS + v[0] / l * 11 - px * 6)}" y="${f1(q[1] + v[1] * VS + v[1] / l * 11 - py * 6 + 4)}" text-anchor="middle">${nm}</text>`;
+  }
+  // J 方向：物体 1 是 −n，物体 2 是 +n
+  const r1 = rad(P.m1), r2 = rad(P.m2), JL = 30;
+  o += arrow(a[0] - n[0] * r1, a[1] - n[1] * r1, a[0] - n[0] * (r1 + JL), a[1] - n[1] * (r1 + JL), 'ja', 'jh');
+  o += arrow(b[0] + n[0] * r2, b[1] + n[1] * r2, b[0] + n[0] * (r2 + JL), b[1] + n[1] * (r2 + JL), 'ja', 'jh');
+  o += `<text class="mb" x="${f1(a[0] - n[0] * (r1 + JL + 12))}" y="${f1(a[1] - n[1] * (r1 + JL + 12) + 4)}" text-anchor="middle">−n</text>`;
+  o += `<text class="mb" x="${f1(b[0] + n[0] * (r2 + JL + 11))}" y="${f1(b[1] + n[1] * (r2 + JL + 11) + 4)}" text-anchor="middle">n</text>`;
+  // 这一次的修正 M⁻¹Jᵀ·Δλ
+  const sc = layer === 'vel' ? VS : U;
+  const d1 = [-t.w1 * n[0] * t.dl * sc, -t.w1 * n[1] * t.dl * sc], d2 = [t.w2 * n[0] * t.dl * sc, t.w2 * n[1] * t.dl * sc];
+  o += arrow(a[0], a[1], a[0] + d1[0], a[1] + d1[1], 'pa', 'ph') + arrow(b[0], b[1], b[0] + d2[0], b[1] + d2[1], 'pa', 'ph');
+  if (layer === 'pos' && Math.abs(t.dl) > 1e-3) o += `<circle class="gh" cx="${f1(a[0] + d1[0])}" cy="${f1(a[1] + d1[1])}" r="${f1(r1)}"/><circle class="gh" cx="${f1(b[0] + d2[0])}" cy="${f1(b[1] + d2[1])}" r="${f1(r2)}"/>`;
+  o += `<circle class="body" cx="${f1(a[0])}" cy="${f1(a[1])}" r="${f1(r1)}"/><circle class="body" cx="${f1(b[0])}" cy="${f1(b[1])}" r="${f1(r2)}"/>`;
+  o += `<circle class="grab" cx="${f1(b[0])}" cy="${f1(b[1])}" r="${f1(r2 + 6)}"/>`;
+  o += `<text class="lv" x="${f1(a[0])}" y="${f1(a[1] - r1 - 22)}" text-anchor="middle">m₁ ${P.m1.toFixed(1)}</text><text class="lv" x="${f1(b[0])}" y="${f1(b[1] - r2 - 22)}" text-anchor="middle">m₂ ${P.m2.toFixed(1)}</text>`;
+  // 标签：J 与修正
+  const jm = [b[0] + n[0] * (r2 + JL * .55), b[1] + n[1] * (r2 + JL * .55)], jt = [Math.min(470, Math.max(14, jm[0] + 14)), Math.max(40, jm[1] - 50)];
+  o += `<path class="ldr" d="M${f1(jm[0])} ${f1(jm[1])}L${f1(jt[0] + 8)} ${f1(jt[1] + 18)}"/>` + tag(jt[0], jt[1], 'J = [−n, n]');
+  if (Math.abs(t.dl) > 1e-3) {
+    const pm = [a[0] + d1[0] * .6, a[1] + d1[1] * .6], pt = [Math.max(14, Math.min(420, pm[0] - 40)), Math.min(204, pm[1] + 62)];
+    o += `<path class="ldr" d="M${f1(pm[0])} ${f1(pm[1])}L${f1(pt[0] + 20)} ${f1(pt[1])}"/>` + tag(pt[0], pt[1], 'M⁻¹Jᵀ·Δλ');
+  }
+  // 公式条
+  const V = layer === 'vel';
+  o += `<path class="ln" d="M12 226H528"/>`;
+  o += `<text class="big" x="18" y="306">Δλ =</text><path class="fbar" d="M84 300H412"/>`;
+  const num = [[135, '目标', V ? '−ERP·C/Δt' : '0', f3(t.tgt), 0], [245, '现状', V ? 'J v' : 'C(x)', f3(t.cur), 0], [355, '对角·λ', V ? 'CFM·λ' : 'α̃·λ', f2(t.dg) + '×' + f3(s.lam), 1]];
+  num.forEach(([x, z, m, v, acc]) => {
+    o += `<text class="zh" x="${x}" y="250" text-anchor="middle">${z}</text><text class="${acc ? 'ma' : 'm'}" x="${x}" y="272" text-anchor="middle">${m}</text><text class="${acc ? 'na' : 'nv'}" x="${x}" y="291" text-anchor="middle">${v}</text>`;
+  });
+  o += `<text class="op" x="190" y="276" text-anchor="middle">−</text><text class="op" x="300" y="276" text-anchor="middle">−</text>`;
+  o += `<text class="m" x="190" y="324" text-anchor="middle">J M⁻¹ Jᵀ</text><text class="nv" x="190" y="343" text-anchor="middle">w₁+w₂ = ${f3(t.A)}</text><text class="zh" x="190" y="362" text-anchor="middle">有效质量的倒数</text>`;
+  o += `<text class="op" x="262" y="328" text-anchor="middle">+</text>`;
+  o += `<text class="ma" x="322" y="324" text-anchor="middle">${V ? 'CFM' : 'α̃'}</text><text class="na" x="322" y="343" text-anchor="middle">${f2(t.dg)}</text><text class="zh" x="322" y="362" text-anchor="middle">对角项</text>`;
+  o += `<text class="res" x="424" y="305">= ${f3(t.dl)}</text>`;
+  gdy.innerHTML = o;
+  const gap = t.tgt - t.cur;
+  ro.innerHTML = `${V ? '速度层' : '位置层'}　已迭代 ${s.it} 次　累积 λ = ${f3(s.lam)}　下一次 Δλ = ${f3(t.dl)}` +
+    `<span>写回 ${V ? 'v₁ −= w₁·n·Δλ，v₂ += w₂·n·Δλ' : 'x₁ −= w₁·n·Δλ，x₂ += w₂·n·Δλ'}（w = 1/m）</span>` +
+    `<span>目标 − 现状 = ${f3(gap)}　对角·λ = ${f3(t.dg * s.lam)}　两者相等时停下：对角项越大，停下时约束差得越多</span>`;
+}
+function reset() { s = makeState(home[0], home[1]); draw(); }
+function setLayer(l) {
+  layer = l;
+  root.querySelector('[data-op=vel]').classList.toggle('on', l === 'vel');
+  root.querySelector('[data-op=pos]').classList.toggle('on', l === 'pos');
+  root.querySelector('[data-l=cfm]').classList.toggle('off', l !== 'vel'); root.querySelector('[data-k=cfm]').disabled = l !== 'vel';
+  root.querySelector('[data-l=alpha]').classList.toggle('off', l !== 'pos'); root.querySelector('[data-k=alpha]').disabled = l !== 'pos';
+  reset();
+}
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'vel' || op === 'pos') setLayer(op);
+  else if (op === 'it') { iterate(s, layer, P); draw(); }
+  else if (op === 'reset') reset();
+});
+root.querySelector('.ctl').addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+  P[k] = +e.target.value;
+  const out = e.target.parentNode && e.target.parentNode.querySelector('b');
+  if (out) out.textContent = k[0] === 'm' ? P[k].toFixed(1) : P[k].toFixed(2);
+  draw();
+});
+function svgPt(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * 540 / r.width, (e.clientY - r.top) * 372 / r.height]; }
+svg.addEventListener('pointerdown', e => {
+  const q = svgPt(e); if (Math.hypot(q[0] - X(s.x2), q[1] - Y(s.x2)) > rad(P.m2) + 18) return;
+  drag = true; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); e.preventDefault();
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const q = svgPt(e), x = [Math.max(30, Math.min(500, q[0])), Math.max(52, Math.min(200, q[1]))];
+  let p2 = [(x[0] - OX) / U, (x[1] - OY) / U];
+  const d = Math.hypot(p2[0] - s.x1[0], p2[1] - s.x1[1]);
+  if (d < 0.45) p2 = [s.x1[0] + (p2[0] - s.x1[0]) / (d || 1) * 0.45, s.x1[1] + (p2[1] - s.x1[1]) / (d || 1) * 0.45];
+  home = [s.x1.slice(), p2]; s = makeState(home[0], home[1]); draw();
+});
+const end = () => { drag = false; };
+svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+draw();
+}
+</script>
+</figure>
+<h2 id="jλp-各是什么">J、λ、P 各是什么</h2>
+<p>连续形式下，带约束的运动方程写作：</p>
+<pre class="txt"><code>M · dv/dt = f + Jᵀλ</code></pre>
+<p>M 是质量矩阵，v 是速度向量，f 是外力（重力、风力），J 是约束方向矩阵，λ 是约束强度。J 的每一行对应一个约束方程（例如”两点距离保持不变”），每一列对应一个自由度（物体的线速度或角速度分量）。它描述每个约束对系统各个自由度的方向和影响程度。我在 Bullet Solver 流程图页上留过一条评论：“约束方向矩阵是对自由度的偏导数矩阵，它描述了约束变化率与物体位置/速度变化的关系。”</p>
+<p>我当时的提问是：“这个约束方向矩阵其实就是约束强度的一个表现形式，也就是冲量的表现形式？”（原问里写作”脉冲”，这里统一成冲量。）答案是否定的，三者分工不同，可以记成一句：方向（J）× 大小（λ）= 最后施加的冲量（P）。</p>
+<p>J 定义约束的几何方向。它不是冲量也不是 λ，是约束条件对坐标的导数，告诉引擎”这个约束在哪些方向上限制了物体的运动”。比如 Slider 约束，J 就是用数学语言描述”物体只能沿 X 轴滑动，Y 和 Z 被锁死”，它把物体的速度 v 映射到约束空间：J v 就是”沿着被锁住的方向，物体现在在动多快”。速度层的约束方程写成 J v = ζ，ζ 是目标值（通常是 0 加上纠偏项）。</p>
+<p>λ 定义约束的强度，是求解器真正要迭代算出来的未知数，描述为了维持 J 规定的限制到底要多大的力气。如果两个物体被 Hard 约束连着，其中一个被很大的外力拉扯，λ 就会很大，表示需要很大的内部约束力才能让它们不被拉开。</p>
+<p>P 是最后真正作用到刚体上的量：</p>
+<pre class="txt"><code>P = Jᵀ λ</code></pre>
+<p>把求解器算出来的大小 λ 乘上 Jᵀ，就是把抽象的约束强度映射回三维世界，变成物体上实实在在的线冲量和角冲量，再用来更新速度。所以 J 提出限制条件，λ 是为满足它而算出的补偿大小，Jᵀλ 是施加出去的冲量。</p>
+<h2 id="速度层bullet-的大方程">速度层：Bullet 的大方程</h2>
+<p>Bullet 把每个约束（铰链、球铰、接触、摩擦等）线性化成速度层的方程：</p>
+<pre class="txt"><code>J v + b = 0</code></pre>
+<p>b 是偏差项（bias），用来把位置误差（如穿透、关节被拉开）折回速度去纠正。把所有约束和运动方程放在一起，是一个大系统：</p>
+<pre class="txt"><code>M · Δv = Δt·f + Jᵀλ          // λ 在这里是冲量
+J (v + Δv) + b = 0</code></pre>
+<p>（原文把它写成分块矩阵 [M −Jᵀ; J 0][Δv; λ] = [f; −b]，左边 M·Δv 是冲量、右边 f 是力，量纲不一致，这里改成 M·Δv = Δt·f + Jᵀλ。）从第一式解出 Δv = M⁻¹(Δt·f + Jᵀλ)，代入第二式，消去速度，只剩 λ：</p>
+<pre class="txt"><code>(J M⁻¹ Jᵀ) λ = −b − J v − Δt·J M⁻¹ f</code></pre>
+<p>实际上 Bullet 会先把外力积进速度（v* = v + Δt·M⁻¹f），右边就简化成 −b − J v*。它不直接求解这个大系统，而是用即时回写式迭代逐行估计 λᵢ，也就是上面第一段伪代码。由于接触的 λ 必须 ≥ 0、摩擦的 λ 被限制在摩擦锥里（|λ_t| ≤ μ·λ_n），这其实是一个带上下限的线性问题（混合线性互补问题，MLCP），所以每行算完要截断回允许范围。Bullet 里说的”约束矩阵”，指的就是这个约束方向矩阵 J，以及由它构成的 J M⁻¹ Jᵀ。</p>
+<h2 id="位置层xpbd-的同一个结构">位置层：XPBD 的同一个结构</h2>
+<p>XPBD 工作在位置层，要求修正之后约束满足：</p>
+<pre class="txt"><code>C(x + Δx) = 0</code></pre>
+<p>线性化后得 J Δx = −C(x)，这里 J = ∂C/∂x，例如距离约束 C(x) = |xᵢ − xⱼ| − d₀。位移修正沿 Jᵀ 方向按逆质量分配：</p>
+<pre class="txt"><code>Δx = M⁻¹ Jᵀ Δλ</code></pre>
+<p>XPBD 引入柔度 α（stiffness 的倒数）让约束可以变软，于是求解的核心方程是：</p>
+<pre class="txt"><code>(J M⁻¹ Jᵀ + α̃) Δλ = −C(x) − α̃·λ,    α̃ = α / Δt²</code></pre>
+<p>依旧是同一个约束矩阵系统。α = 0 时退回硬约束。</p>
+<h2 id="cfm-与-erp加在对角线上的软化">CFM 与 ERP：加在对角线上的软化</h2>
+<p>CFM 是一个标量，乘单位阵后直接加到 J M⁻¹ Jᵀ 的主对角线上。物理上，它允许约束在受到冲量时有一定程度的违反，约束因此变软；数值上，这相当于在对角线上加柔度，降低矩阵的条件数。J M⁻¹ Jᵀ 本身可能是奇异的（比如约束冗余时），CFM 大于 0 时这个矩阵可逆，求解更稳。</p>
+<p>ERP 也是一个标量，乘在位置误差项 C(x)/Δt 上，决定一个时间步里纠正多少位置误差：ERP = 1 表示一步把误差全部折回速度，ERP = 0.2 表示每步纠正两成。它就是”把位置误差折回速度”的那个比例。CFM 和 ERP 一起把硬约束变成了一个弹簧阻尼的行为。</p>
+<p>把两个系数放进速度层方程，和 XPBD 的方程并排：</p>
+<pre class="txt"><code>Bullet（速度层）： (J M⁻¹ Jᵀ + CFM·I) λ  = −ERP·C(x)/Δt − J v
+XPBD （位置层）： (J M⁻¹ Jᵀ + α̃)     Δλ = −C(x) − α̃·λ</code></pre>
+<p>CFM 和 α̃ 加在同一个位置：对角线。两边右侧都是”约束误差”，只是 Bullet 在速度层，要先除以 Δt 并乘 ERP 才能折成速度。</p>
+<p>（原文开头说”CFM 与 ERP 就是两个系数矩阵”，与正文矛盾，这里删掉：CFM 是标量乘单位阵，ERP 是标量。原文”使矩阵严格正定”改成”CFM 大于 0 时矩阵可逆，求解更稳”。）</p>
+<h2 id="对照表">对照表</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>概念</th>
+<th>Bullet</th>
+<th>XPBD</th>
+<th>线代里的意思</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>约束矩阵</td>
+<td>约束方向矩阵 J，作用在速度上</td>
+<td>约束方向矩阵 J = ∇C，作用在位置上</td>
+<td>约束对自由度的偏导矩阵</td>
+</tr>
+<tr class="even">
+<td>未知量</td>
+<td>约束强度 λ，冲量大小</td>
+<td>约束强度 λ，乘 M⁻¹Jᵀ 后是位移修正</td>
+<td>解向量</td>
+</tr>
+<tr class="odd">
+<td>求解方程</td>
+<td>(J M⁻¹ Jᵀ + CFM·I) λ = rhs</td>
+<td>(J M⁻¹ Jᵀ + α̃) Δλ = rhs′，α̃ = α/Δt²</td>
+<td>A λ = b</td>
+</tr>
+<tr class="even">
+<td>误差处理</td>
+<td>偏差项（ERP 把位置误差折回速度）+ 速度投影</td>
+<td>柔度 + 位置修正</td>
+<td>线性 / 非线性约束最小化</td>
+</tr>
+</tbody>
+</table></div>
+<p>两者都把约束函数线性化，用相同的矩阵结构 J M⁻¹ Jᵀ：Bullet 在速度空间求解，XPBD 在位置空间求解。和两层的整体对照见<a href="layers.html">位置层与速度层</a>，Bullet 一步里这个方程在哪里出现见 <a href="bullet-step.html">Bullet 一步的流程</a>。</p>
+<blockquote class="src"><p>原笔记（3 篇）：将约束条件写成矩阵形式、物理引擎底层约束解析、CFM 与 ERP</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="iterate.html"><span>← 03</span>即时回写与冻结旧态</a><a class="n" href="bullet-step.html"><span>05 →</span>Bullet 一步的流程：宽相 → 窄相 → 求解</a></nav>
+</main>
+</body>
+</html>

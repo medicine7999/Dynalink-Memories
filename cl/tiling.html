@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分块与矩阵单元 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="gpu-arch.html" aria-label="上一篇">←</a><span class="dim mono">12 / 25</span><a href="power.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>12</b>　硬件与底层 · GPU　·　引用 3 篇笔记</div><h1>分块与矩阵单元</h1></div>
+<article>
+<p>Tiling 是把数据切块以复用：切的是数据数组，目的是省带宽，一块数据搬进片上存储之后被反复用，从显存读的次数就少了。Tensor Core 的 16×16×16 看起来是同一个思想，但因果是反过来的：它不是 tiling 思想的实现，而是上层 tiling 的约束源。</p>
+<h2 id="切的是数据数组">切的是数据数组</h2>
+<p>你自己的几句：“Tiling 是把数据切块以复用”“切的是数据数组”“目的省带宽：让数据复用”。还有一句自问留着：“语义层级还是属于硬件编程的数据？”</p>
+<p>拿矩阵乘法 C = A × B（都是 N × N）一步一步看它省在哪里（补写）：</p>
+<pre class="txt"><code>不分块：  for 每个 C[i][j]:
+             读 A 的第 i 行（N 个数）、B 的第 j 列（N 个数）→ 累加 N 次乘加
+          显存读取 = N² 个元素 × 2N = 2N³
+
+分块 T×T： for 每个 C 块 (bi, bj):
+             for k块 = 0 … N/T − 1:
+                 load   A 块 (bi, k块) 和 B 块 (k块, bj) 进共享内存   ← 2T² 次显存读取
+                 sync
+                 每个线程用这两块累加 T 次乘加到寄存器里的 C[i][j]
+             写回 C 块
+          显存读取 = (N/T)² 个 C 块 × (N/T) 步 × 2T² = 2N³ / T</code></pre>
+<p>每个读进片上的数被用了 T 次，所以显存流量正好降到不分块时的 1/T。块不能无限放大：两块一共 2T² 个数要放进共享内存和寄存器，块越大，一个 SM 上能同时驻留的线程块越少，藏延迟的能力就越差（补写；这正是下面 FFT 那节”扣 smem 尺寸”的那个权衡）。寄存器这份预算怎么算见 <a href="gpu-arch.html">GPU 结构</a>。</p>
+<p>你的判断原文：“Tiling 解决带宽，但只有一层尺度；要处理低频误差必须再加多尺度层次——那就是多重网格，而它底层依然跑的是 tiled kernel。”多重网格在求解流程里怎么用，见 Gas Dynamics 的压力投影那一组。</p>
+<p>原页还把 Tiled 和分页放在一起比：两者底层逻辑相似，都是”按需加载、分块管理”，都是把超过系统承载能力的数据切成标准化的小单元（瓦片或页），只处理当前关注的部分；但应用场景和实现方式不同。Houdini 几何属性的分页（1024 个元素一页）见 <a href="data-stack.html">数据栈</a>。（原页还有一段 GIS 地图瓦片与空间数据库分页查询的例子，偏题，删掉。）</p>
+<figure class="f-cl-tiling box"><span class="tag">图 · 分块矩阵乘</span>
+<style>
+.f-cl-tiling{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-tiling svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-tiling .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-tiling button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-tiling button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-tiling button.main,.f-cl-tiling button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-tiling input[type=range]{accent-color:var(--acc);width:120px}
+.f-cl-tiling label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-cl-tiling .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-tiling .ro span{display:block;color:var(--mute)}
+.f-cl-tiling .tg{fill:var(--accfill)}
+.f-cl-tiling .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-tiling .pl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-tiling .pl.on{fill:var(--acc)}
+.f-cl-tiling .vl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-tiling .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-tiling .mt{font:italic 15px Georgia,"Times New Roman",serif;fill:var(--ink)}
+.f-cl-tiling .mx{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-tiling .gl{stroke:var(--line);stroke-width:.6}
+.f-cl-tiling .strip{fill:var(--acc);opacity:.12}
+.f-cl-tiling .ld{fill:var(--acc);opacity:.75;filter:drop-shadow(0 0 3px var(--glow))}
+.f-cl-tiling .cc{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-tiling .cd{fill:var(--plane)}
+.f-cl-tiling .sm{fill:var(--acc);opacity:.75}
+.f-cl-tiling .smf{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-tiling .sl{fill:var(--acc)}
+.f-cl-tiling .se{fill:none;stroke:var(--line);stroke-width:.8}
+.f-cl-tiling .bt{fill:none;stroke:var(--rule);stroke-width:.8}
+.f-cl-tiling .bf{fill:var(--acc);opacity:.85}
+.f-cl-tiling .rowh{fill:var(--hov)}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="16 乘 16 的矩阵乘 C = A × B 按 T × T 分块：每一步把 A 的一块和 B 的一块搬进共享内存，累加进 C 的一块；右边是共享内存里的两块、同一 SM 能驻留的线程块数，以及五种块大小跑完一遍的显存读取次数">
+<g class="f-cl-tiling-st"></g>
+<g class="f-cl-tiling-dy"></g>
+</svg>
+<div class="ctl">
+<label>块大小 <i style="font:italic 13px Georgia,serif">T</i> <input type="range" min="0" max="4" step="1" value="2" id="f-cl-tiling-t"> <span id="f-cl-tiling-tv">4</span></label>
+<button type="button" class="main" data-op="step">单步</button>
+<button type="button" data-op="play">播放</button>
+<button type="button" data-op="end">跑完</button>
+<button type="button" data-op="reset">重来</button>
+</div>
+<p class="ro" id="f-cl-tiling-ro"></p>
+<figcaption>左边是 N = 16 的矩阵乘 C = A × B，每格一个数。按单步：紫色的两块是这一步从显存搬进共享内存的 A 块和 B 块，它们被累加进带框的那块 C；淡紫的条是这块 C 要走完的那一行块和一列块。滑块改块大小 T：右下的条是跑完一遍从显存读了多少个数（2N³ / T，T = 1 就是不分块），中间那排格子是片上放得下几个线程块（玩具容量：片上 512 个数）。块越大，读得越少，但同时驻留的块越少。</figcaption>
+<script>
+{
+/*CORE*/
+const N = 16, SMEM = 512, MAXB = 16, TS = [1, 2, 4, 8, 16];
+function totalSteps(T) { const m = N / T; return m * m * m; }          // (N/T)² 个 C 块 × N/T 步
+function readsPerStep(T) { return 2 * T * T; }                           // 每步搬 A 块和 B 块
+function totalReads(T) { return totalSteps(T) * readsPerStep(T); }        // = 2N³ / T
+function resident(T) { return Math.min(MAXB, Math.floor(SMEM / (2 * T * T))); }
+function stepPos(T, k) { const m = N / T, c = Math.floor(k / m); return { ti: Math.floor(c / m), tj: c % m, kk: k % m, c }; }
+// 直接数一遍：不分块时每个 C 元素读 A 的一行和 B 的一列
+function naiveReads() { let s = 0; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) s += 2 * N; return s; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-tiling');
+const st = root.querySelector('.f-cl-tiling-st'), dy = root.querySelector('.f-cl-tiling-dy');
+const ro = root.querySelector('#f-cl-tiling-ro'), sl = root.querySelector('#f-cl-tiling-t'), tv = root.querySelector('#f-cl-tiling-tv');
+const CS = 7, BX = 168, BY = 34, AX = 40, AY = 166, CX = 168, CY = 166, W = N * CS;
+const SX1 = 316, SX2 = 392, SY = 56, SB = 56, SLX = 316, SLY = 152, BRX = 350, BRW = 140, BR0 = 206, BRH = 20;
+let ti = 2, T = 4, done = 0, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = tag(14, 8, '显存里的三个矩阵');
+  s += `<text class="mt" x="150" y="96">B</text><text class="mt" x="22" y="228">A</text>`;
+  s += `<text class="mt" x="${CX + 22}" y="300">C = A × B</text>`;
+  s += `<text class="zh" x="22" y="322">N = 16，每格一个数；紫块是这一步搬进片上的两块</text>`;
+  s += tag(310, 30, '片上 · 共享内存');
+  s += `<text class="mt" x="377" y="90">×</text><text class="zh" x="456" y="90">累加进 C 块</text>`;
+  s += `<text class="pl" x="${SX1}" y="128">A 块</text><text class="pl" x="${SX2}" y="128">B 块</text>`;
+  s += `<text class="pl" x="${SLX}" y="146">同一 SM 能驻留的线程块</text>`;
+  s += `<text class="pl" x="${SLX}" y="192">跑完一遍的显存读取（个数）</text>`;
+  st.innerHTML = s;
+}
+
+function grid(x, y) {
+  let s = '';
+  for (let k = T; k < N; k += T) {
+    s += `<line class="gl" x1="${x + k * CS}" x2="${x + k * CS}" y1="${y}" y2="${y + W}"/>`;
+    s += `<line class="gl" x1="${x}" x2="${x + W}" y1="${y + k * CS}" y2="${y + k * CS}"/>`;
+  }
+  return s + `<rect class="mx" x="${x}" y="${y}" width="${W}" height="${W}"/>`;
+}
+
+function draw() {
+  const S = totalSteps(T), m = N / T, fin = done >= S, idle = done === 0;
+  const p = stepPos(T, Math.max(0, Math.min(done, S) - 1)), tp = T * CS;   // 高亮的是刚走完的那一步
+  let s = '';
+  // 已完成的 C 块
+  const cDone = fin ? m * m : Math.floor(done / m);
+  for (let c = 0; c < cDone; c++) s += `<rect class="cd" x="${CX + (c % m) * tp}" y="${CY + Math.floor(c / m) * tp}" width="${tp}" height="${tp}"/>`;
+  if (!fin && !idle) {
+    s += `<rect class="strip" x="${AX}" y="${AY + p.ti * tp}" width="${W}" height="${tp}"/>`;
+    s += `<rect class="strip" x="${BX + p.tj * tp}" y="${BY}" width="${tp}" height="${W}"/>`;
+    s += `<rect class="ld" x="${AX + p.kk * tp}" y="${AY + p.ti * tp}" width="${tp}" height="${tp}"/>`;
+    s += `<rect class="ld" x="${BX + p.tj * tp}" y="${BY + p.kk * tp}" width="${tp}" height="${tp}"/>`;
+    s += `<rect class="cc" x="${CX + p.tj * tp}" y="${CY + p.ti * tp}" width="${tp}" height="${tp}"/>`;
+  }
+  s += grid(AX, AY) + grid(BX, BY) + grid(CX, CY);
+  // 共享内存里的两块，按 T 画格
+  const sc = SB / T;
+  for (const x0 of [SX1, SX2]) {
+    if (!fin && !idle) s += `<rect class="sm" x="${x0}" y="${SY}" width="${SB}" height="${SB}"/>`;
+    for (let k = 1; k < T && T <= 8; k++) {
+      s += `<line class="gl" x1="${x0 + k * sc}" x2="${x0 + k * sc}" y1="${SY}" y2="${SY + SB}"/><line class="gl" x1="${x0}" x2="${x0 + SB}" y1="${SY + k * sc}" y2="${SY + k * sc}"/>`;
+    }
+    s += `<rect class="smf" x="${x0}" y="${SY}" width="${SB}" height="${SB}"/>`;
+  }
+  s += `<text class="pl" x="${SX1 + 34}" y="128">${T}×${T}</text><text class="pl" x="${SX2 + 34}" y="128">${T}×${T}</text>`;
+  // 驻留线程块
+  const rb = resident(T);
+  for (let k = 0; k < MAXB; k++) s += `<rect class="${k < rb ? 'sl' : 'se'}" x="${SLX + k * 13}" y="${SLY}" width="10" height="12"/>`;
+  // 读取次数条
+  const max = totalReads(1);
+  for (let i = 0; i < TS.length; i++) {
+    const y = BR0 + i * BRH, on = TS[i] === T, tot = totalReads(TS[i]), w = tot / max * BRW;
+    if (on) s += `<rect class="rowh" x="${SLX - 4}" y="${y - 11}" width="${222}" height="${BRH - 2}"/>`;
+    s += `<text class="pl${on ? ' on' : ''}" x="${SLX}" y="${y + 2}">T=${TS[i]}</text>`;
+    s += `<rect class="bt" x="${BRX}" y="${y - 6}" width="${w.toFixed(1)}" height="9"/>`;
+    const fw = on ? Math.min(done, S) * readsPerStep(T) / max * BRW : 0;
+    if (fw > 0) s += `<rect class="bf" x="${BRX}" y="${y - 6}" width="${fw.toFixed(1)}" height="9"/>`;
+    s += `<text class="vl" x="${(BRX + w + 4).toFixed(1)}" y="${y + 2}">${tot}</text>`;
+  }
+  dy.innerHTML = s;
+  const nd = Math.min(done, S), reads = nd * readsPerStep(T);
+  ro.innerHTML = `块 T = ${T}　${fin ? '全部 ' + (m * m) + ' 个 C 块算完' : idle ? '还没开始，按单步' : 'C 块 (' + p.ti + ', ' + p.tj + ') · k 块 ' + (p.kk + 1) + ' / ' + m}　已走 ${nd} / ${S} 步` +
+    `<span>显存读取：已累计 ${reads}，跑完共 2N³ / T = ${totalReads(T)}（不分块 2N³ = ${naiveReads()}）</span>` +
+    `<span>每个读进片上的数被用 ${T} 次；片上每块要放 2T² = ${readsPerStep(T)} 个数，玩具 SM（512 个数）里能同时驻留 ${rb} 个线程块${SMEM / (2 * T * T) > MAXB ? '（卡在 16 的上限）' : ''}</span>` +
+    `<span>${T === 1 ? 'T = 1 就是不分块：每个数从显存读来只用一次。' : T === 16 ? 'T = 16 正好是 MMA 的 16×16×16 那一块，一步 4096 次乘加、读取最少；但片上只放得下一个块，没有别的块可切来藏延迟。' : T === 8 ? '再放大到 16，读取再减半，同时驻留的块却从 4 个降到 1 个：这就是"扣 smem 尺寸"在权衡的东西。' : '块还小，片上放得下 16 个块，放大一档读取就减半，几乎白赚。'}</span>`;
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); if (b) { b.classList.remove('on'); b.textContent = '播放'; } }
+function setT(i) { ti = Math.max(0, Math.min(4, i | 0)); T = TS[ti]; sl.value = String(ti); tv.textContent = String(T); done = 0; stop(); draw(); }
+sl.addEventListener('input', () => setT(+sl.value));
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b) return;
+  const op = b.dataset.op, S = totalSteps(T);
+  if (op === 'step') { stop(); done = done >= S ? 0 : done + 1; draw(); }
+  else if (op === 'end') { stop(); done = S; draw(); }
+  else if (op === 'reset') { stop(); done = 0; draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    if (done >= S) done = 0;
+    b.classList.add('on'); b.textContent = '暂停';
+    const per = Math.max(1, Math.ceil(S / 60));
+    timer = setInterval(() => { done = Math.min(S, done + per); draw(); if (done >= S) stop(); }, 90);
+  }
+});
+staticLayer(); setT(2); done = 5; draw();
+}
+</script>
+</figure>
+<h2 id="硬件那一侧的块矩阵乘加器">硬件那一侧的块：矩阵乘加器</h2>
+<p>“GPU 的核心算力单元就是矩阵乘加器。”无论是三维图形里的坐标变换（4 × 4 矩阵），还是 Transformer 里 Self-Attention 的 Q、K、V 矩阵乘法，到了硬件层面全部退化成大规模的线性代数运算。</p>
+<p>“16×16×16”不是”16 个 CUDA 核心乘以 16 个 CUDA 核心”，每个单元也不是一个 CUDA 核心。CUDA Core（标量 / 向量流水线）和矩阵单元（NVIDIA 的 Tensor Core、Intel 的 XMX、AMD 的 Matrix Core）是两套独立的硬件。16×16×16 指的是一次硬件操作所处理的三个矩阵的尺寸，即计算</p>
+<pre class="txt"><code>D (16×16) = A (16×16) × B (16×16) + C (16×16)
+M = 16：A 的行数    N = 16：B 的列数    K = 16：A 的列数 = B 的行数</code></pre>
+<p>这是把大矩阵拆开后送进专用电路的硬件最小块。算完这样一块要 16 × 16 × 16 = 4096 次乘加。普通 CUDA Core 每个周期只做 1 次标量乘加 a × b + c，靠很多核心各算各的点、跑很多个周期才能做完；矩阵单元作为一个整体直接接收两块 16 × 16 输入，内部的乘加点阵同时工作，直接输出结果块。它内部是一片用硬布线连起来的乘法器和加法器阵列，可能是脉动阵列（Systolic Array）或交叉开关网络，NVIDIA 没有公开（原文写作”是脉动阵列”，“在 1 个或几个时钟周期内一次性完成整个 16×16×16 矩阵块的 4096 次乘加”，阵列规模和周期数都没有公开资料，这里改正）。省掉的是通用核心逐条指令的译码和数据调度开销，所以单位面积和功耗下的矩阵吞吐比 CUDA Core 高一个数量级。</p>
+<p>用它有条件：内存访问要规整连续，数据类型是 FP16、BF16、INT8、FP8 这类低精度格式，布局偏向 Structure of Arrays（SoA）；还要靠 PTX 编译器、NVCC 和底层驱动做指令重排、循环展开、向量化，把上层代码正确映射到这些硬件指令上。在 SM 里，它就像加装的硬件插件，用专有指令和特定数据结构调用。</p>
+<p>（矩阵乘加器原页说”Tensor Core 的出现，标志着硬件厂商直接将这种软件思想固化成了物理芯片的指令集与电路”，和下面一节的因果反转正好相反，这里以下面一节为准。）</p>
+<h2 id="因果反转161616-是约束源">因果反转：16×16×16 是约束源</h2>
+<p>你的提问：“tensorcore 直接将固定大小的矩阵块 16×16×16 作为最小计算单元。这不就是 tiled 的思想吗？”答案：“对，但因果是反过来的：16×16×16 不是 tiling 思想的实现，它是上层 tiling 的约束源。”</p>
+<p>经典 tiling 是为存储层次服务的：把大矩阵切成能塞进某一级缓存的块，让数据在被换出前反复复用，块的大小（8×8 还是 64×256）由缓存容量和寄存器压力决定，是连续的、可移植的、可调的。MMA 的 16×16×16 则由面积和功耗预算决定：这个规模刚好能在物理上布成一个紧密耦合的数据通路，又能被一个 warp 的寄存器高效驱动。</p>
+<p>反过来它把 tiling 变难了。Tensor Core 让算力涨得远比带宽快，算术强度（每搬一个字节要做多少次运算）的门槛被抬高，复用比必须更高才能喂饱那个固定形状的 MMA。于是 Hopper 之后冒出 TMA、多级异步流水、warp specialization 这一整套复杂结构，全是为了伺候一个形状固定的硬件原语。“这是硬件固化反向塑造软件的典型。”</p>
+<p>你的口语总结原样留着：“那说白了，Tensor Core 就是为了让这个大规模的这个矩阵乘更加的，就是效能更加提升了，而是可控性呢，就是可操作性的变小。”</p>
+<p>核心机制是指令摊薄：一条 <code>mma</code> 编码 16 × 16 × 16 = 4096 次 FMA，取指、译码、发射的开销被 4096 次运算平摊掉。代价是这个块必须定长：没法用固定的数据通路去服务一个尺寸可变的块，那走的是 CPU 上 gather / scatter 的路子，摊薄就没了。再叠上低精度（乘法器面积随位宽平方缩小）和紧耦合的数据通路（操作数在 lane 之间直连，不反复经过通用寄存器堆），才凑出那个数量级。所以 16×16×16 不是拍脑袋划的线，它是某一代硬件上能把指令开销摊到可忽略的最小物理块（原文写作”是效率最优点本身”，太强：MMA 的形状随架构变，例如还有 m16n8k16，这里改正）。</p>
+<h2 id="案例fft-这种访存密集的算子怎么调">案例：FFT 这种访存密集的算子怎么调</h2>
+<p>一句话结论：“算法决定了下限（算得对），而硬件微架构的极致工程调优决定了上限（算得快）。”底层算子开发的门槛往往不在教科书上的公式，而在把算法映射到物理硬件时的工程调优和访存取舍。</p>
+<p>快速频率分解（FFT）的核心算法，对半拆分递归的快速频率分解（Cooley-Tukey），1965 年就成熟了，从纯数学和 CPU 串行编程看，写一个 O(N log N) 的 FFT 并不复杂。可在 VkFFT 这类 GPU 算子库里，开发者要一直死磕代码，因为 GPU 是吞吐优先的架构：计算单元的算力过剩，显存带宽和片上存储却很宝贵，而 FFT 是典型的访存密集型（Memory-bound）算子，照公式直译，大部分时间都在等显存。（原文写作”90% 以上的时间都会浪费在等待全局显存”“算力利用率甚至不到 10%”“耗费数年的精力”，没有出处，删掉。）</p>
+<p>技术群聊里说的”扣 smem 尺寸”“慢慢调上去”“没有 AI 的时候干一大堆劳力活”，落在四个约束上：</p>
+<ol type="1">
+<li>片上存储与 occupancy：每个 SM 的寄存器和共享内存容量是固定的，块分得大，数据留在片上复用得多，但单个线程块申请得多，同一个 SM 能驻留的线程块就少，没法靠切换线程藏延迟；调优就是在共享内存、寄存器和并发度之间找约束下的最优点（原文写作”纳什均衡点”，这不是博弈，这里改正）。</li>
+<li>合并访存与 bank conflict：相邻线程要访问连续地址才能合并成一次内存事务，FFT 每一级蝶形运算的跨度都在变，容易打断连续性；共享内存分成多个 bank，同一个 warp 的线程撞同一个 bank 的不同地址就会退化成串行排队，多维转置和跨步读写是重灾区，要靠补齐（Padding）或异或混淆地址（Swizzling）规避。</li>
+<li>混合基与运行时生成代码：实际的长度 N 常常不是 2 的幂，含 3、5、7、11、13 这些质因数，不同的分解组合对应不同的最优寄存器分配和蝶形计算图；VkFFT 不写死 kernel，而是在运行时按输入维度、数据类型和硬件参数拼接生成代码，相当于内置一个小型专用编译器。</li>
+<li>跨平台微架构：NVIDIA 的 Ampere 与 Hopper、AMD 的 RDNA 与 CDNA、Apple Silicon 的 warp / wavefront 大小、缓存策略、指令吞吐各不相同，一张卡上调出的最优参数换一张卡可能大跌；不同后端（Vulkan、CUDA、HIP、OpenCL、Metal）的驱动编译器优化能力参差，常要调整源码写法去诱导编译器生成理想的汇编，甚至绕过特定驱动版本的 bug。</li>
+</ol>
+<p>算子开发的三个阶段：手工阶段（cuBLAS、cuFFT、早期 VkFFT，靠工程师读硬件手册、手写模板、微调分块尺寸、看汇编）→ 自动调优阶段（TVM、Halide，定义搜索空间，让机器试成千上万种分块和循环展开组合，按实际跑分选最优）→ DSL 与 AI 辅助阶段（Triton、CuTe / CUTLASS 和大模型辅助生成 kernel，把线程调度、内存拷贝、bank conflict 消除抽象成高级原语）。</p>
+<p>海面求值里用到的逆向快速频率分解，见 Gas Dynamics 的海面求值那一组。</p>
+<blockquote class="src"><p>原笔记（3 篇）：Tiling、矩阵乘加器、高性能 GPU 算子开发的核心难点：以 FFT 与 VkFFT 为锚点</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="gpu-arch.html"><span>← 11</span>GPU 结构：SM、warp 与寄存器预算</a><a class="n" href="power.html"><span>13 →</span>晶体管与能耗：电压–频率曲线</a></nav>
+</main>
+</body>
+</html>

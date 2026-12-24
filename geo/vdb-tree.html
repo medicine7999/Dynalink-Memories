@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VDB 树结构 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="mesh-topology.html" aria-label="上一篇">←</a><span class="dim mono">09 / 36</span><a href="spgrid.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>09</b>　Volume</div><h1>VDB 树结构</h1></div>
+<article>
+<p>VDB 是一棵深度固定、每层很宽的树：最底层的 LeafNode 装 8×8×8 个真体素，上面两层 InternalNode 只负责”这块空间有没有东西”，最顶上的 RootNode 用哈希表记录哪些大块存在。稀疏靠的是”没东西的地方不分配子节点”，而不是体素有大有小。</p>
+<h2 id="四层结构">四层结构</h2>
+<p>原笔记把它概括成四点：分层树、块状存储、哈希加层级索引、稀疏存储。分层树借鉴了八叉树的多层空间细分，但并不是一层只能分 8 个子节点的规则八叉树；OpenVDB 会把空间划分成 8³ 或其他大小的 leaf node，每层一次分出很多个子节点。访问一个体素时，先通过哈希找到它所在的大块，再往下一层层精细查找；块内部又有各自的存储和压缩方式，空区直接跳过。</p>
+<p>原文说”每一层都有不同的分辨率，越靠近根节点体素块越大”，又把这叫”非均匀分辨率”（原文写作”非均匀分辨率”，VDB 的体素尺寸其实是统一的，只有一种 voxel size；层级不同的只是一个节点覆盖的范围，上层可以用一个常量代表一整块，这里改正）。</p>
+<p>最常用的配置写作 (5,4,3)，从叶往上读，每个数字是”这一层每个轴方向分 2 的几次方份”：</p>
+<pre><code>RootNode            哈希表 map&lt;坐标, 子节点&gt;，子节点个数不受限，可以有 tile
+ │
+ ├─ InternalNode    (5)  每轴 2⁵ = 32 份，共 32³ 个槽位
+ │   │                    每个槽位：要么指向下一层子节点，要么是一个 tile（常量）
+ │   │                    覆盖范围：每轴 32 × 16 × 8 = 4096 个体素
+ │   │
+ │   ├─ InternalNode (4)  每轴 2⁴ = 16 份，共 16³ 个槽位
+ │   │   │                 覆盖范围：每轴 16 × 8 = 128 个体素
+ │   │   │
+ │   │   ├─ LeafNode (3)  每轴 2³ = 8，共 8×8×8 = 512 个体素，真正存数值
+ │   │   ├─ LeafNode
+ │   │   └─ tile          这 8³ 的范围是同一个值，不分配 LeafNode
+ │   └─ tile              这 128³ 的范围是同一个值
+ └─ tile                  这 4096³ 的范围是同一个值</code></pre>
+<p>一个体素坐标 (x, y, z) 往下找的过程就是把坐标的二进制位切成几段：最低 3 位定位叶子里的体素，接下来 4 位定位第二层的槽位，再接下来 5 位定位第一层的槽位，剩下的高位交给 RootNode 去哈希。所以除了根之外，每一层的查找都是纯位运算，不需要比较。</p>
+<h2 id="术语要严格">术语要严格</h2>
+<p>LeafNode 在 OpenVDB 里是精确定义的专有名词：它是树深度固定的第 0 层，每个 LeafNode 装 8×8×8 = 512 个体素，配置 (5,4,3) 从叶往上读，上层的 InternalNode 分别索引 16³ 和 32³，RootNode 用 hash map、子节点数不受限。</p>
+<p>LeafNode 只有 ValueMask，InternalNode 有 ChildMask + ValueMask 两套掩码。这是一整套有严格语义的东西。ValueMask 每一位标记一个体素或槽位是不是 active；ChildMask 每一位标记这个槽位挂的是子节点还是 tile。</p>
+<p>tile 也一样是 OpenVDB 的术语——tile value 指内部节点上不分配子节点、直接存一个常量来代表整个子块。比如 SDF 的深处全是”内部”，就可以用一个负常量 tile 代表，不用真的分配体素。</p>
+<p>和别的稀疏网格怎么比，见 <a href="spgrid.html">稀疏网格对比</a>；Houdini 里操作 VDB 的节点见 <a href="vdb-nodes.html">VDB 节点一览</a>；RootNode 的哈希定位和普通空间哈希是同一个思路，见 <a href="spatial-hash.html">空间哈希</a>。</p>
+</article>
+<nav class="pn"><a href="mesh-topology.html"><span>← 08</span>拓扑与 mesh 合法性</a><a class="n" href="spgrid.html"><span>10 →</span>稀疏网格对比</a></nav>
+</main>
+</body>
+</html>

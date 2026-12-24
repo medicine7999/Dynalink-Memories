@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POP 碰撞后的行为 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="pop-step.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>12</b>　POP　·　引用 3 篇笔记</div><h1>POP 碰撞后的行为</h1></div>
+<article>
+<p>POP 撞到东西之后做什么，由 Collision Behavior 选五种之一；其中粘（Stick）和滑（Slide）不是一次性的反应，而是靠粒子身上记住的”锚点”（pospath / posprim / posuv）每一步把粒子重新吸回表面。粘就是每步回到锚点；滑就是每步沿法线反方向打一条射线，找新的锚点，直到速度朝外离开表面。</p>
+<h2 id="五种行为">五种行为</h2>
+<p>Collision Behavior 决定碰撞后的行为：Unchanged 不做任何改变；Die 立即死亡；Stop 在碰撞发生那一刻立即停下——用户原话：“因为碰撞检测精度的原因，停止的位置不一定在碰撞表面”；Stick 粘在碰撞表面；Slide 顺着碰撞表面滑动，类似雨水滑落。它们在 POP Solver 一步里属于碰撞预测之后的碰撞响应阶段，见 <a href="pop-step.html">POP 一步的流程</a>。</p>
+<figure class="f-pop-collide box"><span class="tag">图 · 碰撞后的行为</span>
+<style>
+.f-pop-collide{margin:2.2em 0;padding:34px 20px 18px}
+.f-pop-collide svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;cursor:crosshair}
+.f-pop-collide .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-pop-collide button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-pop-collide button:hover{border-color:var(--acc);color:var(--acc)}
+.f-pop-collide button.main,.f-pop-collide button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-pop-collide .pc-gap{width:10px}
+.f-pop-collide .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);word-break:break-word}
+.f-pop-collide .ro span{display:block;color:var(--mute)}
+.f-pop-collide .pc-sf{stroke:var(--ink);stroke-width:1.5;fill:none}
+.f-pop-collide .pc-ht{stroke:var(--line);stroke-width:1}
+.f-pop-collide .pc-vx{fill:var(--mute)}
+.f-pop-collide .pc-mu{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-pop-collide .pc-zh{font:12px sans-serif;fill:var(--mute)}
+.f-pop-collide .pc-it{font:italic 13px Georgia,serif;fill:var(--ink)}
+.f-pop-collide .pc-tg{fill:var(--accfill)}
+.f-pop-collide .pc-tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-pop-collide .pc-ray{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 2;opacity:.55}
+.f-pop-collide .pc-ld{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="POP 碰撞后的五种行为：粒子落到斜面和地面上，可以不变、死亡、停下、粘住或滑动；滑动时画出 sliding 三态和沿负法线的再投影射线">
+<g id="f-pop-collide-bg"></g>
+<g id="f-pop-collide-sf"></g>
+<g id="f-pop-collide-pts"></g>
+<g id="f-pop-collide-ann"></g>
+</svg>
+<div class="ctl">
+<button id="f-pop-collide-b0">Unchanged</button>
+<button id="f-pop-collide-b1">Die</button>
+<button id="f-pop-collide-b2">Stop</button>
+<button id="f-pop-collide-b3">Stick</button>
+<button id="f-pop-collide-b4" class="on">Slide</button>
+<span class="pc-gap"></span>
+<button id="f-pop-collide-mv">面在动：关</button>
+<button id="f-pop-collide-play" class="main">播放</button>
+<button id="f-pop-collide-one">单步 ▸</button>
+<button id="f-pop-collide-reset">重置</button>
+</div>
+<p class="ro" id="f-pop-collide-ro"></p>
+<figcaption>粒子从上方落到一块折线斜面（/obj/ramp，两个 prim）和地面（/obj/ground）上。上排按钮选碰撞后的行为。Stop 停下的位置由检测那一刻决定，不一定恰在面上，图里量出偏差 δ；Stick 记住锚点 pospath / posprim / posuv，每步用 primuv 取点再 ptransform 回当前空间，打开"面在动"时粘住的粒子跟着面走，而 Stop 停下的留在原地；Slide 时速度去掉法向分量沿切线走，每步从 P + 2d·N 沿 −N 打一条长 4d 的射线找新锚点，到折角处速度朝外就松手（sliding = 2，下一步降为 0），射线打空也松手。点一颗粒子看它的状态和锚点。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-pop-collide');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => root.querySelector('#f-pop-collide-' + id);
+const svg = root.querySelector('svg');
+const gBg = $('bg'), gSf = $('sf'), gPts = $('pts'), gAnn = $('ann'), ro = $('ro');
+function el(tag, at, par, txt) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (txt != null) e.textContent = txt;
+  if (par) par.appendChild(e);
+  return e;
+}
+function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+
+// ---------- 数值核心（不依赖 DOM） ----------
+const DT = 1 / 30, G = -9.8, BEH = ['Unchanged', 'Die', 'Stop', 'Stick', 'Slide'];
+const PIV = [2.6, 2.6];
+// 碰撞几何：本地空间的折线 + 本地 → 当前空间的变换
+const GEO = {
+  ramp: { path: '/obj/ramp', pts: [[0.3 - 2.6, 3.3 - 2.6], [0, 0], [3.9 - 2.6, 1.2 - 2.6]] },
+  ground: { path: '/obj/ground', pts: [[0, 0], [7.4, 0]] }
+};
+function xf(name, t, moving) {
+  if (name === 'ground' || !moving) return name === 'ground' ? { c: 1, s: 0, tx: 0, ty: 0 } : { c: 1, s: 0, tx: PIV[0], ty: PIV[1] };
+  const th = 0.10 * Math.sin(0.7 * t);
+  return { c: Math.cos(th), s: Math.sin(th), tx: PIV[0], ty: PIV[1] + 0.22 * Math.sin(1.1 * t) };
+}
+const ptransform = (T, p) => [T.tx + T.c * p[0] - T.s * p[1], T.ty + T.s * p[0] + T.c * p[1]];       // 点：旋转 + 平移
+const vtransform = (T, v) => [T.c * v[0] - T.s * v[1], T.s * v[0] + T.c * v[1]];                     // 向量：只旋转
+const toLocalP = (T, p) => { const x = p[0] - T.tx, y = p[1] - T.ty; return [T.c * x + T.s * y, -T.s * x + T.c * y]; };
+const toLocalV = (T, v) => [T.c * v[0] + T.s * v[1], -T.s * v[0] + T.c * v[1]];
+function primuvP(name, prim, u) { const a = GEO[name].pts[prim], b = GEO[name].pts[prim + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; }
+function primuvN(name, prim) { const a = GEO[name].pts[prim], b = GEO[name].pts[prim + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; }
+// intersect：本地空间里，射线 o + s·d（s ∈ [0,1]）和折线求最近交点
+function intersect(name, o, d) {
+  const P = GEO[name].pts; let best = null;
+  for (let i = 0; i + 1 < P.length; i++) {
+    const a = P[i], e = [P[i + 1][0] - a[0], P[i + 1][1] - a[1]];
+    const den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-12) continue;
+    const w = [a[0] - o[0], a[1] - o[1]];
+    const s = (w[0] * e[1] - w[1] * e[0]) / den, u = (w[0] * d[1] - w[1] * d[0]) / den;
+    if (s >= 0 && s <= 1 && u >= 0 && u <= 1 && (!best || s < best.s)) best = { s: s, prim: i, u: u };
+  }
+  return best;
+}
+function makeRng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function newSim(beh, moving) { return { ps: [], t: 0, step: 0, acc: 0.8, nid: 0, beh: beh, moving: moving, rnd: makeRng(11), marks: [] }; }
+function anchorWorld(S, p, t) {
+  const T = xf(p.pospath, t == null ? S.t : t, S.moving);
+  const N = primuvN(p.pospath, p.posprim);
+  return { P: ptransform(T, primuvP(p.pospath, p.posprim, p.posuv)), N: vtransform(T, N), T: T };
+}
+function clearAnchor(p) { p.pospath = ''; p.posprim = -1; p.posuv = 0; }
+function step(S) {
+  const tPrev = S.t; S.t += DT; S.step++;
+  S.marks = S.marks.filter(m => (m.life -= DT) > 0);
+  S.acc += DT;
+  if (S.acc >= 0.55) {
+    S.acc = 0; const r = S.rnd;
+    S.ps.push({ id: S.nid++, P: [0.5 + r() * 1.2, 4.1], v: [0.3, 0], age: 0, sliding: 0, pospath: '', posprim: -1, posuv: 0, stuck: false, stopped: false });
+  }
+  for (const p of S.ps) {
+    p.age += DT; p.ray = null; p.vn = null; p.event = '';
+    if (p.sliding === 2) { p.sliding = 0; p.event = '2 → 0'; }       // 刚脱离的粒子这一步回到 0
+    if (p.stuck) {                                                     // Stick：每步吸回锚点，同步速度
+      const a = anchorWorld(S, p), b = anchorWorld(S, p, tPrev);
+      p.P = a.P; p.v = [(a.P[0] - b.P[0]) / DT, (a.P[1] - b.P[1]) / DT];
+      continue;
+    }
+    if (p.stopped) continue;
+    p.v[1] += G * DT;
+    let justLeft = false;
+    if (p.sliding === 1) {
+      const a = anchorWorld(S, p);
+      const vn = a.N[0] * p.v[0] + a.N[1] * p.v[1], sp = Math.hypot(p.v[0], p.v[1]);
+      p.vn = sp > 0 ? vn / sp : 0;
+      if (vn > 0 && vn / sp > 0.01) { p.sliding = 2; clearAnchor(p); justLeft = true; p.event = '速度朝外 → 松手'; }
+      else {                                                            // 去掉法向分量，沿切线走（带一点摩擦）
+        p.v[0] -= a.N[0] * vn; p.v[1] -= a.N[1] * vn;
+        const f = 1 - 0.3 * DT; p.v[0] *= f; p.v[1] *= f;
+      }
+    }
+    const Pold = p.P.slice();
+    p.P = [p.P[0] + p.v[0] * DT, p.P[1] + p.v[1] * DT];
+    if (p.sliding === 1) {                                              // 沿 −N 打射线找新锚点
+      const a = anchorWorld(S, p);
+      const d = Math.hypot(p.P[0] - a.P[0], p.P[1] - a.P[1]);
+      if (d >= 1e-5) {
+        const iray = [-a.N[0] * 2 * d, -a.N[1] * 2 * d];
+        const istart = [p.P[0] - iray[0], p.P[1] - iray[1]];          // = P + 2d·N，在表面外侧
+        iray[0] *= 2; iray[1] *= 2;                                     // 长度 4d
+        p.ray = { o: istart, d: iray.slice(), dist: d };
+        const hit = intersect(p.pospath, toLocalP(a.T, istart), toLocalV(a.T, iray));
+        if (hit) { p.posprim = hit.prim; p.posuv = hit.u; p.P = anchorWorld(S, p).P; p.sliding = 1; p.ray.hit = hit; }
+        else { p.sliding = 0; clearAnchor(p); p.event = '射线未命中 → 松手'; }
+      }
+    } else if (!justLeft && p.sliding === 0) {                          // 自由飞行：检测穿过哪块面
+      let best = null;
+      for (const name of ['ramp', 'ground']) {
+        const T = xf(name, S.t, S.moving);
+        const h = intersect(name, toLocalP(T, Pold), toLocalV(T, [p.P[0] - Pold[0], p.P[1] - Pold[1]]));
+        if (h && (!best || h.s < best.s)) { best = h; best.name = name; }
+      }
+      if (best) {
+        const T = xf(best.name, S.t, S.moving), H = ptransform(T, primuvP(best.name, best.prim, best.u)), N = vtransform(T, primuvN(best.name, best.prim));
+        if (S.beh === 1) { p.dead = true; S.marks.push({ P: H, life: 0.7 }); }
+        else if (S.beh === 2) {                                         // Stop：就停在检测到的这一刻所在的位置
+          p.stopped = true; p.v = [0, 0]; p.hitP = H; p.hitN = N;
+          p.delta = (H[0] - p.P[0]) * N[0] + (H[1] - p.P[1]) * N[1];
+        } else if (S.beh === 3) { p.stuck = true; p.pospath = best.name; p.posprim = best.prim; p.posuv = best.u; p.P = H; p.v = [0, 0]; }
+        else if (S.beh === 4) {
+          p.sliding = 1; p.pospath = best.name; p.posprim = best.prim; p.posuv = best.u; p.P = H; p.event = '撞上 → 0 → 1';
+          const vn = N[0] * p.v[0] + N[1] * p.v[1]; p.v[0] -= N[0] * vn; p.v[1] -= N[1] * vn;
+        }
+      }
+    }
+  }
+  S.ps = S.ps.filter(p => !p.dead && p.P[1] > -0.7 && p.P[0] < 8.2 && p.age < (S.beh === 2 || S.beh === 3 ? 7 : 12));
+}
+
+// ---------- 画面 ----------
+const X = x => 20 + x * 68, Y = y => 300 - y * 68;
+let S, sel = null, playing = false, beh = 4, moving = false;
+function reset() {
+  S = newSim(beh, moving);
+  for (let i = 0; i < 80; i++) step(S);
+  sel = null; autoSel();
+}
+function autoSel() {
+  let best = null;
+  for (const p of S.ps) {
+    const score = (beh === 4 ? (p.sliding === 1 ? 2 : 0) : (p.stuck || p.stopped ? 2 : 0)) - p.age * 0.05;
+    if (!best || score > best.sc) best = { p: p, sc: score };
+  }
+  sel = best ? best.p : null;
+}
+function tagAt(par, x, y, s) {
+  let w = 10; for (const c of s) w += c.charCodeAt(0) > 0x2e80 ? 11.5 : 7.2;
+  el('rect', { x: x, y: y - 11, width: w, height: 15, class: 'pc-tg' }, par);
+  el('text', { x: x + 5, y: y, class: 'pc-tt' }, par, s);
+  return w;
+}
+function arrow(par, x1, y1, x2, y2, col) {
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  el('line', { x1: x1, y1: y1, x2: x2, y2: y2, style: 'stroke:' + col + ';stroke-width:1.3' }, par);
+  if (L < 4) return;
+  const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = 5.5;
+  el('polygon', { points: [x2, y2, x2 - ux * h - uy * h * 0.5, y2 - uy * h + ux * h * 0.5, x2 - ux * h + uy * h * 0.5, y2 - uy * h - ux * h * 0.5].join(','), style: 'fill:' + col }, par);
+}
+const STC = ['var(--ink)', 'var(--acc)', 'var(--hfl)'];
+function drawBg() {
+  clear(gBg);
+  if (beh === 4) {
+    const x0 = 352; let y = 22;
+    el('text', { x: x0, y: y, class: 'pc-mu' }, gBg, '@sliding');
+    [['0', '未粘附'], ['1', '正在滑'], ['2', '本帧刚脱离']].forEach((r, i) => {
+      y += 18; el('circle', { cx: x0 + 4, cy: y - 4, r: 3.5, style: 'fill:' + STC[i] }, gBg);
+      el('text', { x: x0 + 14, y: y, class: 'pc-mu', style: 'fill:var(--ink)' }, gBg, r[0]);
+      el('text', { x: x0 + 28, y: y, class: 'pc-zh' }, gBg, r[1]);
+    });
+  } else {
+    const t = ['穿过去，不做任何改变', '撞到即 dead，当步删掉', '检测那一刻停下：位置不一定在面上', '记住锚点，每步吸回去', ''][beh];
+    el('text', { x: 520, y: 22, class: 'pc-zh', style: 'text-anchor:end' }, gBg, BEH[beh] + '：' + t);
+  }
+}
+function drawSurf() {
+  clear(gSf);
+  for (const name of ['ramp', 'ground']) {
+    const T = xf(name, S.t, S.moving), W = GEO[name].pts.map(q => ptransform(T, q));
+    el('polyline', { points: W.map(q => X(q[0]) + ',' + Y(q[1])).join(' '), class: 'pc-sf' }, gSf);
+    for (let i = 0; i + 1 < W.length; i++) {             // 下侧短斜线：工程图里的"实体面"
+      const a = W[i], b = W[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L * 68 / 12);
+      const N = vtransform(T, primuvN(name, i));
+      for (let j = 1; j < n; j++) {
+        const u = j / n, x = X(a[0] + (b[0] - a[0]) * u), y = Y(a[1] + (b[1] - a[1]) * u);
+        el('line', { x1: x, y1: y, x2: x - N[0] * 6 - 4, y2: y + N[1] * 6 + 1, class: 'pc-ht' }, gSf);
+      }
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      el('text', { x: X(m[0]) - N[0] * 22 - 14, y: Y(m[1]) + N[1] * 22 + 4, class: 'pc-mu' }, gSf, 'prim ' + i);
+    }
+    W.forEach(q => el('circle', { cx: X(q[0]), cy: Y(q[1]), r: 2.5, class: 'pc-vx' }, gSf));
+    const lab = W[name === 'ramp' ? 0 : 1];
+    el('text', { x: X(lab[0]) + (name === 'ramp' ? -16 : -4), y: Y(lab[1]) + (name === 'ramp' ? 36 : -8), class: 'pc-mu', style: name === 'ramp' ? '' : 'text-anchor:end' }, gSf, GEO[name].path);
+  }
+}
+function draw() {
+  drawSurf(); clear(gPts); clear(gAnn);
+  for (const m of S.marks) { const x = X(m.P[0]), y = Y(m.P[1]); el('path', { d: 'M' + (x - 4) + ',' + (y - 4) + 'l8,8m0,-8l-8,8', style: 'stroke:var(--hbd);stroke-width:1.4;opacity:' + Math.min(1, m.life * 2).toFixed(2) }, gPts); }
+  for (const p of S.ps) {
+    if (beh === 4 && p.ray) {
+      el('line', { x1: X(p.ray.o[0]), y1: Y(p.ray.o[1]), x2: X(p.ray.o[0] + p.ray.d[0]), y2: Y(p.ray.o[1] + p.ray.d[1]), class: 'pc-ray' }, gPts);
+    }
+    const col = beh === 4 ? STC[p.sliding] : p.stuck ? 'var(--acc)' : p.stopped ? 'var(--mute)' : 'var(--ink)';
+    el('circle', { cx: X(p.P[0]), cy: Y(p.P[1]), r: 3.5, style: 'fill:' + col }, gPts);
+  }
+  const lines = ['行为 ' + BEH[beh] + ' · 第 ' + S.step + ' 步 · 粒子 ' + S.ps.length + ' 个' + (S.moving ? ' · 面在动' : '')];
+  if (sel && S.ps.indexOf(sel) >= 0) {
+    const p = sel, px = X(p.P[0]), py = Y(p.P[1]);
+    el('circle', { cx: px, cy: py, r: 8, style: 'fill:none;stroke:var(--acc);stroke-width:1;filter:drop-shadow(0 0 4px var(--glow))' }, gAnn);
+    const f = x => x.toFixed(2);
+    const label = beh === 4 ? 'sliding ' + p.sliding : p.stuck ? 'STICK' : p.stopped ? 'STOP' : '自由';
+    el('path', { d: 'M' + (px + 6) + ',' + (py - 6) + 'L' + (px + 22) + ',' + (py - 26) + 'h6', class: 'pc-ld' }, gAnn);
+    tagAt(gAnn, px + 28, py - 22, label.toUpperCase());
+    if (beh === 4 && p.ray) {
+      const o = p.ray.o, e = [o[0] + p.ray.d[0], o[1] + p.ray.d[1]];
+      el('line', { x1: X(o[0]), y1: Y(o[1]), x2: X(e[0]), y2: Y(e[1]), style: 'stroke:var(--acc);stroke-width:1.2;stroke-dasharray:3 2' }, gAnn);
+      el('circle', { cx: X(o[0]), cy: Y(o[1]), r: 2.5, style: 'fill:none;stroke:var(--acc)' }, gAnn);
+      el('text', { x: X(o[0]) - 10, y: Y(o[1]) - 6, class: 'pc-it', style: 'text-anchor:end' }, gAnn, 'P + 2d·N');
+      el('text', { x: X(e[0]) - 8, y: Y(e[1]) + 14, class: 'pc-it', style: 'text-anchor:end' }, gAnn, '−N · 4d');
+    }
+    if (beh === 4 || (!p.stuck && !p.stopped)) arrow(gAnn, px, py, px + p.v[0] * 8, py - p.v[1] * 8, '#8fe3f5');
+    if (p.stuck) {
+      arrow(gAnn, px, py, px + p.v[0] * 30, py - p.v[1] * 30, '#8fe3f5');
+      lines.push('选中：pospath ' + GEO[p.pospath].path + ' · posprim ' + p.posprim + ' · posuv (' + f(p.posuv) + ', 0)');
+      lines.push('P = ptransform(primuv(P))  v = vtransform(primuv(v)) = (' + f(p.v[0]) + ', ' + f(p.v[1]) + ')' + (S.moving ? '：跟着面走' : '：面不动，v = 0'));
+    } else if (p.stopped) {
+      const H = p.hitP;
+      el('line', { x1: px, y1: py, x2: X(H[0]), y2: Y(H[1]), style: 'stroke:var(--hbd);stroke-width:1' }, gAnn);
+      el('text', { x: px + 10, y: py + 16, class: 'pc-it', style: 'fill:var(--hbd)' }, gAnn, 'δ');
+      lines.push('选中：Stop 停在离面 δ = ' + f(Math.abs(p.delta)) + ' 处（' + (p.delta > 0 ? '已压进面里' : '还在面外') + '），不一定在碰撞表面上');
+      lines.push(S.moving ? '面在动：Stop 的粒子留在原地，不跟面走（对比 Stick）' : '偏差来自检测精度：这一步走完才发现穿过了面');
+    } else if (beh === 4) {
+      lines.push('选中：sliding ' + p.sliding + (p.pospath ? ' · pospath ' + GEO[p.pospath].path + ' · posprim ' + p.posprim + ' · posuv (' + f(p.posuv) + ', 0)' : ' · 锚点已清空') + (p.event ? ' · ' + p.event : ''));
+      if (p.vn != null) lines.push('v·N / |v| = ' + p.vn.toFixed(3) + '（> 0.01 就松手）');
+      if (p.ray) lines.push('射线：起点 P + 2d·N，方向 −N，长 4d（d = ' + p.ray.dist.toFixed(3) + '）→ ' + (p.ray.hit ? '命中 prim ' + p.ray.hit.prim + '，P 吸回曲面' : '未命中，彻底松手'));
+    } else {
+      lines.push('选中：' + (beh === 0 ? '自由飞行，撞到面也直接穿过' : '自由飞行，还没撞到'));
+    }
+  } else lines.push('点一颗粒子看它的状态和锚点');
+  ro.innerHTML = '';
+  lines.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (!i) s.style.color = 'var(--ink)'; ro.appendChild(s); });
+  $('play').textContent = playing ? '暂停' : '播放';
+  for (let i = 0; i < 5; i++) $('b' + i).classList.toggle('on', i === beh);
+  $('mv').classList.toggle('on', moving);
+  $('mv').textContent = '面在动：' + (moving ? '开' : '关');
+}
+function tick() { step(S); if (!sel || S.ps.indexOf(sel) < 0) autoSel(); }
+let lastT = 0, accT = 0;
+function loop(t) {
+  if (!playing) return;
+  if (!lastT) lastT = t;
+  accT += Math.min(200, t - lastT); lastT = t;
+  let n = 0;
+  while (accT >= DT * 1000 && n < 4) { tick(); accT -= DT * 1000; n++; }
+  draw(); requestAnimationFrame(loop);
+}
+function play(on) { playing = on; lastT = 0; accT = 0; if (on) requestAnimationFrame(loop); draw(); }
+for (let i = 0; i < 5; i++) $('b' + i).addEventListener('click', () => { beh = i; reset(); drawBg(); draw(); });
+$('mv').addEventListener('click', () => { moving = !moving; S.moving = moving; draw(); });
+$('play').addEventListener('click', () => play(!playing));
+$('one').addEventListener('click', () => { playing = false; tick(); draw(); });
+$('reset').addEventListener('click', () => { reset(); draw(); });
+svg.addEventListener('click', e => {
+  const m = svg.getScreenCTM(); if (!m) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(m.inverse());
+  let best = null, bd = 400;
+  for (const p of S.ps) { const d = (X(p.P[0]) - q.x) ** 2 + (Y(p.P[1]) - q.y) ** 2; if (d < bd) { bd = d; best = p; } }
+  if (best) { sel = best; draw(); }
+});
+reset(); drawBg(); draw();
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce && 'IntersectionObserver' in window) {
+  let started = false;
+  new IntersectionObserver(es => { if (!started && es[0].isIntersecting) { started = true; play(true); } }, { threshold: 0.4 }).observe(svg);
+}
+}
+</script>
+</figure>
+<h2 id="stick每步吸回锚点">Stick：每步吸回锚点</h2>
+<p>把粒子重新吸附到 <span class="citation" data-cites="pospath">@pospath</span> / <span class="citation" data-cites="posprim">@posprim</span> / <span class="citation" data-cites="posuv">@posuv</span> 记下的那块几何面上，并同步它的速度：</p>
+<pre class="c"><code>if (s@pospath != &quot;&quot; &amp;&amp; i@posprim &gt;= 0)            // 防御：刚释放或数据无效时不访问
+{
+    string oppath = s@pospath;                     // ① 目标几何的路径
+
+    @P = primuv(oppath, &quot;P&quot;, i@posprim, v@posuv);  // ② 在几何本地空间取位置 P(u,v)
+    @P = ptransform(oppath, &quot;space:current&quot;, @P);  // ③ 转到当前（POP / 世界）空间
+
+    @v = primuv(oppath, &quot;v&quot;, i@posprim, v@posuv);  // ④ 在几何本地空间取插值后的速度
+    @v = vtransform(oppath, &quot;space:current&quot;, @v);  // ⑤ 向量用 vtransform（不含平移）
+}</code></pre>
+<p>primuv 的参数顺序是 (geometry, attrib, primnum, uv)，返回值在几何本地空间。对三角形它按重心坐标插值，对四边形是双线性插值，对 NURBS / 细分曲面按曲面公式（原文写作”对 polygon 做三角重心插值”，四边形并不是，这里改正）。</p>
+<p>点用 ptransform，向量用 vtransform。ptransform 处理点坐标，包括旋转、缩放、平移和父级层级（space:current 指当前 DOP / OBJ 空间）；vtransform 只应用旋转和缩放、不加平移。漏了 vtransform 的隐患：目标 mesh 恰好和世界坐标对齐时看不出问题，一旦 mesh 有缩放、旋转或层级嵌套，没转换的 <span class="citation" data-cites="v">@v</span> 就在错误的空间里，下游的摩擦、阻尼、后续碰撞会出现”滑”或”穿”。只要几何体有动画，或者粒子所在的 DOP / OBJ 有不同的父子层级，这一步就必须做。</p>
+<p>防御式写法 s@pospath != “” &amp;&amp; i@posprim &gt;= 0 放在外面，既避免访问非法几何，也方便以后在同一个 Wrangle 里扩展”脱离曲面”的逻辑——下面的 Slide 就是这个扩展。</p>
+<h2 id="slide三态状态机-沿-n-射线再投影">Slide：三态状态机 + 沿 −N 射线再投影</h2>
+<p>这段代码实际跑在 POP Wrangle 里，驱动的是 Stick-on-Collision / Sliding 那类行为（原笔记标题写”Vellum”不准确；FLIP 求解器里也有同名但机制不同的 Stick on Collision）。粒子用 <span class="citation" data-cites="sliding">@sliding</span> 三种整数状态让其他节点快速判断走哪条分支：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><span class="citation" data-cites="sliding">@sliding</span></th>
+<th>含义</th>
+<th>本段代码做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>未粘附</td>
+<td>不处理</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>已粘附、正在滑</td>
+<td>检查是否脱离；没脱离就重新投影到曲面</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>本帧刚脱离</td>
+<td>只在这一帧保持 2，阻止同一帧又被碰撞贴回，下一帧降为 0</td>
+</tr>
+</tbody>
+</table></div>
+<p>每一步的流程：</p>
+<pre class="txt"><code>slide_step(p):
+    if p.sliding == 2: p.sliding = 0; return
+    if p.sliding != 1: return
+    (spos, snml) = 锚点在当前空间的位置与法线
+    if v 朝法线外侧 且 法向分量 / |v| &gt; 0.01: 松手 (sliding = 2, 清锚点); return
+    d = |P − spos|;  if d &lt; 1e-5: return
+    射线: 起点 P + 2d·N, 方向 −N, 长度 4d   (在几何本地空间求交)
+    命中: 新锚点 = 命中点, P = 锚点, sliding = 1
+    未命中: 彻底松手 (sliding = 0, 清锚点)</code></pre>
+<p>整理后的 VEX：</p>
+<pre class="c"><code>// 持久化的 per-particle 属性
+int    @sliding = 0;   // 0 = 未粘附  1 = 正在滑动  2 = 本帧刚脱离
+string @pospath = &quot;&quot;;  // 被粘附目标的 SOP/DOP 路径
+int    @posprim = -1;  // 目标几何的 primitive 编号
+vector @posuv   = 0;   // 该 primitive 上的 (u,v)
+
+// 刚脱离的粒子下一帧回到 0（补）
+if (@sliding == 2) { @sliding = 0; return; }
+if (@sliding != 1 || @pospath == &quot;&quot; || @posprim &lt; 0) return;
+
+// 1. 取锚点：几何本地空间取 P/N，再转到当前空间
+string oppath = @pospath;
+vector spos = primuv(oppath, &quot;P&quot;, @posprim, @posuv);
+vector snml = primuv(oppath, &quot;N&quot;, @posprim, @posuv);
+spos = ptransform(oppath, &quot;space:current&quot;, spos);
+snml = normalize(ntransform(oppath, &quot;space:current&quot;, snml));
+
+// 2. 脱离判定：速度朝法线外侧，且法向分量占总速度比例 &gt; 0.01
+float vn = dot(snml, @v);
+if (vn &gt; 0 &amp;&amp; vn / length(@v) &gt; 0.01)
+{
+    @sliding = 2;
+    @pospath = &quot;&quot;;
+    @posprim = -1;
+    @posuv   = 0;
+    return;
+}
+
+// 3. 几乎没移动就不用回投
+float distancemoved = distance(@P, spos);
+if (distancemoved &lt; 1e-5) return;
+
+// 4. 构造搜索射线：起点沿法线抬到表面外 2×位移处，朝 −N 打，长度 4×位移
+vector iray = -snml * (2 * distancemoved);
+vector istart = @P - iray;      // = P + N·2d，在表面外侧
+iray *= 2;                      // 长度 ≈ 4d，足以穿过表面
+
+// 5. 求交必须在几何本地空间做
+istart = ptransform(oppath, istart);
+iray   = vtransform(oppath, iray);
+
+vector pos;
+float  iu, iv;
+int iprim = intersect(oppath, istart, iray, pos, iu, iv);   // 原文缺 int iprim 声明，这里补上
+
+if (iprim &gt;= 0)
+{
+    // 6. 命中：写回新锚点，并把位置强行吸回曲面
+    @posprim = iprim;
+    @posuv   = set(iu, iv, 0);
+    @P = primuv(oppath, &quot;P&quot;, iprim, @posuv);
+    @P = ptransform(oppath, &quot;space:current&quot;, @P);
+    @sliding = 1;               // 原文没写 sliding = 1 放在哪，这里补在命中分支
+}
+else
+{
+    // 7. 未命中：彻底松手
+    @sliding = 0;
+    @pospath = &quot;&quot;;
+    @posprim = -1;
+    @posuv   = 0;
+}</code></pre>
+<p>几点说明。脱离判定里 dot(N, v) / length(v) 是速度方向抬离表面角度的正弦，阈值 0.01 约等于 0.57°，用来防数值噪声误判；一旦脱离立即清空锚点。射线起点：原文注释一处说”把起点移到粒子背后”、一处说”起点在粒子前方”，互相矛盾；实际是 istart = P − iray = P + 2d·N，起点在表面外侧，沿 −N 朝表面打，这样不会先撞到背面（这里改正）。搜索长度按本帧位移自适应放大，曲面曲率大时也能打中。空间转换是一个来回：primuv 从几何空间取数据 → 转到当前空间判断 → 求交前再把射线转回几何空间。ntransform 之后补了 normalize，因为有缩放时法线长度不再是 1；开头两行”2 → 0”和”只处理 1”也是补的，原文只说”由外部逻辑跳过”“下一帧自动降为 0”，没给代码。</p>
+<blockquote class="src"><p>原笔记（3 篇）：Collision Behavior、Sticking、Stick-on-Collision / Sliding（Vellum）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="pop-step.html"><span>← 11</span>POP 一步的流程</a><div></div></nav>
+</main>
+</body>
+</html>

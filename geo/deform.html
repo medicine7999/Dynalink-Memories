@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>形变与捕获 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="remesh.html" aria-label="上一篇">←</a><span class="dim mono">31 / 36</span><a href="vex-lookup.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>31</b>　运算</div><h1>形变与捕获</h1></div>
+<article>
+<p>驱动类形变都分两步：先”捕获”，给模型上每个点记下它相对一个简单控制物（规则格子，或一个低模/点笼）的位置；控制物动了以后，再按记下的相对位置把点”重建”出来。经典 FFD 用规则格子加三线性权重，Point Deform 用一个点笼加近点权重，区别就在”相对谁记、记什么”。</p>
+<p>至于 Point Deform 和 Bend 这类节点该怎么从原理上归类，见 <a href="energy.html">几何节点背后的能量最小化</a>：那里把形变类节点分成三类：Bend、Twist、Transform 是显式公式 x’ = F(x)，每点独立算；Point Deform 和 Lattice 是捕获插值，x’ = Σ wₖ Tₖ(x)，要邻居但一次算完；Smooth、Remesh 这类才是迭代的能量最小化。</p>
+<h2 id="ffd-与点笼两种做法">FFD 与点笼两种做法</h2>
+<p>经典 FFD（Free-Form Deform，自由形变）在 Houdini 里是 Lattice SOP（原文写作”Lattice SOP + Deform SOP”；Lattice SOP 自己就完成 FFD，三个输入分别是模型、静止格子、变形后的格子，Deform SOP 是给骨骼捕获做蒙皮形变的，不属于这里，这里改正）。捕获阶段建一个规则的 I×J×K 控制点格子包住模型，算出每个顶点所在的格子单元和它在单元里的局部坐标 (s, t, u)，这就是三线性权重。驱动阶段控制点移动，用三线性插值得到顶点新位置。它适合任何封闭模型，但格子对大量凹洞”空扣”，浪费。每点只需存所在格子号和 3 个局部坐标。三线性插值很便宜，麻烦在捕获时要生成格子。</p>
+<p>Point Deform SOP（H16+）基于点笼/Point Cloud。捕获阶段对”静态笼”或”低模动画 mesh”做近点捕获：每个模型点记下笼上半径内的若干个点和对应权重。驱动阶段，用每个笼点及其邻居在静止和变形两种状态下的位置估出一个局部变换（旋转加平移），把模型点按权重混合这些变换重建出来。只要有拓扑一致（点数和点序一致）的低模/笼子就行，凹洞、薄片都 OK。性能瓶颈在捕获时的近点搜索（见 <a href="pc-query.html">Point Cloud 半径查询</a>），以及驱动时每个笼点都要算局部变换。（原文把它写成”重新查询对应三角形，用 primnum + uvw 或重心坐标重建”，那是按面捕获的做法，Point Deform 只看点，不依赖三角形，这里改正。）</p>
+<p>按面捕获的思路在 Houdini 里对应 Attribute Interpolate SOP：事先用 xyzdist() 或 Ray SOP 记下每个点落在哪个面（primnum）和面内参数坐标（uvw/重心坐标），面动了以后在当前位置按同样的 primnum + uvw 把点放回去（射线和最近点查询见 <a href="accel-ray.html">加速结构与射线求交</a>）。（原表在 Point Deform 一栏还列了 Skin SOP；Skin SOP 是把一串曲线蒙成曲面的建模节点，不是形变节点，这里去掉。）</p>
+</article>
+<nav class="pn"><a href="remesh.html"><span>← 30</span>重新划分 mesh</a><a class="n" href="vex-lookup.html"><span>32 →</span>VEX 与 VOP 按语义查找</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视角主义 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="structure.html" aria-label="上一篇">←</a><span class="dim mono">17 / 25</span><a href="semantic.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>17</b>　方法论　·　引用 1 篇笔记</div><h1>视角主义</h1></div>
+<article>
+<p>不存在脱离视角的客观事实，一切认识、解释和评价都是某个主体从某个视角做出的；单一视角只照到事物的一个侧面。所以要认识得更全面，办法不是丢掉视角，而是汇集和切换尽可能多的视角。我整理笔记时用的两条排法，就是这条原则落到手上的样子。</p>
+<h2 id="原页的四条">原页的四条</h2>
+<p>视角主义是由哲学家尼采提出的认识论概念，不存在独立于视角之外的客观事实或绝对真理，一切认识、解释和评价都是特定主体在特定视角下构建的结果。</p>
+<p>认识不可能脱离认知主体的生理条件、历史背景、语言结构和文化情境。不存在一个中立、客观、能够俯瞰全貌的无视角之见。</p>
+<p>认识即解释：事实并非客观静止地等待被发现，而是通过特定视角的解释被建构。</p>
+<p>主观视角的有限性与可叠加性：单一视角仅能展现事物的特定侧面。获得更全面认识的途径并非摒弃视角，而是汇集和切换尽可能多的不同视角。</p>
+<h2 id="我怎么用多视角几何笔记的两条排法">我怎么用多视角：几何笔记的两条排法</h2>
+<p>几何笔记我按两条线看：一条是数据结构视角，几何体按怎么存来分类，Point Cloud、mesh、Volume 三类，曲线单列；另一条是操作视角，按跨越这些结构的运算来分，比如邻域查询、扩散与邻域不平衡算子（拉普拉斯 ∇²）、梯度与法线、距离与内外、测地线，曲线结构和曲线建模的运算放在一起。同一篇笔记在两种排法里各有一个位置：mesh 上的拉普拉斯，在数据结构视角里和半边邻接、面法线放一起，在操作视角里和 Point Cloud 上的拉普拉斯、Volume 上的卷积核放一起。两条叠起来就是几何笔记库首页那张”运算 × 数据结构”的表，它的一句话总结是”同一种运算换一种结构，变的只是邻居从哪里来”。（补写：这两种排法来自你在项目里说过的话，不是这页原有的内容。）</p>
+<p>这正是原页最后一条的用法。只按数据结构排，看不出 Smooth、热方法测地线、SDF 模糊其实是同一种运算；只按运算排，又看不出一种结构上哪些事做起来顺手、哪些要先转换。“获得更全面认识的途径并非摒弃视角，而是汇集和切换尽可能多的不同视角”，所以两种排法都留着，按手头的问题切换。（补写）</p>
+<figure class="f-cl-perspective box"><span class="tag">图 · 两条排法</span>
+<style>
+.f-cl-perspective{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-perspective svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-perspective .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-perspective button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-perspective button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-perspective button.main,.f-cl-perspective button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-perspective .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:6.8em}
+.f-cl-perspective .ro span{display:block;color:var(--mute)}
+.f-cl-perspective .cd{transition:transform .7s cubic-bezier(.4,0,.2,1),opacity .4s;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.f-cl-perspective .cd{transition:none}}
+.f-cl-perspective .cr{fill:var(--plane);fill-opacity:.4;stroke:var(--rule);stroke-width:1}
+.f-cl-perspective .c1{font:12px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-perspective .c2{font:11px sans-serif;fill:var(--faint);pointer-events:none}
+.f-cl-perspective .dt{fill:var(--mute)}
+.f-cl-perspective .cd.sib .cr{fill:var(--hov);fill-opacity:1;stroke:var(--acc)}
+.f-cl-perspective .cd.sib .dt{fill:var(--acc)}
+.f-cl-perspective .cd.on .cr{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-perspective .cd.on .c1,.f-cl-perspective .cd.on .c2{fill:var(--accink)}
+.f-cl-perspective .cd.on .dt{fill:var(--accink)}
+.f-cl-perspective .cd.dim{opacity:.55}
+.f-cl-perspective .tg{fill:var(--accfill)}
+.f-cl-perspective .tg.dim{fill:var(--line)}
+.f-cl-perspective .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-perspective .tt.dim{fill:var(--mute)}
+.f-cl-perspective .cap{font:13px sans-serif;fill:var(--mute)}
+.f-cl-perspective .rl{font:12px sans-serif;fill:var(--mute)}
+.f-cl-perspective .rl.on{fill:var(--acc)}
+.f-cl-perspective .em{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}
+.f-cl-perspective .gl{stroke:var(--line);stroke-width:1}
+.f-cl-perspective .band{fill:var(--glow);fill-opacity:.18}
+.f-cl-perspective .ma{font:italic 13px Georgia,serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 272" role="img" aria-label="同一组几何笔记卡片，在数据结构视角（按 Point Cloud、mesh、曲线、Volume 分组）、操作视角（按邻域查询、扩散与拉普拉斯、梯度与法线、距离与内外分组）和两者叠成的表之间切换">
+<g class="f-cl-perspective-bg"></g>
+<g class="f-cl-perspective-cards"></g>
+<text class="ma" x="14" y="262">同一种运算换一种结构，变的只是邻居从哪里来</text>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-v="s">数据结构视角</button>
+<button type="button" data-v="o">操作视角</button>
+<button type="button" data-v="m">两个叠起来</button>
+<button type="button" data-op="play">▶ 来回切换</button>
+</div>
+<p class="ro" id="f-cl-perspective-ro"></p>
+<figcaption>卡片是几何笔记库里的十四个条目，卡片本身不变，变的是排法。数据结构视角按怎么存分组，操作视角按跨结构的运算分组，"两个叠起来"就是几何笔记库首页那张"运算 × 数据结构"表，虚线格是还空着的组合。点一张卡片，读数行写它在两种排法里分别和谁一组。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-perspective');
+const bg = root.querySelector('.f-cl-perspective-bg'), cg = root.querySelector('.f-cl-perspective-cards');
+const ro = root.querySelector('#f-cl-perspective-ro');
+const S = ['Point Cloud', 'mesh', '曲线', 'Volume'];
+const O = ['邻域查询', '扩散与拉普拉斯', '梯度与法线', '距离与内外'];
+const C = [
+  ['半径查询', 0, 0], ['半边与邻接', 1, 0], ['前后 vertex', 2, 0], ['VDB 树', 3, 0],
+  ['拉普拉斯', 0, 1], ['拉普拉斯', 1, 1], ['曲线平滑', 2, 1], ['卷积与核函数', 3, 1],
+  ['面法线与点法线', 1, 2], ['切线与标架', 2, 2], ['SDF 梯度', 3, 2],
+  ['粒子转距离场', 0, 3], ['热方法测地线', 1, 3], ['SDF 与布尔', 3, 3],
+];
+const CW = 122, MW = 104, CH = 34, Y0 = 58, DY = 42;
+const VIEW = {
+  s: { name: '数据结构视角', cap: '数据结构视角：按几何体怎么存来分组', note: '几何体按存储方式分类：Point Cloud、mesh、Volume 三类，曲线单列' },
+  o: { name: '操作视角', cap: '操作视角：按跨越结构的运算来分组', note: '按运算分类：同一种运算在每种结构上各有一个版本，区别是邻居从哪里来' },
+  m: { name: '两个叠起来', cap: '两个叠起来：行是运算，列是数据结构', note: '汇集两个视角：每张卡片落在一格，一眼看到同行同列的亲戚和还空着的格子' },
+};
+let view = 's', sel = 5, timer = null;
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s, dim) { const w = tw(s) + 12; return `<rect class="tg${dim ? ' dim' : ''}" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt${dim ? ' dim' : ''}" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+let h = '';
+C.forEach((c, i) => {
+  h += `<g class="cd" data-i="${i}"><rect class="cr" x="0" y="0" width="${CW}" height="${CH}"/>` +
+    `<circle class="dt" cx="8" cy="${CH / 2}" r="3"/>` +
+    `<text class="c1" x="16" y="15">${c[0]}</text><text class="c2" x="16" y="28"></text></g>`;
+});
+cg.innerHTML = h;
+const cards = Array.from(cg.querySelectorAll('.cd'));
+
+function place(i) {
+  const c = C[i];
+  if (view === 'm') return { x: 104 + c[1] * 106, y: Y0 + c[2] * DY, w: MW, sub: '' };
+  const g = view === 's' ? c[1] : c[2], other = view === 's' ? c[2] : c[1];
+  const rank = C.filter((d, k) => (view === 's' ? d[1] : d[2]) === g && (view === 's' ? d[2] : d[1]) < other).length;
+  return { x: 14 + g * 130, y: Y0 + rank * DY, w: CW, sub: view === 's' ? O[c[2]] : S[c[1]] };
+}
+function groupOf(i, v) { return v === 's' ? C[i][1] : C[i][2]; }
+function mates(i, v) { return C.map((c, k) => k).filter(k => k !== i && groupOf(k, v) === groupOf(i, v)).map(k => C[k][0] + (C[k][0] === '拉普拉斯' ? '（' + S[C[k][1]] + '）' : '')); }
+
+function drawBg() {
+  const sc = C[sel];
+  let s = `<text class="cap" x="14" y="22">${VIEW[view].cap}</text>`;
+  if (view === 'm') {
+    s += `<rect class="band" x="100" y="${Y0 + sc[2] * DY - 4}" width="432" height="${CH + 8}"/>`;
+    s += `<rect class="band" x="${101 + sc[1] * 106}" y="${Y0 - 4}" width="110" height="${DY * 4 + 2}"/>`;
+    S.forEach((n, i) => { s += tag(104 + i * 106, 30, n, i !== sc[1]); });
+    O.forEach((n, r) => {
+      s += `<text class="rl${r === sc[2] ? ' on' : ''}" x="8" y="${Y0 + r * DY + 21}">${n}</text>`;
+      s += `<line class="gl" x1="8" x2="532" y1="${Y0 + r * DY + CH + 4}" y2="${Y0 + r * DY + CH + 4}"/>`;
+      S.forEach((_, ci) => { if (!C.some(c => c[1] === ci && c[2] === r)) s += `<rect class="em" x="${104 + ci * 106}" y="${Y0 + r * DY}" width="${MW}" height="${CH}"/>`; });
+    });
+  } else {
+    const names = view === 's' ? S : O, g = groupOf(sel, view);
+    names.forEach((n, i) => {
+      s += tag(14 + i * 130, 30, n, i !== g);
+      const cnt = C.filter((c, k) => groupOf(k, view) === i).length;
+      s += `<line class="gl" x1="${14 + i * 130 + 4}" x2="${14 + i * 130 + 4}" y1="${Y0 - 6}" y2="${Y0 + (cnt - 1) * DY + CH}"/>`;
+    });
+  }
+  bg.innerHTML = s;
+}
+function draw() {
+  const sc = C[sel];
+  cards.forEach((el, i) => {
+    if (i >= C.length) return;
+    const p = place(i);
+    el.style.transform = `translate(${p.x}px,${p.y}px)`;
+    const r = el.querySelector('.cr'); if (r) r.setAttribute('width', p.w);
+    const t2 = el.querySelector('.c2'); if (t2) t2.textContent = p.sub;
+    const sib = view === 'm' ? (C[i][1] === sc[1] || C[i][2] === sc[2]) : groupOf(i, view) === groupOf(sel, view);
+    el.classList.toggle('on', i === sel);
+    el.classList.toggle('sib', i !== sel && sib);
+    el.classList.toggle('dim', !sib && i !== sel);
+  });
+  drawBg();
+  root.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('main', b.dataset.v === view));
+  const nm = sc[0] + (sc[0] === '拉普拉斯' ? '（' + S[sc[1]] + '）' : '');
+  ro.innerHTML = `${VIEW[view].name}　选中：${nm}　结构 = ${S[sc[1]]}，运算 = ${O[sc[2]]}` +
+    `<span>数据结构视角里同组：${mates(sel, 's').join('、') || '无'}</span>` +
+    `<span>操作视角里同组：${mates(sel, 'o').join('、') || '无'}</span>` +
+    `<span>${VIEW[view].note}</span>`;
+}
+function stop() {
+  if (timer) { clearInterval(timer); timer = null; }
+  const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '▶ 来回切换';
+}
+cg.addEventListener('click', e => {
+  const t = e.target.closest('.cd'); if (!t || t.dataset.i === undefined) return;
+  sel = +t.dataset.i; draw();
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v) { stop(); view = b.dataset.v; draw(); return; }
+  if (b.dataset.op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '❚❚ 暂停';
+    const order = ['s', 'o', 'm'];
+    timer = setInterval(() => { view = order[(order.indexOf(view) + 1) % 3]; draw(); }, 2200);
+  }
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="约束动力学从粒子视角起步">约束动力学：从粒子视角起步</h2>
+<p>约束动力学我从粒子视角起步：刚体（Bullet）和 PBD（Vellum）都是粒子在动，区别只在约束加在哪个物理属性上，Bullet 加在 velocity 上，Vellum 加在 position 上。先站在这个视角上，两套求解器就不是两个话题，而是同一件事换了一个下手的属性；讲解页也按这个视角排顺序（见 Constraints Dynamics 的讲解页）。（补写：同样来自你在项目里说过的话。）</p>
+<p>换视角不等于换结论，而是换一个能让当前问题变简单的切面。同一个库里，<a href="category.html">范畴论</a>那页讲的”不看对象内部元素、只看对象之间的映射”，是数学里同一种视角切换；<a href="semantic.html">语义元</a>把编程术语按层拆开，也是先换到一个能看清层级的视角再排。（补写）</p>
+<blockquote class="src"><p>原笔记（1 篇）：视角主义</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="structure.html"><span>← 16</span>结构与解构</a><a class="n" href="semantic.html"><span>18 →</span>语义元：拆解编程术语</a></nav>
+</main>
+</body>
+</html>

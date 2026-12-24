@@ -1,0 +1,176 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Computing Language 分拣清单</title><style>:root{color-scheme:dark;--bg:#0a0a0a;--panel:#0e0e0d;--line:#2a2a28;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans SC","PingFang SC","Hiragino Sans",sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px 80px}a{color:#d8c79a}nav a{color:var(--mute);text-decoration:none}
+h1{font-size:30px;margin:18px 0 10px}h2{margin-top:2em;border-bottom:1px solid var(--line);padding-bottom:4px}
+code{font-family:"JetBrains Mono",monospace;background:var(--panel);padding:1px 4px;border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:4px 8px;vertical-align:top}
+blockquote{color:var(--mute);border-left:3px solid var(--line);margin:0;padding-left:14px}</style></head><body><main><nav><a href="../index.html#todo">← 返回知识架构</a></nav><h1>Computing Language 分拣清单</h1>
+<p>2026-12-22 读完全部 59 篇（硬件 25、方法论 22、HDK与VEX 7、剧本 2、无分类 3；库里没有子页面）。页面上的评论也读了，一共 4 条，都在硬件那批：context和kernel 1 条、opencl和vex 1 条、寄存器 2 条（其中 1 条已解决），都是你留的，context和kernel 那条和寄存器已解决那条看起来是把回答粘进了评论。这份清单只是建议，Notion 里一个字都没动。每篇只出现一次。合并时主页留下，其余页面的要点并进主页，"要保留"后面写的是并过去时不能丢的东西，多半是你自己的原话、直觉、实测数字和评论。</p>
+<p>总数：丢掉 1；合并 9 组（9 篇主页吸收 20 篇）；做成 HTML 讲解页 4；单独重写 4；原样保留 7；迁到库外 12；待你拍板 2，另加 5 个要你定的问题。</p>
+<p>先说一个事实：你记得的"9950X 功耗测试"那篇，就是本库的「CPU 与 GPU 调节能耗的原理：电压-频率曲线」（开头写着"本机实测"，9950X 跑 FLIP、RTX 5070 跑 XPU 的数字都在里面），库里没有另一篇单独的 9950X 页面。这是我按内容对上的判断。</p>
+<h2>这个库的骨架</h2>
+<p>这个库其实是两条互不相干的线加一堆该走的页。技术那条线可以排成"一行 VEX 一路往下走到晶体管"：</p>
+<pre><code>一行 VEX：density = mask * noise(position) + falloff
+ │
+ ├─ 要不要写成 VEX      节点 vs VEX：按&quot;理解一个意图要看几个地方&quot;划边界
+ ├─ 编译栈  名字→地址   DSO 注册 → 签名查表 → vcc 出字节码 → LLVM JIT 出本机码 → 按代码内容缓存
+ ├─ 数据栈  名字→字节   属性字典 → GA_Index → GA_Offset → 页号 + 页内偏移（1024 元素一页，写时复制）
+ ├─ 调度               TBB 多线程 × SIMD lane；点模式是隐式并行循环，Detail 模式退成单线程
+ │      ──── 接缝：数据栈第 12 节&quot;内存墙&quot;：瓶颈是搬运，不是算力 ────
+ ├─ CPU 核             乱序执行、分支预测、寄存器、向量化；为什么编译都在 CPU 上
+ ├─ 内存               带宽 ≈ 每秒传输次数 × 位宽 ÷ 8 × 通道数；双通道、2DPC、LPDDR5X vs GDDR7、SSD 映射表
+ ├─ GPU                SM / warp / 寄存器预算 → lane 空转 → Tiling → Prefix Sum → 矩阵乘加 → FFT 算子
+ │                     VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 两个数组接起来
+ └─ 晶体管与能耗        P ≈ C·V²·f + 单管漏电 × 晶体管数；V-f 曲线、阈值电压
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>一层</th>
+<th>合并后的主页</th>
+<th>你在 Houdini 里摸得到的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>入口与总纲</td>
+<td>MOC · HDK 与 VEX，节点 vs VEX</td>
+<td>整理一百多个节点的乱工程</td>
+</tr>
+<tr>
+<td>编译栈</td>
+<td>编译栈（吸收编程范式）</td>
+<td>wrangle 第一次 cook 60 ms、改一句 13 ms、换帧 0.3 ms</td>
+</tr>
+<tr>
+<td>数据栈</td>
+<td>数据栈</td>
+<td>Attribute Wrangle 和 Geometry Wrangle 的区别，用 id 不用 point number</td>
+</tr>
+<tr>
+<td>库与求解器</td>
+<td>Houdini 数学库架构</td>
+<td>Laplacian SOP 用点属性存稀疏矩阵，Linear Solver SOP 的菜单</td>
+</tr>
+<tr>
+<td>VEX 与 OpenCL 分工</td>
+<td>opencl和vex（吸收 context和kernel、Prefix Sum），COP terrain 性能实测</td>
+<td>COP 地形在 GPU 上轻量节点都在 1 ms 以下</td>
+</tr>
+<tr>
+<td>CPU 核</td>
+<td>Cell架构（吸收乱序执行、CPU编译优势、异构运算），向量化（吸收 warp 负载不均）</td>
+<td>Houdini OpenCL 手动搬进 local memory = SPE 的做法</td>
+</tr>
+<tr>
+<td>内存</td>
+<td>内存带宽的上限（吸收双通道、Prefill Decode、SSD）</td>
+<td>核显和 AI Max+ 395 为什么吃带宽</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>依照真实硬件绘制的架构图（吸收 SM、寄存器、寄存器编程），Tiling（吸收矩阵乘加器、FFT 算子）</td>
+<td>RTX 5070 / GB203 的 SM、寄存器堆、L2</td>
+</tr>
+<tr>
+<td>晶体管与能耗</td>
+<td>CPU 与 GPU 调节能耗的原理（吸收 FinFET）</td>
+<td>9950X 限 PPT 135 W、5070 锁 2700 MHz</td>
+</tr>
+</tbody>
+</table>
+<p>三个判断，迁移时写在入口页：</p>
+<ol>
+<li>整条线只靠两句话串起来，两句都已经在你的页面里。上半段（编译栈、数据栈）是 MOC 元规律 I："每一层都在做同一件事，把上一层的名字降级成下一层的地址"；下半段（CPU、内存、GPU）是元规律 III："所有性能设计都在对抗数据搬运，而不是算力"，Cell 页说的是同一件事："计算便宜，搬数据才贵"。两段的接缝就是数据栈第 12 节"内存墙"，所以硬件那 25 篇不是另一个话题，是数据栈往下的续集。这也是我建议 MOC 当整条线入口页的原因。</li>
+<li>CPU 和 GPU 的所有差别都是同一个取舍：晶体管花在"猜"（乱序、分支预测、大缓存）还是花在"算"（更多 lane，靠海量线程轮换藏延迟）。Cell 是把"猜"全砍掉、把搬运交给程序员的极端；架构图页的面积估算说"干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑却占了将近三分之一"；到晶体管这一层，同一个取舍变成 CPU 关键路径用低阈值电压冲频率、GPU 大面积用高阈值电压压漏电，能耗页的 V-f 曲线就是它的结果。所以 Cell、乱序执行、架构图、FinFET、能耗是一根线，不是五个话题。</li>
+<li>VEX 和 OpenCL 之争不是语言之争，是数据结构之争。opencl和vex 页的结论："真正拦住它的不是编译速度，而是数据结构"。拓扑编辑结果数量不定，留给 VEX；规整的数值迭代上 OpenCL；两者之间用 CSR（偏移数组 + 索引数组）和 Prefix Sum（先算数量、再分配、再填充）接起来。COP 实测给了数字：GPU 上轻量节点都在 1 ms 以下，CPU 上坡度遮罩反而慢 35 倍。节点 vs VEX 页是同一类判断在节点图这一层的版本：边界划在哪里，看的是局部性，不是数量。</li>
+</ol>
+<p>方法论是另一条线，和硬件没有一个交点：你自己的原则（压缩与塌缩、直觉、Transformer与还原论、心理模型、结构与解构），哲学立场（视角主义、黑格尔、范畴论），物理脉络（理论物理、连续介质、邓煜、量子观测合成一篇），加上语义元和 Lean 4。我的判断是把这个库拆成「硬件与底层」（HDK与VEX + 硬件，约 20 篇讲解页）和「方法论」（约 12 篇）两个库，理由是两条线的读者场景完全不同：前者是你做 Dynalink / Topolink 时要查的，后者是你整理所有笔记时用的原则，放在一个叫 Computing Language 的库里，方法论那几篇几乎找不到。见"要你定的问题"第 1 题。</p>
+<h2>先看这几条</h2>
+<ol>
+<li>最要紧的一处矛盾：编译栈第 8 节写"FLIP 压力投影、Vellum、FEM 依赖 MKL + TBB，MKL 共轭梯度求解器显式调用 AVX-512"，而 Houdini 数学库架构页是在 22.0.368 上解析 DLL 导入表实测的，结论是"FLIP/Pyro/Vellum/VDB/VEX 用的是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上"。以实测为准改编译栈，见合并组 1 和"要你定的问题"第 3 题。</li>
+<li>合并收益最大的三组：内存（4 篇并一篇，两页的 2DPC 段几乎逐字重复）、GPU 结构（架构图页已经带交互图，SM、寄存器、寄存器编程都是它的子集）、物理脉络（5 篇并成一张"从粒子到场到有效理论"的讲解页，连续介质那篇的第四节拆去 Geometry Context）。</li>
+<li>12 篇要离开这个库：两篇剧本是你自己的推理剧本，整篇原样搬去单独的创作库；Dynalink 相关 4 篇（Bazel、SwapChainPanel、C++26、Qt 反射）去 Dynalink 工程笔记；离散微分几何和 Albert Chern 去 Geometry Context；贴图绘制与后期合成去 Scene Graph；Gemini 高频词去 Gemini 复盘项目；Memory 移出本站；Zettelkasten 去 Memories 仓库。</li>
+<li>坏公式和格式：寄存器页"$2^{32}$ 字节"正文和评论都坏了；FinFET、矩阵乘加器、FFT 算子、Prefix Sum、Albert Chern、邓煜、Lean 4 用了 LaTeX；理论物理、连续介质、能耗、Prefill 有反斜杠转义残留；范畴论的加粗标签错配；直觉和 Streaming Multiprocessor 的标题里有 ；5 篇代码块语言误标成 javascript。清单见"要核实的说法"。</li>
+<li>只建议丢 1 篇：注册机keygen，和硬件、和你的任何项目都无关，也没有你自己的话。</li>
+</ol>
+<h2>合并（9 组）</h2>
+<ol>
+<li>编译栈。主页 <a href="https://app.notion.com/p/40d3d285472681af8b59ec924b016dbe">编译栈：VEX 表达式 → 执行</a>，并入 <a href="https://app.notion.com/p/4013d285472681619235d79d05fd8a0a">编程范式</a>。编程范式的结论和编译栈第 0 节是同一个判断，放进第 0 节当你的对照。要保留：第 0 节你的话"VEX 是一个指令调度器，不是通用编程语言"，"建立顺序是反过来的：先用 C++ 构造函数、设计内存模型，再建立散列表，把函数的符号弹出去，交给表达式来描述，这才有了 VEX 前端表达式"，"向上弹出、向下解析"，"每一级都在把上一级的名字降级成下一级的地址"；编程范式的三句原话"编写 Haskell 就像是在描述一个数学定义"，C++"更像是在组装机器"，"那么 VEX 两种范式都不是，它其实就是命令式的一种指令发送器，用于调度模板化的特制 C++（HDK）"，两段小代码也带上；签名规则表和例子（test@&amp;IF = int test(float)，test@*IF = void test(int &amp;, float)），"VEX 支持只按返回类型重载"的 22.0.368 实测；optimize_level 是"写给编译器的纯度声明"；"vcc 产物是 VEX 字节码，不是机器码也不是 LLVM IR，SIMD 指令用不上不怪 vcc"；"AST 的节点集合是全集，上下文负责裁剪出可用的部分"；"VEX 禁止闭包和全局访问，不是语言缺陷，而是并行能力的前提"，和它与 VEX_OPTIMIZE_2 是"同一个设计的两面"；JIT 实测（百万点每点 200 次 sin/cos，开关 JIT 都约 0.075 秒）和编译缓存表（第一次 60/54 ms，换帧 0.3/0.2，改一句 13/4，改完换帧 0.4/0.2，改回原代码 1.3/1.1）连同三条读法，推测链里每一步标的把握程度；第 8 节"只有单线程执行，才能边改数据边读改过的结果"，Point Wrangle 本身就是隐式并行循环、Detail Wrangle 写整个矩阵"是为了教学展示矩阵，不是 VEX 该有的写法"，"VEX 的函数内部可以是串行算法"，PolyReduce 进不了点模式的原因，setpointattrib / addpoint 排队到最后统一应用；AVX-512 降频那句"低层的能力提升，以高层的频率损失为代价"。要改：第 8 节的 MKL 说法按数学库架构页改成"FLIP、Pyro、Vellum 的求解是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO 和 LAPACK 分解里"，AVX-512 那段只保留 VEX（内置 LLVM 后端）和 Karma CPU（Embree）两处有据的；"Embree 单周期可处理 16 个 FP32 射线求交"是宣传口吻，删；AST 31 个节点的清单来源写的是"程序朋友从二进制中导出"，保留但标"无法复核"；T_max 的转义改成 T_max = N · f · F 纯文本；编程范式两个代码块的语言改成 Haskell 和 C++。AVX-512 能力表和降频那节在硬件那侧链接向量化页，不复制。合并后做成 HTML 讲解页（向上弹出 / 向下解析的流程图，JIT 缓存实测画成柱状图）。</li>
+<li>VEX 与 OpenCL 的分工。主页 <a href="https://app.notion.com/p/40e3d285472680b1beafea32d00907d7">opencl和vex</a>，并入 <a href="https://app.notion.com/p/40c3d285472680fdbd8ddc563965a01d">context和kernel</a>、<a href="https://app.notion.com/p/4013d285472681a89748c5f3b8c6981a">Prefix Sum</a>。主页讲为什么分工，context和kernel 当"GPU 那边的对象模型"一节，Prefix Sum 当"拓扑编辑怎么上 GPU"一节。要保留：你的提问原话"OpenCL 的编译速度也挺快的。有没有机会取代 VEX 成为主流的这个语言呢？去接管 vex 去做这些拓扑计算什么的，就是什么半边函数啊，什么点线面啊，把语法改成 OpenCL 呗，或者干脆 OpenCL 写呗就"；"真正拦住它的不是编译速度，而是数据结构"；拓扑编辑在 GPU 上要"先算数量、再分配、再填充"三遍，VEX 是每元素排队最后统一应用；半边和邻接查询要先压平成 CSR，Vellum、FLIP 就是这么做的；小规模时 GPU 更慢；"图像和体素 OpenCL 赢了，mesh 拓扑与不规则逻辑仍是 VEX 地盘"；推荐组合"VEX / SOP 把拓扑整理成数组属性，再用原生 OpenCL C kernel 做密集数值迭代，OpenCL 节点绑定数组属性时得到偏移缓冲 + 数据缓冲，正好是 CSR"；你的评论"同时掌握两种硬件编程范式会成为主流"。context和kernel 你写的四句原样："GPU 的 context 是一个容器，里面装着设备、显存分配、编译好的 kernel 和命令队列。buffer 属于某个 context，换一个 context 就不认识它。所以要先建 context，再在里面创建其他东西。也就是 context 这个概念包含了 kernel，kernel 专门负责写函数"，后面 kernel 三阶段和标准 6 步只留一个短表。Prefix Sum 你的两句"算法能否并行映射，取决于内部数据依赖"和"打破这种本性串行的错觉，就是对这个 DAG 进行拓扑重排"。要改：Prefix Sum 的"流形上的局部坐标系"比喻删掉，换成真正的关键：运算满足结合律，才能任意分组先算，所以一条依赖链能改成树，上扫一遍求部分和、下扫一遍分发；x_i = g(x_{i-1}) 改纯文本；context和kernel 页上那条评论讲的是 Attribute Wrangle 和 Geometry Wrangle（和本页无关），挪到数据栈第 9 节，那里已经有同一张对照表；API 差异那段的 AI 口吻（"你对……的理解是准确的"）删；Gemini 生成的配图看不到，迁移时用一张自己画的 context ⊃ buffer / queue / kernel 包含图代替。主页"COP 轻量节点 1 ms 以下"原本没出处，COP terrain 实测页正好证实了（GPU 上），互相链接。合并后做成 HTML 讲解页（CSR 两个数组的图，拓扑编辑三遍的图）。</li>
+<li>GPU 结构。主页 <a href="https://app.notion.com/p/40d3d285472680e39cb9deedf0d6838f">依照真实硬件绘制的架构图</a>，并入 <a href="https://app.notion.com/p/4013d2854726815b8ae6f21963ab3884">Streaming Multiprocessor</a>、<a href="https://app.notion.com/p/4013d285472681b49b68f908ca6a2d08">寄存器</a>、<a href="https://app.notion.com/p/40c3d2854726803aaa50c6c8e952418b">寄存器编程</a>。要保留：你写的图例"橙色是控制，绿色是执行，紫色 SRAM（缓存 / 寄存器），黄色 Tensor 乘加单元，粉色 RT Core，灰色 I/O / 内存"和"控制 执行 寄存器是通用的"；两个误解（"GPU 的核心和 CPU 的核心是两回事"，CUDA Core 是 32 路宽 SIMD 的一条通道；Tensor Core 是整个 warp 协同发一条矩阵指令）；寄存器堆每 SM 256 KB"比 L1 的 128 KB 还大"，是"用海量线程隐藏延迟"的代价；"最反直觉的一点：干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑（前端 + 乱序引擎）却占了将近三分之一"；GB203 的数字、L2 分片和 XBAR、显微镜下三种纹理；两个交互 HTML 原样带走。SM 页一行汇总"SM = 控制（Warp 调度器）+ 计算（流处理器 + Tensor Core）+ 存储（寄存器文件 + Shared Memory）"。寄存器页你的说法"跟芯片在一块"（片上 SRAM 对片外 DRAM 那张表），"仓库 / 车间货架 / 工人手里的工具盘"的比喻，"只有进了寄存器才能算"的数据流，32 / 64 位那节，你的评论"总位宽256bit由显存构成，也就是tile lang的基础"。寄存器编程你的提问"编程的 register 是不是就是在调用硬件的寄存器？"，和答案的两半：C/C++ 的 register 只是建议、C++17 删掉了这个用法；GPU 上寄存器是"一种预算"，每线程用得越多同时跑的线程越少，不够就 spill 到显存。要改：寄存器页"$2^{32}$ 字节"改成 2³² 字节 = 4 GB，表里"0 \~ 1""200 \~ 800"的转义修掉；SM 汇总式补括号；"一个 SM 通常 128 个 CUDA Core、4 个 Tensor Core"注明是 Ampere 以后消费级的数字；寄存器编程"比如："后面的代码丢了，补一个 GCC 指定寄存器的例子或者删掉这半句；"**溢出（spill）**"转义修掉；主页"器件层"那段（阈值电压、单元库）挪到合并组 8，这里留一句链接；Zen 6 / Morpheus Core 的规格是泄露信息，单列一栏标"未确认"；脚注"[[1]]"转义修掉；"自存器"那句是纠你口误的，删。你那条 tile lang 评论和合并组 7 的 Tiling 互相链接，256 bit 其实是 GB203 的显存总线（8 颗 × 32 bit），和 TileLang 的关系页上没写，迁移时问一下你当时想的是什么。合并后就是讲解页，已经有交互图。</li>
+<li>SIMD、SIMT 与 lane 空转。主页 <a href="https://app.notion.com/p/ad03d285472683c7a52881806b28cb7f">向量化的解释、示意</a>，并入 <a href="https://app.notion.com/p/4013d2854726816eab3fc277e8d2e45b">warp 负载不均 空转 lane</a>。要保留："向量化是并行化的一种具体形式，两者不等同"；那棵关系树（并行化 → 任务级 / 数据级 → CPU 的 SIMD / GPU 的 SIMT），"不应简单理解为所有运算都在一个时钟周期内完成"，适用条件三条（访问连续、分支少、迭代间依赖少），LuisaCompute 那一句；warp 页两条全文，尤其"稀疏网格解算放大此问题：边界 tile 只有部分体素活跃，同 warp 有的算有的跳过，访存也不连续"。要改：粗体被转义成"**并行化（Parallelization）**"，修掉；关系树画成图。Scene Graph 那边分拣出来的「CPU 渲染器为什么还活着：材质负载不均」讲的是同一件事在路径追踪里的样子（分歧串行、寄存器压力拖低 occupancy、wavefront 按材质排序），那边的分拣建议迁到本库，我建议它进这一组当"渲染里的例子"一节。</li>
+<li>CPU 核：猜数据还是多算。主页 <a href="https://app.notion.com/p/40c3d28547268060984cc96fb9cb2a71">Cell架构</a>，并入 <a href="https://app.notion.com/p/40b3d28547268053b083d804480df154">乱序执行核心</a>、<a href="https://app.notion.com/p/40f3d285472680e59db8da4b7e3698c9">CPU编译优势</a>、<a href="https://app.notion.com/p/4013d2854726815f850ae242250b4916">异构运算</a>。Cell 写得最好，又有那句总论，当主页；乱序执行讲"猜"的那一侧长什么样，CPU编译优势是"为什么这种活只能给会猜的核"的例子，异构运算放最后当术语区分。要保留：Cell 的"它对硬件趋势的判断（内存墙、吞吐计算、显式数据管理）基本是对的，问题出在让人写程序这一层"，"Cell 像一个过早把底层细节暴露给程序员的 GPU 原型"，"先想数据怎么排、怎么流，再想算法"，"把猜你要什么数据的硬件全砍掉，换成更多计算单元，把数据搬运交给程序员"，"计算便宜，搬数据才贵，今天所有高性能硬件设计都建立在这个前提上"，"你在 Houdini OpenCL 里手动把数据搬进 local memory 再算，就是 SPE 的工作方式"，"两者算力相当时，好写的那个赢了"；乱序执行的演进三步（标量单周期 → 标量顺序流水线 → 超标量乱序）和乱序的四个部件（寄存器重命名、重排序缓冲、保留站、旁路网络），"CPU 的 ALU 很少，和控制逻辑交织，无法像 GPU 排成规整阵列"；CPU编译优势压成一段：编译是控制流密集、指针追踪、不规则访存、要系统调用的活，正是分支预测和乱序擅长、SIMT 最怕的，所以连着色器也在 CPU 上编；异构运算你的三句原样："异构运算属于计算模型"，"UMA 讲的是内存怎么组织、怎么寻址，属于存储/系统架构"，"xpu 类渲染器就是异构运算但不是 UMA"，加上"XPU 的调度单位是图像空间的 tile/bucket"。要改：乱序执行页说乱序结构"占据核心绝大部分面积"，和架构图页的估算（乱序引擎约 13%，前端加乱序将近三分之一）对不上，按架构图页改；CPU编译优势的"始终比 GPU 快""完全取决于 CPU 的多核性能"太绝对，改成"几乎总是"和"主要取决于"；Cell 的"约 200 GFLOPS""2008 年 Roadrunner 首破 1 PFLOPS"是公开数据，核一下再留。标题建议改成"CPU 核：把晶体管花在猜还是花在算"。</li>
+<li>内存带宽。主页 <a href="https://app.notion.com/p/99c3d285472683659e6d01bd3a9a1eec">内存带宽的上限，究竟由什么决定？</a>，并入 <a href="https://app.notion.com/p/3ed3d2854726821e9c8681f3338f24db">为什么核显在意双通道，而四根内存不等于四通道？</a>、<a href="https://app.notion.com/p/4013d285472681fabf0edcbb9dc17bb4">Prefill Decode 内存</a>、<a href="https://app.notion.com/p/a393d285472683eea3ec81ec297e574c">有缓存固态（DRAM SSD）与无缓存固态（DRAM-less SSD）架构对比</a>。主页给公式，双通道一节讲通道和插槽，Prefill 一节当"拿公式算一个真例子"，SSD 放最后当"再往下一层"。要保留：理论带宽 ≈ 每秒传输次数 × 总线位宽 ÷ 8 × 通道数，"位宽是同时能传多少 bit，速率是这些 bit 每秒能传几次，两者不能混为一谈"，"层数本身不是速度等级：六层板不等于一定跑不快，八层或更多层也不自动保证高频稳定"，结尾那个分法（通道宽度是平台架构与布线，能跑多快受信号完整性和控制器负载约束）；双通道页的"通道数不是插槽数"，2×32GB 和 4×16GB 都是双通道 128 bit、差在 1DPC 和 2DPC，"这不是四根一定慢，而是更难把高频稳定地跑起来"，Rank 一段，结尾三层关系；Prefill 页的"Decode 每生成一个字都要把全部权重读一遍，所以完全受带宽限制"，LPDDR5X 对 GDDR7 那张表，"AI Max+ 395 能打平 4060 是因为 256 bit LPDDR5X 对 128 bit GDDR6"；SSD 页一句话版：映射表放在板载 DRAM 还是"主控 SRAM + 借系统内存（HMB）"，以及无缓存盘会掉速的三种情况（地址跨度超大的随机读写、高脏盘率持续混合写、硬盘盒不支持 HMB）。要改：主页和双通道页的 2DPC 段几乎重复，只留一份；Prefill 页"LPDDR5x 带宽通常在 200–800 GB/s"太含糊，按本页公式算 128 bit LPDDR5X-8533 约 136 GB/s、256 bit 约 273 GB/s，直接写算式；"3.7 倍以上"只在 GDDR7 32 Gbps 时成立（512 ÷ 136 ≈ 3.8），28 Gbps 是 448 ÷ 136 ≈ 3.3，改成"3.3 到 3.8 倍"；"AMD 395"写全为 Ryzen AI Max+ 395；"\~38 GB/s"转义修掉；SSD 页"HMB 默认约 64 MB"等数字没出处，标"未核实"。合并后做成 HTML 讲解页，画一张"内存控制器 → 通道 → 插槽 → Rank"的图。</li>
+<li>分块与矩阵单元。主页 <a href="https://app.notion.com/p/4013d285472681648c3fe21de98ee2d9">Tiling</a>，并入 <a href="https://app.notion.com/p/4013d28547268156998ac5ea9b11c674">矩阵乘加器</a>、<a href="https://app.notion.com/p/7c43d2854726829891d0815203b91a85">高性能 GPU 算子开发的核心难点：以 FFT 与 VkFFT 为锚点</a>。主页讲为什么切块和因果反转，矩阵乘加器当"硬件那一侧的块"一节，FFT 当"案例：一个访存密集的算子怎么调"一节。要保留：你的短句"Tiling 是把数据切块以复用""切的是数据数组""目的省带宽：让数据复用"，你的自问"语义层级还是属于硬件编程的数据？"；你的判断原文"Tiling 解决带宽，但只有一层尺度；要处理低频误差必须再加多尺度层次——那就是多重网格，而它底层依然跑的是 tiled kernel"；你的提问"tensorcore 直接将固定大小的矩阵块 16×16×16 作为最小计算单元。这不就是 tiled 的思想吗？"和答案"因果是反过来的：16×16×16 不是 tiling 思想的实现，它是上层 tiling 的约束源"，经典 tiling 的块大小由缓存和寄存器决定、MMA 的块大小由面积和功耗决定，"硬件固化反向塑造软件的典型"，你的口语总结（"Tensor Core 就是为了让这个大规模的矩阵乘……效能更加提升了，而是可控性呢，就是可操作性的变小"），指令摊薄（一条 mma 编码 4096 次 FMA，取指译码发射的开销被摊平，代价是块必须定长）；矩阵乘加器的"GPU 的核心算力单元就是矩阵乘加器"，3D 变换和注意力最后都退化成大规模线性代数，"16×16×16 不是 16 个 CUDA 核 × 16"，M、N、K 三维和 D = A × B + C；FFT 页的一句话"算法决定了下限（算得对），而硬件微架构的极致工程调优决定了上限（算得快）"，群聊引用（"扣 smem 尺寸""慢慢调上去""没有 AI 的时候干一大堆劳力活"），四个约束各压成一句（片上存储与 occupancy、合并访存与 bank conflict、混合基与运行时生成代码、跨平台微架构），手工 → 自动调优 → DSL 三个阶段。要改：GIS 地图瓦片那段偏题，删；矩阵乘加器"单个时钟周期内完成 16×16×16"删，架构图页自己就写了阵列规模 NVIDIA 没公开；"脉动阵列"对 NVIDIA 未证实，改成"可能是"；矩阵乘加器"硬件厂商把软件 tiling 思想固化成电路"和主页的因果反转相反，以主页为准；"16×16×16 是效率最优点本身"太强，MMA 形状随架构变（例如 m16n8k16），改成"某一代硬件上摊薄开销的最小块"；两页的 LaTeX（$$ C (16 \times 16) = ... $$、"<strong>$16 \times 16 \times 16$</strong>"、$O(N \log N)$）全改纯文本，例如 16 × 16 × 16 = 4096、O(N log N)；FFT 页"90% 以上的时间等显存、算力利用率不到 10%""耗费数年"没出处，删；"纳什均衡点"用错了，这不是博弈，改成"约束下的最优点"；Cooley-Tukey 写成"对半拆分递归的快速傅里叶变换（Cooley-Tukey）"；"**访存密集型**"转义修掉。FFT 那节和 Gas Dynamics 海面求值组的 IFFT 互相链接。合并后做成 HTML 讲解页。</li>
+<li>晶体管与能耗。主页 <a href="https://app.notion.com/p/4113d285472681dca587c4bf447f21d1">CPU 与 GPU 调节能耗的原理：电压-频率曲线</a>，并入 <a href="https://app.notion.com/p/4013d285472681699be0cd015ef599bf">FinFET晶体管</a>。FinFET 压成一节"为什么 CPU 和 GPU 的 V-f 曲线不一样"，架构图页的"器件层"那段也挪进来。要保留：开头"本机实测。主板上的电阻是不变的，只能调节电压"；全部实测数字（9950X 跑 FLIP，PPT 135 W 性能保留 89.7%，满载约 176 W → 约 130 W；RTX 5070 跑 Karma XPU 从 2930 MHz 降到 1770 MHz 耗时完全不变，纯算力 OpenCL 严格随频率走；+350 MHz 偏移加锁 2700 MHz 后算力型保留 91%、约 220 W → 约 125 W，重度 XPU 保留 96%、约 192 W → 约 123 W，计算结果逐位一致；+500 以上功耗不再下降）；"功耗翻倍区间只换来个位数百分比的性能，完全符合三次方上翘的形状"；"CPU 和 GPU 调能耗是同一回事"，所有手段只有两个旋钮：沿曲线往下退、把整条曲线往下压；P_dyn ≈ C·V²·f，低频贴 Vmin 时 P ≈ P0 + k·f，高频 P ∝ f³（"频率 +10% 大约要多 33% 功耗；功耗翻倍只换来约 26% 的频率"，按 f³ 算是对的）；每瓦性能是原点连线斜率的倒数、切点最优、甜点在切点右边一点；"限制只有在被撞到时才起作用"；GPU 正频率偏移加锁频等于降压的推导；"余量吃光后往往不会直接崩溃，而是悄悄算错，所以验证时必须比对计算结果"；交互图 vf_power_principle.html 原样带走。FinFET 只留：CPU 关键路径用低阈值电压、高性能单元库（快、驱动电流大、漏电指数上升），GPU 晶体管总量大，大面积用高阈值电压、高密度库压住漏电；有效沟道宽度 W_eff = N_fin · (2H_fin + W_fin)；架构图页那句"总功耗 ≈ C·V²·f + 单管漏电 × 晶体管数，GPU 必须压住漏电项"。要改："P_dyn"转义修掉；被划掉的 P ≈ P0 + C·V²·f 那段可以删，P0 的意思后面低频段已经讲了；FinFET 的 LaTeX（$H_{fin}$、"<strong>$V_{dd}$</strong>"、MTr/$\text{mm}^2$）全改纯文本；FinFET 对比表有一整列空列；9T / 7.5T / 6T 的单元高度、"GPU 通常 0.7–0.95 V"、"支持 5 GHz 以上"没出处，标"未核实"。</li>
+<li>物理理论层级。主页 <a href="https://app.notion.com/p/4013d28547268136984cf6ce4a10459a">理论物理的发展脉络</a>，并入 <a href="https://app.notion.com/p/4013d2854726818d9661c43e3b0eabf5">连续介质假设</a>、<a href="https://app.notion.com/p/4013d2854726810494fac63d2caf8a52">邓煜</a>、<a href="https://app.notion.com/p/50a3d28547268224b40701704b7328d7">数学与物理的研究动机差异</a>、<a href="https://app.notion.com/p/4013d28547268105ac49c145d74ddfb3">量子力学的观测效应</a>。主页的四范式和四个阶段当骨架；量子观测挂在量子力学一节；连续介质第一、三节接在统计力学和有效场论后面，讲"连续是离散的统计平均"；邓煜接在它后面讲"从粒子严格推出方程"，数学与物理那句话当这一节的题记。连续介质第二节（布尔巴基还是范畴论）挪到范畴论页，第四节（连续 ↔ 离散对偶、DDG）拆去 Geometry Context，和离散微分几何、Albert Chern 合并。要保留：主线"理论物理 = 描述系统的数学自由度与演化机制不断整合"，四范式表（质点力学、场论、统计力学、几何时空），枢纽那句"离散指标 i 换成连续坐标 x 得场论，泊松括号换成对易子得量子力学"，结尾那张全局拓扑 ASCII 图（做成时间线）；连续介质的"连续介质力学是宏观唯象的有效场论"，有效条件是分子自由程远小于特征长度（Kn ≪ 1），"连续介质是离散粒子统计平均后的宏观涌现"，和最像你流水线思路的一句"运动学与守恒律方程保持一致，赋予不同的本构方程即分化出不同的具体学科"，学科树画成一张图；邓煜页的链条（物理学家假设分子混沌，"强行写出了中观的玻尔兹曼方程"；数学家要从 F = ma 出发不加假设证明极限就是它）；数学与物理那句全文"数学家并不是为了配合物理学而展开研究的。数学的动力来自于逻辑结构的自洽性与美感，而物理的动力来自于对自然现象的测量与解释"；量子观测的"观测是指物理、化学上的能量交互"和台球比喻，作为一种直观。要改：反斜杠转义（"{A, B}""[q̂ⱼ, p̂ₖ] = iℏ δⱼₖ""g_μν""ℒ(φ, ∂_μ φ)""S_E[φ]""F_e · F_g""C* 积分"）修掉；"D 维量子场论与 D+1 维统计力学同构"写法混淆了（d 维空间的量子系统对应 d+1 维经典统计系统，D 维时空的 QFT 经虚时间转换对应 D 维欧氏统计场论），改；"≡ ∑ exp(−βH)""彻底吞并""完全等价"太绝对；邓煜页 $F=ma$ 改纯文本，"彻底补齐"语气收一收，补上身份和论文（我的补充，页上没写：应是邓煜、Zaher Hani、马骁 2025 年前后从硬球系统推出玻尔兹曼方程和流体方程、与希尔伯特第六问题相关的工作，写之前查原文）；量子观测把"扰动"解释等同于测量问题，过度简化，退相干不一定是能量交换、结果也不一定是位置，改写或加注；连续介质"成为现代高阶有限元与计算力学软件的底层理论"夸张，删。人名：历史人物的名字是历史，保留；以人命名的定理和方程第一次出现时加描述名，例如诺特定理（对称性对应守恒律）、柯西运动方程（连续体的动量方程）、雷诺输运定理（随体积分的求导法则）、Clausius–Duhem 不等式（连续体的熵增条件）、Wick 旋转（把时间转成虚时间）。标题建议改成"物理理论层级：从粒子到场到有效理论"。合并后做成 HTML 讲解页（四范式表 + 合流时间线）。</li>
+</ol>
+<h2>做成 HTML 讲解页（4）</h2>
+<ul>
+<li><a href="https://app.notion.com/p/4013d285472681759d3ddd21ffbb98cf">MOC · HDK 与 VEX</a>：整条"一行 VEX 到硬件"的入口页。要保留你的三个目的原文（"想搞明白一个成熟的语言和编译器是怎么搭起来的""获得一个 VEX 并行运算的心智模型""借 HDK 这个复杂系统当标本柜，把抽象的计算机知识挂载到一个摸得着的东西上"），四条元规律，八组成本轴表，和你的方法原话"遇到为什么 A 比 B 快这类问题，单轴只能排序，得到的是一条要死记的经验；找出被混在一起的两个成本，就能定位它落在哪个象限，进而推出它在什么情况下会输"、"判断不是选哪个更好，而是这次落在哪边"。我建议在它的两个栈框图下面接上本清单骨架里的硬件那几层，用元规律 III 当接缝。那段"切问题的方法"同时在方法论库留一个链接。代码块语言标成了 javascript（其实是文本框图），画成图后就不存在了。</li>
+<li><a href="https://app.notion.com/p/40d3d28547268188826ff1e3d6e0e0e0">数据栈：模拟状态 → 字节</a>：本库最长也最扎实的一篇，几乎每条都标了头文件或实测依据。要保留第 0 节你的话（"虽然语法上属于 C++，但功能相对固定，难度和一般的 C++ 开发不在同一层级""VEX 屏蔽了内存布局；HDK 暴露数据结构，并负责缓冲区的管理""繁琐的继承引用关系其实是区分了数据层和几何层"），"DOP 的封装栈和 SOP 的存储栈不是两棵树，是同一条链的上下两段，接缝在 GA_Detail"，"不跨页切分首先是为了正确性，其次才是缓存：GA 只允许一个线程写同一页"，你的总结"HDK 最核心、最基础的部分：一个具备可并行调度、分页式管理、完备数据类型支持与高效查找定位能力的存储机制"，"每提前一档就丢一份通用性，这是守恒律，不是免费加速"，"结构形状永远服务于查询形状"，"一个属性系统等于半本操作系统加半本编译原理"，以及最后那句"有标准名的可以迁移，没有标准名的是 Houdini 的领域约定，不要试图从中提炼通用原理"。要改：第 9 节 Deformation Wrangle 的"雅可比矩阵"改成局部拉伸矩阵；第 9 节接收 context和kernel 那条评论；交互图 ga_page_layout.html 里切换的三个属性写全名 position、color diffuse、particle scale；"配图待补"那张 DOP Geometry Spreadsheet 截图补上或删 callout；代码块语言标签修掉。第 8 节几何遍历和第 11 节查询结构，Geometry Context 那边链接这里，不复制；Gas Dynamics 分拣里标"未核实"的 THREADED_METHOD9 出自本页第 10 节，这里有头文件依据，那边链过来即可。这篇也是 Topolink 存储设计（分页、写时复制、索引映射）最直接的参考。</li>
+<li><a href="https://app.notion.com/p/4193d285472681b29de3fb7d5f1fe66d">Houdini 数学库架构</a>：在 22.0.368 上解析 DLL 导入导出表实测的，全部表格保留，尤其结论"FLIP/Pyro/Vellum/VDB/VEX 用的是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上"，"Laplacian SOP 内部全是 wrangle，每点一行，i[]@col 存列号、f[]@value 存值"这个可复用套路，22 起换 CORE-MATH 所以新旧版本最后一位会不同，和那条待测（单点 wrangle 与大批量 wrangle 的 sin() 是否逐位一致）。Linear Solver SOP 菜单里的类名是界面上的标识符，保留原名，第一次出现加描述：LLT / LDLT（对称正定的平方根分解，Cholesky），IncompleteCholesky（不完全平方根分解当预条件），JacobiSVD（逐对旋转求奇异值），HouseholderQR（反射法 QR），Tutte 权重（邻居等权）。"MKL VM HA ≈ 1 ulp、LA ≈ 4 ulp"页内没给出处，补 Intel 文档链接或标注。Numerical Analysis 的「Intel MKL」页留在那边（并进矩阵分解），本页库定位表里 MKL 那一行链过去，并顺带改掉那页"QR、LU、SVD 代码完全严格对应数学定义"的过度说法（高性能库用分块、选主元、重排计算顺序，浮点结果和教科书步骤并不逐步一致）。做成分层图加库定位表。</li>
+<li><a href="https://app.notion.com/p/40e3d28547268005bc9af7060e1ae0df">COP terrian性能实测</a>：本机 headless 实测，数据有价值。要保留你的直觉"地形图本质就是一张2.5D图，每个位置一个高度值"和你对侵蚀的描述（降雨沿坡度往低处流、剥蚀基岩、带走 sediment、容量超了就沉积），两张节点对照表，热 cook 耗时表，编译开销表，结论（COP 在 CPU 上整体不比 SOP 慢；坡度遮罩慢 35 倍；很多 SOP 高度场节点根本不走 OpenCL；COP 真正的优势是 GPU 上轻量节点都在 1 ms 以下、数据一直留在显存），缓存位置（%TEMP%\houdini_temp 下的 OCL_CodeCache、VEX_CodeCache 和 NVIDIA ComputeCache），以及注意事项（坍塌、AO 等两边算法不等价只能比量级）。要改：标题 terrian → terrain；"官方明说 SOP 无对应物""参数与 SOP 3.0 版几乎逐条对应"没出处，标注；"合计 27 s vs 45 s"页里已经自注只作参考，保留自注。Claude 口吻的"跑完我整理成表发给你"删。做成耗时柱状图（同一节点 CPU 对 GPU、无缓存对有缓存两组最可靠）。和 opencl和vex 组互相链接，海洋工程用的 Copernicus terrain 也可以链过来。</li>
+</ul>
+<h2>单独重写（4）</h2>
+<ul>
+<li><a href="https://app.notion.com/p/4013d285472681b29cc5e7d9cc9eca2e">范畴论</a>：修加粗标签错配（"&#60;b&gt;集合论（Set Theory）为底层逻辑…范畴论则以对象与态射"）；把连续介质假设第二节"理性力学属于布尔巴基结构主义而不属于范畴论"那段挪进来，两页本来就在互相引用同一个对比。结论"范式修正与超越，不等于彻底颠覆"保留；"最终导致格罗滕迪克退出布尔巴基小组"是流传说法，因果没核实，改成"一般认为"；"必然产物"收一收。</li>
+<li><a href="https://app.notion.com/p/4013d285472681fb900deb90c4bba7a2">语义元</a>：保留你的动机原话"我尝试用语义元来拆解编程中的术语"，那张 20 行表和三层划分（物理 / 内存层、语言与算法逻辑层、架构与设计层）。要补的是链接：数据栈第 9 节的状态操作表就是同一组词（Allocate / Declare / Reference / Assign），Scene Graph 的"nuke的原子操作"是同一种拆法，Dynalink 的节点原子操作设计可以拿它当清单。编程范式已经并进编译栈，这里链接过去。</li>
+<li><a href="https://app.notion.com/p/4013d285472681e59af7fda238a68fc3">视角主义</a>：四段保留，补一句你自己怎么用"多视角"：几何笔记按数据结构视角和操作视角两条看，约束动力学从粒子视角起步（这两条来自你在项目里说过的话，不是这页的内容）。"更全面的认识不是摒弃视角，而是汇集和切换尽可能多的不同视角"正好是这两种做法的依据。</li>
+<li><a href="https://app.notion.com/p/1b63d2854726827886f181fec29d9b48">Lean 4：形式化证明与极限唯一性</a>：LaTeX 改纯文本（ε、|a − b|、10^-10000）；"获得了 100% 的数学确定性""绝对成立"改成"在 Lean 内核与所用公理可信的前提下成立"；代码块语言改成 Lean；calc 第一步 ring_nf 和 add_halves 的参数写法在当前 Mathlib 下可能编不过，要实测。结语原句保留："数值计算是用有限的算力去无限逼近真理，而形式化证明是直接在逻辑规则的层面锁定真理"。放在方法论里，和 Numerical Analysis 送过来的「AI 的本质」放在一起，那篇讲"预测器加验证器"，Lean 就是验证器的现成例子（这是我的判断）。</li>
+</ul>
+<h2>原样保留（7）</h2>
+<ul>
+<li><a href="https://app.notion.com/p/4013d28547268176b768f61e15580882">压缩与塌缩</a>：你的核心方法论，全文一字不改，当方法论库的主文。"SOP 与 DOP 共用内核加三层写时复制"是你的架构判断，页内没论证；数据栈第 1 节（同一条链）、第 4 节（页级写时复制）、第 10 节（内核与调度分离）是它的技术依据，"三层"这个数在那篇里没出现，迁移时加一条链接，不改原文。Volume Mix 和 Gas Linear Combination 那个例子和 Gas Dynamics 逐体素运算组互相链接。</li>
+<li><a href="https://app.notion.com/p/23d3d2854726807e8fd6f61d46f62fe9">直觉</a>：原文保留，只清掉标题里的 \<b>。XPBD 那个例子链到 Constraints Dynamics。</li>
+<li><a href="https://app.notion.com/p/4013d285472681dd994acfb11f701fb0">Transformer与还原论</a>：你自己的观点，原样。Numerical Analysis 送过来的「AI 的本质」放在它旁边。</li>
+<li><a href="https://app.notion.com/p/41a3d2854726816e8cfdfc957cac8bf4">心理模型</a>：三行个人信条，原样。</li>
+<li><a href="https://app.notion.com/p/2f43d2854726800cb4bfe6440eff8dee">结构与解构</a>：你的审美原话全保留（"感觉就像看一张爆炸图，连续气体公式被拆解成了 rho、u、E""这种美感来自于暴露结构，就像蓬皮杜中心的高技派建筑风格""冷峻的、理性的、剥离了修饰的工业美学"），代码和图片一起带走。那段二维气体方程特征向量的 C++ 可以在 Gas Dynamics 留一个链接，不复制。它和你存的"标记解构"视觉风格是同一种口味。</li>
+<li><a href="https://app.notion.com/p/41a3d2854726817d8eedf6b7e8360460">黑格尔</a>：保留，你的结论句是重点（"放弃追问宇宙被创造的终极目的符合现代科学的范式；但承认物理规律决定了当前的演化结果，并不等于停止探究这些规律本身的运行机制"）。只加一行注：引文出自《法哲学原理》序言，Wirklichkeit（现实性）在黑格尔那里不等于单纯的存在。</li>
+<li><a href="https://app.notion.com/p/4293d285472681f6a72febe76853fc9e">节点 vs VEX：什么时候该收进 wrangle</a>：你的 Houdini 节点与 VEX 原则，四段原文一字不动，包括判断标准（"理解一个意图，需要看几个地方。这个数越少越好"）、attribute noise 的两种情形、"附加信号：节点之间传递的属性，如果只为了被下一个节点读一次，然后就删掉，那这条边界几乎肯定是多余的"和整理乱工程的操作法。我建议它留在「硬件与底层」当整条线的第一站（写一行 VEX 之前先决定要不要写），在方法论库放一个链接。density = mask * noise + falloff 里的转义星号修掉。</li>
+</ul>
+<h2>迁到库外（12）</h2>
+<ul>
+<li><a href="https://app.notion.com/p/4343d28547268033bdfff3c2edc150ff">Bazel 构建 cmake</a>：Dynalink 工程笔记，构建系统选型。结论"对 AI 体验影响更大的是构建/测试报错的精简程度、单测粒度、文档与 AGENTS.md 的准确性"保留；"clice 已经从 CMake 迁移到了 Bazel""xclang 工具链"是具体项目现状，标"未核实"。</li>
+<li><a href="https://app.notion.com/p/42e3d2854726810e9111d26a1878e33c">SwapChainPanel</a>：Dynalink UI 选型（视口嵌入）。选型结论原样保留："WinUI 3 并不缺底层权限，真正的短板是专业工具需要的控件生态，比如停靠布局、节点编辑器、复杂树表，这些要自己造或靠第三方，而 Qt 基本是现成的"。</li>
+<li><a href="https://app.notion.com/p/44b3d28547268385a47481ad30b30031">C++26 标准更新：版本演进、兼容性与工具链支持</a>：和下一篇合成一篇"C++26 与 Qt"，放 Dynalink 技术栈笔记。"Qt 最低 C++17"两页都有，只留一份；"Qt 7 前后才提到 C++20"是预测，没出处。C++17 删掉 register 用法那句和寄存器编程互相链接。</li>
+<li><a href="https://app.notion.com/p/5e03d285472682ad91e60151dc40af94">Qt 与 C++26 反射的实际价值</a>：同上合并。最有用的是"节点参数结构体的序列化、属性面板、Dynalink 的参数绑定，反射可以省很多重复代码"，连同页上那句"这是我的推断，不是 Qt 官方说的"一起保留；"Qt 开发者在会议上的结论""QRangeModel 反射试验"没出处，要核实；标签 #fooqux 意义不明，问一下或删。</li>
+<li><a href="https://app.notion.com/p/41f3d285472681389422dfc9a80530a3">Gemini 提问高频词统计</a>：Gemini 对话复盘项目的工作文件，和它链接的两个页面（复盘总览、提炼审核台）放一起。xlsx 附件我没看到内容。</li>
+<li><a href="https://app.notion.com/p/41a3d28547268116bec6c73ee8ab5cf2">Memory</a>：移出本站，和慢波睡眠的话题挨着，例子是背日语单词，也可以从 JLPT 那边链过来。Zettelkasten 的"信息的双重编码"那段并进来。要改：错字（"一起发 an 电""细胞核接接到指令""过度饱合"）；"隔几个月甚至几年都不会忘""抵御 LTD 的能力成倍增加"夸张，收一收；ASCII 流程图的代码块语言标成了 javascript。两条启示（主动提取比被动看强，"背完词睡个好觉，比熬夜多背两遍管用得多"）保留。</li>
+<li><a href="https://app.notion.com/p/41a3d28547268126a347d9b6853bbe8f">Zettelkasten</a>：笔记方法，放 Memories 仓库的说明 / 方法目录，因为它正好是你迁移笔记时用的组织方式。你的 Rethinking 四句原样保留（"学习初期不必纠结细节，快速搭建框架是首要目的""前置知识掌握得越多，对新知识的理解就越容易""注重信息的密度、质量以及阅读体验""需要精神或物质上的激励作为动力"）；六要素压成一行；双重编码那段挪去 Memory。和压缩与塌缩互相链接。</li>
+<li><a href="https://app.notion.com/p/4013d285472681ab9155cd066de4f2e7">离散微分几何</a>：Geometry Context 的操作视角那一侧，和 Albert Chern、连续介质假设第四节合成一篇"原生离散与保结构"讲解页，按人物分段的结构可以保留。你写的 Houdini 落点要留：Smooth、Relax、Laplacian 节点为什么用余切权重，Lᵢ = Σ (cot α + cot β)(xⱼ − xᵢ)；"模型 = 顶点矩阵 V + 面索引矩阵 F"；Grinspun 的离散壳和离散杆影响毛发与薄壳弯曲（链 Constraints Dynamics 的 Vellum 弯曲）。余切公式 Geometry Context 的扩散组已经有一份，迁移时只留一处。"Winding Number SOP 走的就是他组的 fast winding numbers"没出处，标待查（Geometry Context 法线组也有一条 winding number 的待查）。</li>
+<li><a href="https://app.notion.com/p/4013d28547268164b97fe57a084df23d">Albert Chern</a>：同上合并。保留"为什么关注他"那句：原生离散的思路"从根本上规避了传统数值分析中许多因为逼近而产生的计算伪影"，对流体解算器、布料、几何运行时有用。要改：LaTeX（$\nabla$、$\star$）改纯文本；页面容易让人以为离散外微积分是他提出的，其实通常归于 Desbrun、Hirani 等人，改清楚；"用极低的网格分辨率模拟出传统方法需要海量网格才能捕捉的涡流""革命性的改变"没出处，删。Hodge star 写成"把 k 维形式换成对偶网格上互补维度形式的算子（Hodge star）"。</li>
+<li><a href="https://app.notion.com/p/9713d285472683d2ba4081a98d72cead">贴图绘制与后期合成：相同像素代数，不同计算模型</a>：Scene Graph，放 Nuke 笔记旁边。记忆锚点原样保留（"贴图绘制 = 面向三维表面、材质通道耦合的参数构造。后期合成 = 面向二维屏幕、基于线性光学信号的拆解与重组"），"相同的算术形式不代表相同的数据语义"也留。可以做成讲解页，两条上下游管线并排。</li>
+<li><a href="https://app.notion.com/p/40d3d28547268126b60dffb822d26f68">目击者X的献身</a>：你自己的推理剧本，成稿。建议放进一个单独的创作库（或你自己的作品集），整篇原样搬，设定、人物、两张 mermaid 图、三幕正文、会面室、结尾和你写的创作意图（"破除对法律的神化，重视人的情义"）都不动，不参与任何合并。</li>
+<li><a href="https://app.notion.com/p/40d3d28547268157b507d540551fa60f">警察×失踪的记忆证人</a>：同一个"高桥刑警"系列（共用高桥、小林和审讯室），和上一篇放一起，原样搬。开头 3 条没勾的剧情待办（富田慧视角做噩梦、玲夺枪射墙露出断指、"他还是没注意到我吗"）一起保留，它们说明正文还在改。</li>
+</ul>
+<h2>丢掉（1）</h2>
+<ul>
+<li><a href="https://app.notion.com/p/4123d285472680349b28e45aba603cb9">注册机keygen</a>：讲注册机和非对称签名授权的常识，和硬件、和你的项目都无关，页上没有你自己的话。如果想留，"现代授权用私钥签发、软件里只放公钥验签"这一句也只是常识。</li>
+</ul>
+<h2>待你拍板</h2>
+<p>这 2 篇我判断不了：</p>
+<ul>
+<li><a href="https://app.notion.com/p/2e43d285472680ee9cb1f9d4eeaf1665">terrian和vex交互（待修改）</a>：只有 4 张截图，没有文字，标题自注"待修改"。我的建议：如果截图是你用 VEX 读写高度场的网络，补一两句说明并进 COP terrain 实测页当"VEX 这一侧"一节；如果只是参考截图，丢。</li>
+<li><a href="https://app.notion.com/p/23b3d285472682949c1901fe42840164">中学为体，西学为用：哲学骨架与现代工具</a>：明显是 AI 写并反复加了限定语的稿子，看不出哪些是你认同的。我的建议：如果你认同，只留"计算方法论映射"那一段（体 = 问题框架、系统目标、价值取舍、关键不变量、风险边界；用 = 形式化、数据实验、算法、数值方法、工程实现；先定目标与约束，再选可验证的方法，按反馈修正），它和压缩与塌缩里"产出阶段必须塌缩"是同一个意思，可以并进方法论；其余的表格和"使用边界"删。如果不认同，整篇丢。</li>
+</ul>
+<h2>和已分拣三库重叠</h2>
+<p>Geometry Context：离散微分几何、Albert Chern、连续介质假设第四节去那边的操作视角（拉普拉斯与扩散组已有余切算子，法线组有 winding number）。数据栈第 8 节几何遍历和第 11 节查询结构，与那边的"加速结构""neighbor（半边）""SPGrid与openVDB"重叠：数据栈第 11 节那张 GVEX_GeoCache 表（pcfind 走 PointBVH 不走 KD-tree、pcopen 内部是 KD-tree、xyzdist 走 GU::BVH）是按头文件核过的版本，建议"加速结构"速查表引用它。opencl和vex 的 CSR 邻接和那边的半边页互链；Houdini 数学库架构的 Laplacian SOP 存稀疏矩阵套路和扩散组互链。主题归属：算子和几何表示在 Geometry Context，Houdini 内部怎么存、怎么调度在本库。</p>
+<p>Gas Dynamics：数据栈第 10 节（UT_VoxelArray 16³ tile、SOP 与 GAS 的对照表、GAS_LinearCombination 的 THREADED_METHOD9）是 Gas 分拣逐体素运算组引用的源头；压缩与塌缩的 Volume Mix 与 Gas Linear Combination 例子也指向那一组。warp 负载不均里"稀疏网格放大 lane 空转"和 Gas 稀疏与存储组（"GPU 不怕稀疏，GPU 怕的是指针追踪"）是一对；那组里"512 个线程一个 wavefront"的错误，本库向量化页的 warp 32 / wavefront 64 可以当纠正依据。Tiling 你那句"多重网格底层依然跑的是 tiled kernel"和 Gas 压力投影组的 Multigrid 互链；FFT 算子和海面求值组的 IFFT 互链；结构与解构的气体方程代码可以在 Gas 留链接。主题归属：求解流程在 Gas，硬件代价在本库。</p>
+<p>Constraints Dynamics：直觉页的 XPBD 例子、连续介质里的离散壳与变分积分器、数据栈第 9 节"constraint 作为 sim data 挂在 sim object 下"都链到那边。Constraints 分拣送去 Bullet 4 调研的「PhysX 5 GPU 开源架构与 Warp 负载均衡机制」「bullet GPU化」和本库 warp、SIMT 那组讲的是同一种代价，互链即可，内容各留原处。</p>
+<p>另外进来一页：Numerical Analysis 的「AI 的本质」放方法论，挨着 Transformer与还原论和 Lean 4。那边的「Intel MKL」留在 Numerical Analysis，并进它的矩阵分解页当"库里怎么实现"一节（两份清单对过，以那边为准），本库 Houdini 数学库架构只链过去，并把它"完全严格对应"那句的修正一起带上；「数学函数与高斯函数在 VEX 中的实现」也留在那边的权重函数页，本库编译栈只加一个链接。Scene Graph 的「CPU 渲染器为什么还活着：材质负载不均」进合并组 4。</p>
+<h2>只有图或附件看不到的页</h2>
+<p>terrian和vex交互（4 张截图，全页只有图）；context和kernel（一张 Gemini 生成的示意图）；CPU 与 GPU 调节能耗的原理（交互图 vf_power_principle.html）；依照真实硬件绘制的架构图（两个交互 HTML：GB203-GPU-interactive.html、Morpheus-Core-CPU-LPDDR6-LPCAMM2-native-blocks.html）；数据栈（交互图 ga_page_layout.html，SideFX 的 HDK_Geometry_Structure.png 外链图，一个"配图待补"的 callout）；结构与解构（末尾一张 image.png，可能是蓬皮杜中心）；Gemini 提问高频词统计（gemini_高频词.xlsx）。另外寄存器编程"比如："后面的代码示例丢了，不是附件，是内容缺失。</p>
+<h2>要核实的说法（合并时一起查）</h2>
+<p>矛盾：编译栈第 8 节"FLIP 压力投影、Vellum、FEM 依赖 MKL，MKL 共轭梯度显式调用 AVX-512，MKL 静态链入 libUT/libGU"对 Houdini 数学库架构的实测"MKL 只在 PARDISO、LAPACK 分解路径上，FLIP/Pyro/Vellum 是 SideFX 自己的代码 + TBB + OpenCL"，以后者为准。矩阵乘加器"单个时钟周期内完成 16×16×16"对架构图页"阵列规模 NVIDIA 没有公开"。矩阵乘加器"把软件 tiling 思想固化成电路"对 Tiling 页"因果是反过来的，16×16×16 是 tiling 的约束源"。乱序执行核心"乱序结构占核心绝大部分面积"对架构图页面积估算（乱序引擎约 13%，前端加乱序将近三分之一）。Prefill Decode"3.7 倍以上"对它自己的表（28 Gbps 时只有约 3.3 倍）。连续介质假设第二节和范畴论页对布尔巴基的描述要统一成一份。</p>
+<p>坏公式和格式（原文）：寄存器"$2^{32}$ 字节"（正文和评论都有）、"0 \~ 1""200 \~ 800""12 GB \~ 96 GB"；FinFET"$$ W_{eff} = N_{fin} \cdot (2H_{fin} + W_{fin}) $$""<strong>$V_{dd}$</strong>""MTr/$\text{mm}^2$"；矩阵乘加器"$$ C (16 \times 16) = A (16 \times 16) \times B (16 \times 16) + C (16 \times 16) $$""<strong>$16 \times 16 \times 16$</strong>""$A_{0,0} \times B_{0,0}$"；FFT 算子"$O(N \log N)$""$3, 5, 7, 11, 13$""**访存密集型（Memory-bound）**"；Prefix Sum"$x_i = g(x_{i-1})$"；Streaming Multiprocessor 汇总式缺括号；能耗"P_dyn"；Prefill"\~38 GB/s"；向量化和寄存器编程的"**"转义；架构图脚注"[[1]]"；Albert Chern"$\nabla \cdot$""$\star$"；邓煜"$F=ma$"；理论物理"{A, B}""[q̂ⱼ, p̂ₖ] = iℏ δⱼₖ""g_μν""S_E[φ]""ℓ_P"；连续介质"F_e · F_g""C* 积分"；Lean 4"$\varepsilon$""$10^{-10000}$""half_pos"；范畴论加粗标签错配；直觉和 Streaming Multiprocessor 的标题带 ；代码块语言误标 javascript 的有编程范式、Memory、Lean 4、MOC、数据栈。</p>
+<p>AI 夸张或无出处：FFT 算子"90% 以上的时间等显存、算力利用率不到 10%""纳什均衡点"；Tiling"16×16×16 是效率最优点本身"；编译栈"Embree 单周期处理 16 个 FP32 射线求交"、AST 清单来自"程序朋友从二进制中导出"无法复核；CPU编译优势"始终比 GPU 快"；FinFET 的单元高度、电压范围、"5 GHz 以上"；架构图页 Zen 6 / Morpheus Core 全部规格（泄露信息）和面积百分比（页里自注误差几个百分点）；Cell"约 200 GFLOPS"；SSD 页"HMB 默认约 64 MB"；寄存器"整卡几十 MB""200\~800 周期"（量级对：GB203 是 256 KB × 84 ≈ 21 MB）；Houdini 数学库架构"MKL VM HA ≈ 1 ulp、LA ≈ 4 ulp"；理论物理"D 维对 D+1 维"的写法、"彻底吞并"；连续介质"现代高阶有限元的底层理论"；邓煜"彻底补齐"和缺失的论文出处；量子观测的扰动解释；黑格尔对 wirklich 的简化；范畴论"格罗滕迪克因此退出布尔巴基"；Albert Chern 对离散外微积分的归属；离散微分几何"Winding Number SOP 走 fast winding numbers"；Memory"几年都不会忘"；Lean 4"100% 确定性"和代码能否编过；Qt 反射"会议结论""QRangeModel 试验"和"Qt 7 才提到 C++20"；Bazel"clice 已迁到 Bazel"。</p>
+<h2>要你定的问题</h2>
+<ol>
+<li>拆不拆库。我建议拆成「硬件与底层」（HDK与VEX + 硬件，合并后约 20 篇，按骨架那张表排）和「方法论」（压缩与塌缩、直觉、Transformer与还原论、心理模型、结构与解构、黑格尔、视角主义、范畴论、语义元、Lean 4、物理理论层级，加上 Numerical Analysis 送来的 AI 的本质，约 12 篇）。两条线没有一个交点，方法论那几篇是你整理所有库时用的原则，不该埋在一个叫 Computing Language 的库里。物理理论层级严格说不是方法论，但它是你看"连续和离散"的背景，暂放方法论比塞进 Numerical Analysis 好。</li>
+<li>编译栈第 8 节的 MKL 说法，我想按数学库架构页的实测直接改。要不要我再用 headless hython 查一次 FLIP 压力投影实际调用的是哪个库（看 GAS / SIM 相关 DLL 的导入表），把这条从"以实测为准"变成"已核对"？我倾向查，花不了多少时间，而且这条结论会被 Dynalink 的 GPU Gas 调研引用。</li>
+<li>离散微分几何和 Albert Chern 去 Geometry Context，还是留在方法论当"人物"页？我建议去 Geometry Context：两页的实质内容是余切拉普拉斯、离散外微积分、Winding Number，正好是你说的操作视角那一侧；"为什么关注 Albert Chern"那句话保留在合并页开头就够了。邓煜和黑格尔留在方法论，因为它们讲的是"物理靠假设、数学要证明"和你的科学态度，不是算法。</li>
+<li>Memory 和 Zettelkasten 的去向：我建议 Memory 移出本站，Zettelkasten 去 Memories 仓库的方法说明。如果你更想要一个"学习与笔记方法"的小集合，把这两篇和压缩与塌缩放一起也说得通，但压缩与塌缩的分量远大于另外两篇，我还是倾向让它留在方法论当主文。</li>
+<li>两篇剧本放哪。我建议新建一个只放你自己作品的创作库（或 Memories 仓库里单开一个不对外的目录），两篇原样搬，以后的剧本也放那里。它们不该出现在任何技术库的分拣里，这次也没有动它们的一个字。</li>
+</ol></main></body></html>

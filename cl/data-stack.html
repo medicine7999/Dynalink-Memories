@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据栈：模拟状态 → 字节 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="compile.html" aria-label="上一篇">←</a><span class="dim mono">04 / 25</span><a href="mathlib.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>04</b>　硬件与底层 · 编译与数据　·　引用 1 篇笔记</div><h1>数据栈：模拟状态 → 字节</h1></div>
+<article>
+<p>数据栈回答的是一个问题：VEX 里写一个 <code>@P</code>，Houdini 怎样从这个名字一路找到内存里那几个字节。答案是一条逐级解析的链：按名查属性字典 → <code>GA_Index</code> → <code>GA_Offset</code> → 页号 + 页内偏移，每一层都把上一层的名字降级成下一层的地址，和<a href="compile.html">编译栈</a>的”函数名 → 签名 → 函数指针”是同一个模式。存储层把决定一路往后拖（索引映射、分页、写时复制）换来灵活，访问层再让你把决定往前挪（Handle、PageHandle、按页切块）换来速度；而这些设计最后对抗的都是同一件事：瓶颈是数据搬运，不是算力。</p>
+<h2 id="这条栈在做什么">0. 这条栈在做什么</h2>
+<p>HDK 是它的核心开发组件，本质上是 C++ API 层，真实构造了最底层的几何体数据结构与函数，开发人员可以通过这层 API 自由组装工具。虽然语法上属于 C++，但功能相对固定，难度和一般的 C++ 开发不在同一层级。</p>
+<p>HDK 是高度抽象的 C++ 类，但在底层通过模板和内联函数直接操作原始指针，规避了传统 OOP 带来的性能损耗。VEX 表达式实际上就是在调用 HDK 内部的 GA / GU 数据结构与查询机制。</p>
+<p>VEX 屏蔽了内存布局；HDK 暴露数据结构，并负责缓冲区的管理。理解 Houdini 底层如何存储几何数据，是 VEX 能够进行映射的前提。写 HDK 时，繁琐的继承引用关系其实是区分了数据层和几何层。</p>
+<p>建立和使用是两个相反的方向：建立时从页往上一层层包，最后在属性字典里登记一个名字；使用时从名字往下一层层解析，最后落到页里的某个位置。（补写）</p>
+<pre class="txt"><code>向上弹出   页 ─▶ GA_PageArray ─▶ GA_ATI ─▶ GA_Attribute ─▶ GA_AttributeDict 新增属性名 &quot;P&quot;
+向下解析   @P ─按名查字典─▶ 属性 ─▶ GA_Index ─▶ GA_Offset ─▶ 页号 + 页内偏移</code></pre>
+<p>这条栈和编译栈合起来就是入口页说的”每一层都在做同一件事，把上一层的名字降级成下一层的地址”，见<a href="moc.html">一行 VEX 一路走到晶体管</a>。</p>
+<h2 id="完整纵链">1. 完整纵链</h2>
+<pre class="txt"><code>SIM_Geometry            模拟状态封装（DOP 层）：脏标记 · 时间戳 · 缓存状态
+  └ GU_DetailHandle       引用计数 · 深浅拷贝
+    └ GEO_Detail          高层次几何对象（SOP 层）：多边形 · NURBS · VDB API
+      └ GA_Detail           底层数据容器，属性存储与索引映射：容器 / 注册表（Points · Vertices · Primitives · Attribute Lists · Paged Arrays · Index Maps）
+        └ GA_AttributeDict    属性字典
+          └ GA_Attribute        属性元数据 + 接口
+            └ GA_ATINumeric       存储实现
+              └ GA_PageArray        分页存储</code></pre>
+<p><code>SIM_Geometry::getGeometry()</code> 返回 <code>GU_ConstDetailHandle</code>，所以模拟层和几何层之间确实是这样接起来的（依据：SIM/SIM_Geometry.h）。DOP 里的封装栈和 SOP 里的存储栈不是两棵树，是同一条链的上下两段，接缝在 <code>GA_Detail</code>。</p>
+<p>这条链从上往下读，每一层都是在下一层的基础上追加一类职责，而不是替换：<code>GA_Detail</code> 加上几何算法 API 成为 <code>GEO_Detail</code>，再加上引用语义成为 <code>GU_DetailHandle</code>，再加上模拟状态成为 <code>SIM_Geometry</code>。</p>
+<h2 id="属性字典atiaif">2. 属性：字典、ATI、AIF</h2>
+<p><code>GA_Detail</code> 维护四类属性的注册表：Points、Vertices、Primitives、Detail。<code>GA_AttributeDict</code> 的字典项是多个 <code>GA_Attribute</code>，每个属性对应一种存储类型。</p>
+<p><code>GA_Attribute</code> 是属性元数据和接口的集合，本身不直接持有数组。Houdini 通过 Attribute Type Implementation（ATI）机制，让每个属性对应一个具体的 ATI 类，不同类型的属性（数值、字符串、index pair、拓扑）由不同的 ATI 管理（依据：GA/ 下的 GA_ATINumeric.h、GA_ATIString.h、GA_ATIIndexPair.h、GA_ATITopology.h）。属性与 point / vertex / primitive 的对应关系见第 5 节提到的 Geometry Structure 图。ATI 负责维护实际的数据存储，并通过 AIF（Attribute Interface，如 <code>GA_AIFTuple</code>）对外提供读写接口（依据：GA/GA_AIF*.h）。</p>
+<pre class="txt"><code>GA_Attribute
+↑ 继承
+GA_ATINumeric / GA_ATIString / GA_ATIIndexPair / ...
+│ 组合
+└─ GA_PageArray（数值属性的直接存储）</code></pre>
+<p>数值属性直接持有一个 <code>GA_PageArray&lt;void, -1, true, false&gt;</code>，不经过 <code>GA_DataArrayTuple</code>（依据：GA/GA_ATINumeric.h，成员 <code>DataType myData</code>）。<code>GA_DataArrayTuple</code> 和 <code>GA_DataArray</code> 这两个类仍然存在，但在 GA 头文件里只被 <code>GA_ATIIndexPair</code> 和 <code>GA_ATITopology</code> 使用（依据：GA/ 下对这两个头文件的包含关系）。</p>
+<h2 id="内存布局">3. 内存布局</h2>
+<p>不同属性分开存放：每个属性一块独立的存储，只读 position（<code>P</code>）时，color diffuse（<code>Cd</code>）的数据不会被带进缓存。</p>
+<p>同一属性内部，同一元素的各个分量交错存放，一个点接一个点：</p>
+<pre class="txt"><code>P:  [x0 y0 z0 | x1 y1 z1 | x2 y2 z2 | ...]
+Cd: [r0 g0 b0 | r1 g1 b1 | ...]</code></pre>
+<p>依据是 UT/UT_PageArray.h 的说明：页内依次存放 tuple 0、tuple 1、tuple 2……。<code>GA_DataArrayTuple</code> 的注释描述的是旧的做法，即把 position 存成 x、y、z 三条独立的数组（依据：GA/GA_DataArrayTuple.h），现在已经不是数值属性的布局。</p>
+<p>.bgeo 文件格式里有一个 <code>packing</code> 字段，可以按页把 tuple 存成 <code>[4]</code>（整组交错）、<code>[3,1]</code>（xyz 一组、w 单独一组）或 <code>[1,1,1,1]</code>（完全拆开）（依据：HDK GA Users Guide，Numeric Data 一节）。这是文件格式，不是内存布局。</p>
+<p>原页这里附了一张交互图 ga_page_layout.html：一页属性的实际排列，可以在 position、color diffuse、particle scale 三个属性之间切换，点任意格子会显示它属于哪个点、是第几个 float。这个附件在原页里，这里看不到。</p>
+<figure class="f-cl-data-stack box"><span class="tag">图 · 名字 → 地址</span>
+<style>
+.f-cl-data-stack{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-data-stack svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-data-stack .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-data-stack button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-data-stack button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-data-stack button.main,.f-cl-data-stack button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-data-stack input[type=range]{accent-color:var(--acc)}
+.f-cl-data-stack label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-cl-data-stack .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-data-stack .ro span{display:block;color:var(--mute)}
+.f-cl-data-stack .tg{fill:var(--accfill)}
+.f-cl-data-stack .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-data-stack .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-data-stack .va{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-data-stack .va.lit{fill:var(--acc)}
+.f-cl-data-stack .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-data-stack .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-data-stack .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-data-stack .bx{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-data-stack .bx.lit{stroke:var(--acc)}
+.f-cl-data-stack .bx.cur{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-data-stack .ar{stroke:var(--rule);stroke-width:1;fill:none}
+.f-cl-data-stack .ah{fill:var(--rule)}
+.f-cl-data-stack .cell{fill:none;stroke:var(--line);stroke-width:1}
+.f-cl-data-stack .cell.sel{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-data-stack .cell.hole{stroke:var(--hbd);stroke-dasharray:3 2}
+.f-cl-data-stack .hit{fill:transparent;cursor:pointer}
+.f-cl-data-stack .ln{stroke:var(--faint);stroke-width:1}
+.f-cl-data-stack .ln.sel{stroke:var(--acc);stroke-width:1.6}
+.f-cl-data-stack .pb{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3}
+.f-cl-data-stack .pg{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-data-stack .pg.shr{stroke-dasharray:4 3}
+.f-cl-data-stack .pg.own{stroke:var(--acc);stroke-width:1.4;fill:var(--hov)}
+.f-cl-data-stack .use{fill:var(--plane)}
+.f-cl-data-stack .htk{stroke:var(--hbd);stroke-width:1.2}
+.f-cl-data-stack .mk{stroke:var(--acc);stroke-width:2;filter:drop-shadow(0 0 3px var(--glow))}
+.f-cl-data-stack .dot{fill:var(--acc)}
+.f-cl-data-stack .lnk{stroke:var(--acc);stroke-width:.9;stroke-dasharray:2 2;fill:none}
+.f-cl-data-stack .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 410" role="img" aria-label="上面是一条解析链：@P 按名查属性字典，得到逻辑序号 GA_Index，经索引映射得到存储偏移 GA_Offset，再拆成页号和页内偏移；中间是 GA_Index 到 GA_Offset 的连线，删除一个点后后面的 index 前移而 offset 留下空洞；下面是三页存储，复制几何时两份几何共享页，写入时只复制被写的那一页">
+<g class="f-cl-data-stack-st"></g>
+<g class="f-cl-data-stack-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">解析一步</button>
+<label>GA_Index <input type="range" min="0" max="2999" step="1" value="1020" data-op="sel"><b class="f-cl-data-stack-sv">1020</b></label>
+<button type="button" data-op="del">删除这个点</button>
+<button type="button" data-op="defrag">整理碎片</button>
+<button type="button" data-op="copy">复制几何</button>
+<button type="button" data-op="write">写入选中点</button>
+<button type="button" data-op="reset">重置</button>
+</div>
+<p class="ro" id="f-cl-data-stack-ro"></p>
+<figcaption>一个 3000 个点的玩具几何，存在 3 页里（真实页大小，1024 个元素一页）。上排是向下解析的五级，按"解析一步"逐级点亮；中间是选中点附近 12 个点的 GA_Index（上，连续）连到 GA_Offset（下，存储槽），虚线竖线是页的边界。删除一个点：后面的 index 全部前移一位，连线整体斜过去，offset 不变，留下红色虚线的空洞；"整理碎片"才把空洞填掉，offset 随之改变。下面是三页存储：先"复制几何"，两份几何共享同一组页（ref 2），再"写入选中点"，只有被写的那一页真的复制。</figcaption>
+<script>
+{
+/*CORE*/
+const PAGE_BITS = 10, PAGE = 1 << PAGE_BITS, MASK = PAGE - 1, NP = 3, CAP = NP * PAGE, N0 = 3000;
+function makeAlive(n) { const a = new Uint8Array(CAP); for (let o = 0; o < n; o++) a[o] = 1; return a; }
+function offsetList(alive) { const r = []; for (let o = 0; o < CAP; o++) if (alive[o]) r.push(o); return r; }  // offsetFromIndex 的整张表
+function pageOf(o) { return o >> PAGE_BITS; }
+function inPage(o) { return o & MASK; }
+function holesOf(alive) { let last = -1; for (let o = 0; o < CAP; o++) if (alive[o]) last = o; let h = 0; for (let o = 0; o < last; o++) if (!alive[o]) h++; return { holes: h, last }; }
+function delIndex(alive, offs, i) { const a = alive.slice(); a[offs[i]] = 0; return a; }     // 只清这个槽，别的 offset 不动
+function defrag(alive) { let n = 0; for (let o = 0; o < CAP; o++) n += alive[o]; return makeAlive(n); }
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-data-stack');
+const st = root.querySelector('.f-cl-data-stack-st'), dy = root.querySelector('.f-cl-data-stack-dy');
+const ro = root.querySelector('#f-cl-data-stack-ro'), sv = root.querySelector('.f-cl-data-stack-sv');
+const slider = root.querySelector('[data-op=sel]');
+const BX = 14, BW = 88, BG = 18, BY = 36, BH = 44;
+const X0 = 96, CW = 36, NC = 12, IY = 130, OY = 196, CH = 24;
+const PX = 96, PW = 132, PG = 12, AY = 280, BYP = 336, RH = 20;
+let alive, offs, sel, stage, copied, ownB, msg;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const bx = k => BX + k * (BW + BG), pxo = p => PX + p * (PW + PG);
+const TITLES = ['@P', '属性字典', 'GA_Index', 'GA_Offset', '页号 · 页内'];
+
+function staticLayer() {
+  let s = tag(14, 8, '向下解析 · 名字 → 地址');
+  for (let k = 0; k < 4; k++) {
+    const x1 = bx(k) + BW + 2, x2 = bx(k + 1) - 3, y = BY + BH / 2;
+    s += `<line class="ar" x1="${x1}" x2="${x2 - 4}" y1="${y}" y2="${y}"/><path class="ah" d="M${x2} ${y}l-6 -3.5v7z"/>`;
+  }
+  s += `<line class="sep" x1="10" x2="530" y1="92" y2="92"/>`;
+  s += tag(14, 100, 'GA_IndexMap · 逻辑编号 → 存储偏移');
+  s += `<text class="nm" x="14" y="${IY + 16}">GA_Index</text><text class="nm" x="14" y="${OY + 16}">GA_Offset</text>`;
+  s += `<line class="sep" x1="10" x2="530" y1="246" y2="246"/>`;
+  s += tag(14, 252, '分页 · 写时复制');
+  s += `<text class="nm" x="14" y="${AY + 14}">几何 A</text><text class="nm" x="14" y="${BYP + 14}">几何 B</text>`;
+  s += `<text class="zh" x="14" y="400">vector3 属性一页 = 1024 × 3 = 3072 个 float ≈ 12 KB</text>`;
+  st.innerHTML = s;
+}
+
+function reset() { alive = makeAlive(N0); offs = offsetList(alive); sel = 1020; stage = 4; copied = false; ownB = [false, false, false]; msg = '初始：3000 个点，offset 0 到 2999 连续，没有空洞；第 3 页只用了 952 个槽。'; sync(); }
+function sync() { offs = offsetList(alive); if (sel > offs.length - 1) sel = offs.length - 1; slider.max = String(offs.length - 1); slider.value = String(sel); sv.textContent = String(sel); draw(); }
+
+const STAGE_TXT = [
+  '第 1 级 · @P：VEX 里写的只是一个名字。',
+  '第 2 级 · 按名查 GA_AttributeDict（底层 UT_ArrayStringMap），得到 GA_Attribute P；数值属性由 GA_ATINumeric 直接持有一个 GA_PageArray。',
+  '第 3 级 · GA_Index：逻辑序号，连续；VEX 里的 @ptnum 就是它，删点后会重排。',
+  '第 4 级 · GA_IndexMap::offsetFromIndex 得到 GA_Offset：存储位置，删点后不变、留空洞，只在整理碎片时改变。',
+  '第 5 级 · 页号 = offset >> GA_PAGE_BITS，页内偏移 = offset & GA_PAGE_MASK。'
+];
+
+function draw() {
+  const N = offs.length, o = offs[sel], p = pageOf(o), q = inPage(o);
+  const vals = ['"P"', 'GA_Attribute', `i = ${sel}`, `o = ${o}`, `${p} · ${q}`];
+  let s = '';
+  for (let k = 0; k < 5; k++) {
+    const x = bx(k), cls = k === stage ? 'bx cur' : (k < stage ? 'bx lit' : 'bx');
+    s += `<rect class="${cls}" x="${x}" y="${BY}" width="${BW}" height="${BH}"/>`;
+    s += `<text class="nm" x="${x + BW / 2}" y="${BY + 17}" text-anchor="middle">${TITLES[k]}</text>`;
+    s += `<text class="va${k <= stage ? ' lit' : ''}" x="${x + BW / 2}" y="${BY + 35}" text-anchor="middle">${vals[k]}</text>`;
+  }
+  // 索引映射窗口
+  const is = Math.max(0, Math.min(sel - 5, N - NC));
+  const os = Math.max(0, Math.min(offs[is], CAP - NC));
+  for (let c = 0; c < NC; c++) {
+    const slot = os + c, x = X0 + c * CW;
+    const isSel = slot === o && stage >= 3, dead = !alive[slot];
+    const tail = dead && slot > offs[N - 1];
+    s += `<rect class="cell${isSel ? ' sel' : ''}${dead && !tail ? ' hole' : ''}" x="${x}" y="${OY}" width="${CW}" height="${CH}"/>`;
+    s += `<text class="${dead ? 'lt' : 'nm'}" x="${x + CW / 2}" y="${OY + 16}" text-anchor="middle">${dead ? (tail ? '·' : '空') : slot}</text>`;
+    if ((slot & MASK) === 0 && slot > 0) {
+      s += `<line class="pb" x1="${x}" x2="${x}" y1="${OY - 8}" y2="${OY + CH + 6}"/>`;
+      const right = x > 430;
+      s += `<text class="zh" x="${right ? x - 4 : x + 4}" y="${OY + CH + 18}" text-anchor="${right ? 'end' : 'start'}">页 ${pageOf(slot)} 开始</text>`;
+    }
+  }
+  for (let j = 0; j < NC && is + j < N; j++) {
+    const i = is + j, x = X0 + j * CW, oi = offs[i], col = oi - os;
+    const isSel = i === sel && stage >= 2;
+    s += `<rect class="cell${isSel ? ' sel' : ''}" x="${x}" y="${IY}" width="${CW}" height="${CH}"/>`;
+    s += `<text class="nm" x="${x + CW / 2}" y="${IY + 16}" text-anchor="middle">${i}</text>`;
+    const lc = i === sel && stage >= 3 ? 'ln sel' : 'ln';
+    if (col >= 0 && col < NC) s += `<line class="${lc}" x1="${x + CW / 2}" x2="${X0 + col * CW + CW / 2}" y1="${IY + CH}" y2="${OY}"/>`;
+    else s += `<line class="${lc}" x1="${x + CW / 2}" x2="${Math.min(534, x + CW / 2 + 22)}" y1="${IY + CH}" y2="${IY + CH + 22}"/>`;
+    s += `<rect class="hit" data-i="${i}" x="${x}" y="${IY}" width="${CW}" height="${CH}"/>`;
+  }
+  // 三页存储
+  const pageUse = [0, 0, 0];
+  for (const oo of offs) pageUse[pageOf(oo)] = Math.max(pageUse[pageOf(oo)], inPage(oo) + 1);
+  const hx = pp => o2 => pxo(pp) + (inPage(o2) + 0.5) / PAGE * PW;
+  const drawRow = (y, pp, cls) => {
+    let r = `<rect class="use" x="${pxo(pp)}" y="${y}" width="${(pageUse[pp] / PAGE * PW).toFixed(1)}" height="${RH}"/>`;
+    for (let o2 = pp * PAGE; o2 < (pp + 1) * PAGE && o2 < offs[N - 1]; o2++) if (!alive[o2]) { const x = hx(pp)(o2).toFixed(1); r += `<line class="htk" x1="${x}" x2="${x}" y1="${y}" y2="${y + RH}"/>`; }
+    r += `<rect class="${cls}" x="${pxo(pp)}" y="${y}" width="${PW}" height="${RH}"/>`;
+    return r;
+  };
+  for (let pp = 0; pp < NP; pp++) {
+    s += drawRow(AY, pp, 'pg');
+    const ref = copied && !ownB[pp] ? 2 : 1;
+    s += `<text class="lt" x="${pxo(pp) + PW / 2}" y="${AY + RH + 16}" text-anchor="middle">页 ${pp} · ref ${ref}</text>`;
+    if (copied) {
+      s += drawRow(BYP, pp, ownB[pp] ? 'pg own' : 'pg shr');
+      if (!ownB[pp]) s += `<line class="lnk" x1="${pxo(pp) + PW / 2}" x2="${pxo(pp) + PW / 2}" y1="${AY + RH + 22}" y2="${BYP}"/>`;
+      s += `<text class="${ownB[pp] ? 'va lit' : 'lt'}" x="${pxo(pp) + PW / 2}" y="${BYP + RH + 16}" text-anchor="middle">${ownB[pp] ? '已复制 · ref 1' : '共享 A 的页'}</text>`;
+    }
+  }
+  if (!copied) s += `<text class="zh" x="${PX}" y="${BYP + 14}">还没有复制：按"复制几何"，下游拿到同一组页</text>`;
+  if (stage >= 4) {
+    const mx = hx(p)(o).toFixed(1);
+    s += `<line class="mk" x1="${mx}" x2="${mx}" y1="${AY - 5}" y2="${AY + RH + 5}"/>`;
+    if (copied && ownB[p]) s += `<circle class="dot" cx="${mx}" cy="${BYP + RH / 2}" r="4"/>`;
+  }
+  dy.innerHTML = s;
+  const hs = holesOf(alive);
+  const refs = [0, 1, 2].map(pp => copied && !ownB[pp] ? 2 : 1).join(', ');
+  ro.innerHTML = `@P → GA_Index ${sel} → GA_Offset ${o} → 页号 ${o} >> 10 = ${p}，页内 ${o} & 1023 = ${q}` +
+    `<span>点数 ${N}　存储槽 ${CAP}（${NP} 页）　空洞 ${hs.holes}　页引用 A：[${refs}]　vector3 时这个点的 x 是页内第 ${3 * q} 个 float</span>` +
+    `<span>${stage < 4 ? STAGE_TXT[stage] : msg}</span>`;
+}
+
+function stepStage() { stage = stage >= 4 ? 0 : stage + 1; if (stage === 4) msg = STAGE_TXT[4] + ' 解析完成：名字落到了第 ' + pageOf(offs[sel]) + ' 页的第 ' + inPage(offs[sel]) + ' 个元素。'; draw(); }
+function del() {
+  if (offs.length <= NC) { msg = '点太少了，先重置。'; draw(); return; }
+  const o = offs[sel], after = offs.length - 1 - sel;
+  alive = delIndex(alive, offs, sel);
+  const had = copied; copied = false; ownB = [false, false, false]; stage = 4;
+  msg = `删掉了 offset ${o} 的点：后面 ${after} 个点的 GA_Index 各减 1，GA_Offset 一个没动，offset ${o} 成了空洞。现在 GA_Index ${Math.min(sel, offs.length - 2)} 指向原来的下一个点。` + (had ? '（演示里删点会清掉复制状态。）' : '');
+  sync();
+}
+function doDefrag() {
+  const before = holesOf(alive).holes, o = offs[sel];
+  alive = defrag(alive); stage = 4; copied = false; ownB = [false, false, false];
+  offs = offsetList(alive);
+  msg = before ? `整理碎片：填掉 ${before} 个空洞，offset 重新连续。选中点的 offset 从 ${o} 变成 ${offs[Math.min(sel, offs.length - 1)]}：之前存下的 offset 全部失效，所以 offset 只在不整理碎片时稳定。` : '没有空洞，整理碎片什么也不做。';
+  sync();
+}
+function doCopy() {
+  if (copied) { msg = '已经复制过了：A 和 B 共用页表，没被写过的页 ref 都是 2。'; draw(); return; }
+  copied = true; ownB = [false, false, false]; stage = 4;
+  msg = '复制几何：B 只拿到同一组页的引用，三页 ref 都变成 2，一个字节都没拷贝。'; draw();
+}
+function doWrite() {
+  stage = 4;
+  const p = pageOf(offs[sel]);
+  if (!copied) msg = '几何 A 独占每一页（ref 1），写入直接原地改，不需要复制。先按"复制几何"再写，才看得到写时复制。';
+  else if (ownB[p]) msg = `第 ${p} 页 B 已经独占了，再写也是原地改。`;
+  else { ownB[p] = true; const n = ownB.filter(Boolean).length; msg = `B 写入第 ${p} 页：只复制这一页（1024 个元素，vector3 约 12 KB），A 和 B 的这一页 ref 各回到 1；其余 ${NP - n} 页仍然共享。`; }
+  draw();
+}
+
+dy.addEventListener('click', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const i = t.getAttribute('data-i'); if (i === null || i === undefined) return;
+  sel = +i; stage = 4; msg = `选中 GA_Index ${sel}。`; sync();
+});
+slider.addEventListener('input', e => { sel = Math.round(+e.target.value) || 0; stage = 4; msg = `选中 GA_Index ${sel}。`; sync(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'step') stepStage();
+  else if (op === 'del') del();
+  else if (op === 'defrag') doDefrag();
+  else if (op === 'copy') doCopy();
+  else if (op === 'write') doWrite();
+  else if (op === 'reset') reset();
+});
+staticLayer(); reset();
+}
+</script>
+</figure>
+<h2 id="分页">4. 分页</h2>
+<p>一页是 1024 个元素：<code>GA_PAGE_BITS = 10</code>，<code>GA_PAGE_SIZE = 1 &lt;&lt; 10</code>（依据：GA/GA_Types.h）。vector3 属性的一页是 3072 个 float，约 12 KB。由 <code>GA_Offset</code> 求页：页号是 <code>offset &gt;&gt; GA_PAGE_BITS</code>，页内偏移是 <code>offset &amp; GA_PAGE_MASK</code>（依据：GA/GA_Types.h）。</p>
+<p>写时复制：页表可以被多个数组共享，页表头带有引用计数；每一页本身也带引用计数，1 表示独占，大于 1 表示共享（依据：UT/UT_PageArray.h）。几何在节点之间传递时共享页，只有被写入的页才真正复制。</p>
+<p>常量页：页指针最低位为 1 时，表示整页的值都相同，不分配实际存储（依据：同上）。只有一页时，这一页的容量可以小于 1024，取 2 的幂（依据：同上）。</p>
+<p>按页访问的工具有三个。<code>GA_PageArray&lt;T&gt;</code> 是页式数组模板，按需分配和回收页（依据：GA/GA_PageArray.h）。<code>GA_ROPageHandleV3</code> / <code>GA_RWPageHandleV3</code> 是按页访问的句柄，绑定属性后以页为粒度读写（依据：GA/GA_PageHandle.h）。<code>GA_PageIterator</code> 是页级迭代器，通常由 <code>GA_SplittableRange::beginPages()</code> 产出，页内再用 <code>GA_Iterator</code> 遍历元素（依据：GA/GA_PageIterator.h；HDK GA Users Guide）。</p>
+<h2 id="索引映射名字-地址">5. 索引映射：名字 → 地址</h2>
+<p>SideFX 的 HDK Geometry Introduction 里有一张 Geometry Structure 图，画的是一个简单三角形 mesh 的几何结构：point、vertex、primitive 各自一张属性表，vertex 指向 point，primitive 持有自己的 vertex。原页引用了这张外链图，这里不放。</p>
+<p><code>GA_Index</code> 是点、顶点、图元、detail 在当前几何中的有序编号，是连续的。<code>GA_Offset</code> 是元素在属性数据表中的存储偏移，通常可视为元素的内部 ID；它只在不整理碎片时稳定：defragment 操作会改变 vertex 的 <code>GA_Offset</code>（依据：HDK GA Users Guide，Custom Primitives 一节）。<code>GA_IndexMap</code> 管理逻辑编号到存储偏移的映射，接口是 <code>offsetFromIndex(GA_Index)</code> 和 <code>indexFromOffset(GA_Offset)</code>，头文件注释提醒，调用它们可能触发内部数据整理（依据：GA/GA_IndexMap.h）。<code>pointOffset(GA_Index)</code> 和 <code>pointIndex(GA_Offset)</code> 是 <code>GA_Detail</code> 上的便捷方法（依据：GA/GA_Detail.h）。</p>
+<p>完整的解析链：<code>GA_Index → GA_Offset → 页号 + 页内偏移</code>。这和编译栈的”函数名 → 签名 → 函数指针”是同一个模式。</p>
+<p>删掉一个点时两层编号的反应正好相反：它后面所有点的 <code>GA_Index</code> 都往前挪一位，保持连续；它们的 <code>GA_Offset</code> 一个都不动，被删的那个 offset 留成一个空洞，直到整理碎片时才把后面的数据挪上来填掉，那时 offset 才会变。所以要跨拓扑变化认同一个点，存 offset 比存 index 可靠，跨帧则要靠第 9 节的 <code>@id</code>。（补写）</p>
+<p>Houdini 在元素访问上极度延迟：索引映射、分页、写时复制，一路拖到真正写入时才定下来。换来的是频繁增删元素时的灵活性，代价是 Index / Offset / 页这三层概念和一大堆 API。这和第 7 节的访问档位正好是一对：存储层把决定往后拖，换灵活；访问层再让你把决定往前挪，换速度。</p>
+<p>Houdini 有一批自造词，有些和通用约定正好相反：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>HDK 说法</th>
+<th>实际含义</th>
+<th>危险度</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>GA_Offset</code></td>
+<td>存储位置，不是字节偏移</td>
+<td>高：反直觉</td>
+</tr>
+<tr class="even">
+<td><code>GA_Index</code></td>
+<td>逻辑序号，不是数组下标</td>
+<td>高：和 offset 对调了</td>
+</tr>
+<tr class="odd">
+<td><code>UT_Map</code></td>
+<td>hash map，不是 std::map</td>
+<td>中</td>
+</tr>
+<tr class="even">
+<td>ATI</td>
+<td>Attribute Type Implementation</td>
+<td>低</td>
+</tr>
+<tr class="odd">
+<td>AIF</td>
+<td>Attribute Interface</td>
+<td>低</td>
+</tr>
+</tbody>
+</table></div>
+<p>在几乎所有其他系统里，index 是数组下标、offset 是字节偏移，Houdini 恰好反过来。在 HDK 里形成肌肉记忆，换个代码库就会撞墙。</p>
+<h2 id="并行调度">6. 并行调度</h2>
+<p>调度这一层有一组工具，按从底到高排：</p>
+<ul>
+<li><code>GA_Range</code>：普通的遍历范围描述。</li>
+<li><code>GA_SplittableRange</code>：可以并行调度的范围，分割保证不跨页（依据：GA/GA_SplittableRange.h）。构造它本身有内存和时间成本（依据：HDK GA Users Guide）。</li>
+<li><code>UTparallelFor</code>：对 <code>GA_SplittableRange</code> 做并行 <code>for_each</code> / <code>parallel_for</code>（依据：UT/UT_ParallelUtil.h）。</li>
+<li><code>GAparallelForEachPage()</code> 配合 <code>GAforEachPageBlock()</code>：更高层的写法，大约每个工作线程调用一次函数体，并在页之间做负载均衡（依据：HDK GA Users Guide）。</li>
+<li><code>UT_ThreadedAlgorithm</code> / <code>THREADED_METHOD</code> 宏：另一套写法，partial 方法接收 <code>GA_SplittableRange</code>（依据：同上；GAS/GAS_LinearCombination.h 中的 <code>THREADED_METHOD9</code>）。</li>
+<li><code>GA_ROPageHandleV3</code> / <code>GA_RWPageHandleV3</code>：本是存储层工具，在每个调度任务中以页为单位成批读写，提供页对齐切块加页句柄访问。</li>
+<li><code>GA_ROHandleV3</code> / <code>GA_RWHandleV3</code>：在线程任务里读写属性分量，每个线程或子任务内部各自创建句柄，避免跨线程共享状态（依据：HDK GA Users Guide 中的并行示例，句柄都在函数体内创建）。</li>
+</ul>
+<p>不跨页切分首先是为了正确性，其次才是缓存：GA 只允许一个线程写同一页（依据：HDK GA Users Guide）。直接对普通 <code>GA_Range</code> 用 <code>UTparallelFor</code>，可能根本不会多线程执行，而且它的迭代器不保证只落在单页内，所以不安全（依据：同上）。</p>
+<p>无法保证按页写时，可以用 <code>GA_AutoHardenForThreading</code> 把所有页”硬化”，让多个线程写同一页（依据：GA/GA_Attribute.h；HDK GA Users Guide）。它的准备和析构都有不小的成本，能用分页线程化就不要用它；另外，组是用位运算写的，写组偏移不是线程安全的（依据：同上）。</p>
+<blockquote>
+<p>以上概括了我认为 HDK 最核心、最基础的部分：一个具备可并行调度、分页式管理、完备数据类型支持与高效查找定位能力的存储机制。</p>
+</blockquote>
+<h2 id="访问档位提前承诺换速度">7. 访问档位：提前承诺换速度</h2>
+<p>AIF / <code>GA_Handle</code> / <code>GA_PageHandle</code> / <code>GA_SplittableRange</code> / const 重载 / 编译期优化等级，表面是六套 API，其实是同一个动作的六个档位：把某个原本每次访问都要重做的决策，提前到更早的时刻做完，代价是放弃一部分通用性。SideFX 官方文档的措辞本身就是这条谱系的刻度，按每次访问的虚调用次数排：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>档位</th>
+<th>向系统承诺什么</th>
+<th>每次访问的虚调用</th>
+<th>付出的代价</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>AIF（<code>AIFTuple</code> 等）</td>
+<td>什么都不承诺，运行时动态查类型</td>
+<td>至少一次，实际常常两次（依据：HDK GA Users Guide）</td>
+<td>慢，但最通用，能处理 index pair</td>
+</tr>
+<tr class="even">
+<td><code>GA_Handle</code></td>
+<td>只要 numeric / string，绑定一次</td>
+<td>尽量减少（依据：同上）</td>
+<td>不能绑 index pair 等类型（依据：同上）</td>
+</tr>
+<tr class="odd">
+<td><code>GA_PageHandle</code></td>
+<td>在这一页内顺序访问</td>
+<td>摊到每换一页一次（依据：同上）</td>
+<td>随机访问反而更慢，此时应选 <code>GA_Handle</code>（依据：同上）</td>
+</tr>
+<tr class="even">
+<td><code>GA_SplittableRange</code></td>
+<td>按页边界切块并行</td>
+<td>同上，且保证单页单线程写</td>
+<td>构造本身有成本（依据：同上）</td>
+</tr>
+<tr class="odd">
+<td>const 重载（RO / RW）</td>
+<td>承诺不写</td>
+<td>0，编译期定死</td>
+<td>放弃写权限</td>
+</tr>
+<tr class="even">
+<td>编译期优化等级</td>
+<td>放弃调试性换内联</td>
+<td>0，可完全内联</td>
+<td>编译时间、可调试性、可移植性</td>
+</tr>
+</tbody>
+</table></div>
+<p>越往下，决策被提前得越早，运行时剩下的间接层越少。每提前一档就丢一份通用性，这是守恒律，不是免费加速；选档位的实质是选”我愿意放弃什么”。上半段（AIF → Handle → PageHandle → SplittableRange）是运行期承诺，下半段（const、优化等级）是编译期承诺，轴是同一根。</p>
+<p>同一件事换个角度看，是每一层间接各要付什么代价、用什么手段摊薄：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>间接层</th>
+<th>每次要付的代价</th>
+<th>摊薄手段</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>符号表查找（字符串）</td>
+<td>一次哈希</td>
+<td><code>UT_StringHolder</code> 缓存哈希值（依据：UT/UT_StringHolder.h，“stores the length and caches the hash value”）；引用共享时哈希值随之复制，不重算（依据：同一头文件中 UT_StringRef 的拷贝构造，incref 并复制 myHash）</td>
+</tr>
+<tr class="even">
+<td>属性名查找</td>
+<td>一次哈希，可能还有一次拷贝</td>
+<td><code>UTmakeUnsafeRef()</code> 避免深拷贝（依据：UT/UT_StringHolder.h）</td>
+</tr>
+<tr class="odd">
+<td>页表换算</td>
+<td>一次查表</td>
+<td><code>GA_PageHandle</code> 配合 <code>blockAdvance()</code>，摊到页级（依据：HDK GA Users Guide）</td>
+</tr>
+<tr class="even">
+<td>虚调用（AIF / Handle）</td>
+<td>每次元素访问一次虚调用</td>
+<td>同上，摊到每页一次（依据：同上）</td>
+</tr>
+<tr class="odd">
+<td>整页存 1024 个相同值</td>
+<td>1024 份内存</td>
+<td>常量页（依据：UT/UT_PageArray.h）</td>
+</tr>
+<tr class="even">
+<td>复制整份几何 / data</td>
+<td>O(n) 拷贝</td>
+<td>写时复制，拖到写入时才复制（依据：同上）</td>
+</tr>
+<tr class="odd">
+<td>跨页边界的并发写</td>
+<td>锁</td>
+<td><code>GA_SplittableRange</code> 不跨页切分，配合 <code>UTparallelFor</code> 与 TBB（依据：HDK GA Users Guide）</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>GA_PageHandle</code> 并不保证拿到直接指针：类型不一致时，数据会先转换到临时缓冲区，在句柄销毁或换页时再写回。多个页句柄指向同一属性时要格外小心，原生类型下能工作的代码，换成 fpreal16 可能就不行（依据：HDK GA Users Guide）。</p>
+<h2 id="几何遍历point-vertex-primitive">8. 几何遍历：Point / Vertex / Primitive</h2>
+<p>几何体由 Primitive（图元）组成，最常见的是多边形面。多边形面的每个角称为 Vertex（顶点）。为了让多个面在同一块连续表面上衔接，可以把不同面的顶点融合为同一个 Point（点）。当一个点移动时，Houdini 会自动移动该点拥有的所有顶点（依据：SideFX 文档 VEX Geometry traversal 一节，本节由该文档翻译并少量补充）。</p>
+<p>用 <code>vertexpoint</code> 从顶点反查所属的点。用 <code>pointvertex</code> 从点获得它的第一个顶点，再用 <code>vertexnext</code> / <code>vertexprev</code> 迭代同一点上的其他顶点。遍历某个多边形面的各顶点：先用 <code>primvertexcount</code> 得到顶点数，再结合 Primitive ID 和计数器 0 … count−1 访问。Vertex number 是某个 Primitive 内顶点的 0 起始索引；Linear vertex number 是整块几何中按 Primitive 顺序展开的顶点索引，它把”Primitive ID + Vertex number”压缩成一个数字，更方便引用。<code>vertexindex</code> 把前者转成后者，<code>vertexprim</code> / <code>vertexprimindex</code> 把后者转回前者。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>返回值</th>
+<th>函数名</th>
+<th>参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Point 编号</td>
+<td><code>vertexpoint</code></td>
+<td>Linear vertex number</td>
+</tr>
+<tr class="even">
+<td>Linear vertex 编号</td>
+<td><code>pointvertex</code></td>
+<td>Point 编号</td>
+</tr>
+<tr class="odd">
+<td>Linear vertex 编号</td>
+<td><code>vertexnext</code></td>
+<td>Linear vertex number</td>
+</tr>
+<tr class="even">
+<td>Linear vertex 编号</td>
+<td><code>vertexprev</code></td>
+<td>Linear vertex number</td>
+</tr>
+<tr class="odd">
+<td>Linear vertex 编号</td>
+<td><code>vertexindex</code></td>
+<td>Primitive ID, Vertex 编号</td>
+</tr>
+<tr class="even">
+<td>顶点数量</td>
+<td><code>primvertexcount</code></td>
+<td>Primitive ID</td>
+</tr>
+<tr class="odd">
+<td>Primitive ID</td>
+<td><code>vertexprim</code></td>
+<td>Linear vertex number</td>
+</tr>
+<tr class="even">
+<td>Vertex 编号</td>
+<td><code>vertexprimindex</code></td>
+<td>Linear vertex number</td>
+</tr>
+</tbody>
+</table></div>
+<p>Primitive 缓存了自己的顶点列表。遍历多边形的所有 Vertex 时，系统不需要在全局中搜索哪些 Vertex 属于当前 Primitive，而是直接读 Primitive 自身的列表，这大大加速了 <code>primvertices()</code> 等最常见的图元遍历。这个列表是 <code>GA_Primitive</code> 的成员 <code>myVertexList</code>，类型为 <code>GA_OffsetList</code>，顶点数就是它的 size（依据：GA/GA_Primitive.h）。</p>
+<p>VEX 函数的语义分类见另一篇笔记「VEX 与 VOP：按语义查找」。半边和邻接这些几何表示本身归 Geometry Context 的 neighbor（半边）页，这里只讲 Houdini 怎么存。</p>
+<h2 id="上下文绑定方式与状态">9. 上下文：绑定方式与状态</h2>
+<p>Context 的后两件事，即隐式全局变量和迭代范围，决定了数据怎样绑进代码（前两件见<a href="compile.html">编译栈</a>讲 context 的那一节）。</p>
+<p>先说什么是状态。状态是系统在某个时间点驻留在内存里的数据集，它记录了历史计算的结果，并直接参与决定未来的输出。无状态系统的输出只由当前输入决定，算完不保留内部上下文；有状态系统的输出由当前输入和内部保留的历史状态共同决定，每一步都要更新并存下状态供下一步使用。因为依赖上一时间步（上一帧或上一个子步）的数据，这类计算必须沿时间轴串行执行。动力学模拟就是这样：每个子步内部可以并行，子步与子步之间只能串行。</p>
+<p>状态管理就是通过变量的生命周期和内存操作，维护并更新这份数据集。这几个词和<a href="semantic.html">语义元</a>那张表是同一组：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>操作分类</th>
+<th>操作</th>
+<th>机制</th>
+<th>在状态流转中的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>空间管理</td>
+<td>Allocate / Deallocate</td>
+<td>分配与释放内存</td>
+<td>控制承载状态的内存生命周期</td>
+</tr>
+<tr class="even">
+<td>定义与绑定</td>
+<td>Declare / Bind</td>
+<td>创建变量名并关联到值</td>
+<td>确立状态变量的标识与初始映射</td>
+</tr>
+<tr class="odd">
+<td>访问与传递</td>
+<td>Reference</td>
+<td>通过地址或引用操作数据</td>
+<td>跨计算步骤读到同一份状态</td>
+</tr>
+<tr class="even">
+<td>数值更新</td>
+<td>Assign</td>
+<td>覆写变量或地址中的值</td>
+<td>把这一步的结果写回，完成状态更新</td>
+</tr>
+</tbody>
+</table></div>
+<p>Attribute Wrangle 和 Geometry Wrangle，我在 context和kernel 那页留过一条评论，说的是它们的共同点：“本质上是同一个东西，用在不同的地方：Attribute Wrangle：SOP 节点，对一份 SOP 几何跑一遍 VEX。Geometry Wrangle：DOP 节点，对模拟对象身上的几何跑 VEX。这份几何就是 DOP object 里名为 <code>Geometry</code> 的那块数据，可以在 Data Name 参数里改。两者的 VEX 写法几乎一样，<code>@P</code>、<code>@v</code>、<code>i@id</code> 等照常使用，底层都是 CVEX。”写法一样，差别全在数据栈这一侧：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>Attribute Wrangle（SOP）</th>
+<th>Geometry Wrangle（DOP）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>时间</td>
+<td><code>@Frame</code>、<code>@TimeInc</code>，取自全局时间线</td>
+<td><code>@timestep</code>、<code>@timescale</code></td>
+</tr>
+<tr class="even">
+<td>数据容器</td>
+<td>直接操作 <code>GA_Detail</code> / <code>GU_Detail</code>，只关心几何本身</td>
+<td>操作 <code>SIM_Geometry</code> 包裹器，<code>GU_Detail</code> 在包裹器内部</td>
+</tr>
+<tr class="odd">
+<td>状态</td>
+<td>无状态，不关心上一帧或下一帧</td>
+<td>有状态，<code>SIM_Data</code> 支持状态缓存</td>
+</tr>
+<tr class="even">
+<td>索引</td>
+<td><code>@ptnum</code>，拓扑变化时重排</td>
+<td><code>@id</code>，跨帧稳定</td>
+</tr>
+<tr class="odd">
+<td>执行时机</td>
+<td>节点 cook 时求值一次</td>
+<td>模拟循环内每个子步读写，可以反馈</td>
+</tr>
+</tbody>
+</table></div>
+<p>需要包裹器，是因为 <code>SIM_Geometry</code> 额外管理着模拟所需的信息：时间戳、变换，以及数据是否被修改过的脏标记等。</p>
+<p><code>@ptnum</code>（点编号）就是第 5 节的 <code>GA_Index</code>（补写），在拓扑结构变化或几何体合并时会重新计算和排序。所以同一几何体在不同帧中的同一个点，<code>@ptnum</code> 可能不同，原有的对应关系被破坏。<code>@ptnum</code> 不满足 DOP 多帧查找的条件，DOP 中的数组索引使用更灵活的 <code>@id</code>。</p>
+<pre class="c"><code>// 根据点编号随机设置颜色
+@Cd = set(rand(@ptnum), rand(@ptnum + 123), 0);
+
+// 根据点编号偏移Y轴位置
+@P.y += @ptnum * 0.1;</code></pre>
+<p><code>@id</code>（唯一标识符）允许你在模拟的任何时间点准确找到同一个粒子或元素，是动力学模拟中跨帧数据查询的基础。</p>
+<pre class="c"><code>// 在第一帧记录粒子的初始位置
+if (@Frame == 1) v@initial_pos = @P;
+
+// 在发生碰撞后，使用 @id 标记该粒子（has_collided() 仅为示意，不是内置函数）
+if (has_collided()) i@collided_id = @id;</code></pre>
+<p>写成 <code>if (...), 语句;</code> 在 Houdini 22.0.368 的 Attribute Wrangle 里实测会报 Syntax error, unexpected ‘,’（依据：headless hython 实测）。</p>
+<p>其他 wrangle 的隐式绑定：</p>
+<ul>
+<li>Volume Wrangle 与 Gas Field Wrangle：体素空间有 <code>@P @ix @iy @iz @resx @resy @resz @dPdx @dPdy @dPdz @center @primnum</code>；读写体用 <code>@density</code> 或 <code>@&lt;volume_name&gt;</code>；输入为 <code>@OpInput1..4</code>。</li>
+<li>Rig Attribute Wrangle：绑定与 Attribute Wrangle 类似；Rig 选项可以对输入输出自动计算关节变换；<code>Attribute To Match</code> 控制 <code>opinput#_</code> 的对齐方式，例如 <code>v@opinput1_Cd</code>。</li>
+<li>Deformation Wrangle：局部变量 <code>vector pos</code>，必须写入新的变形位置；可选 <code>matrix3 xform</code>，即变形的导数，也就是局部拉伸矩阵（原文写作”雅可比矩阵”，这里按术语表改）。</li>
+</ul>
+<p>Sim Object 与 Sim Data：DOP 的 Geometry Spreadsheet 面板直接对应 HDK 中 sim object → sim data 的引用关系。所以从 DOP 中读取缓存、选中 pop object 等路径时，实际是在读 sim object 下的 sim data。一份 sim data 可以被多个 sim object 引用，以此复用数据、节约内存。</p>
+<p>原页这里本来要配一张 DOP Geometry Spreadsheet 截图（一直没补）：左侧的树状列表里，一个 sim object 下面挂着一份 constraint（约束）数据，和这个对象的其他 sim data 并列在同一层；选中它，右侧表格显示的就是这份约束数据的内容。这张图要说明的是：约束不是独立的对象，而是作为一份 sim data 挂载在 sim object 之下，面板里的层级就是 HDK 里 sim object → sim data 的引用关系。约束本身怎么解，见 Constraints Dynamics 那边。</p>
+<h2 id="内核与调度分离sop-与-gas">10. 内核与调度分离：SOP 与 Gas</h2>
+<p>无状态侧跑在 SOP，即时、没有历史；有状态侧跑在 DOP / Gas，带时域、带缓存。Gas 版把同一类算法包装进 DOP 的时域生命周期：子步、锁、数据名、timestep / voxel-scale 系数、Option 输出等。因此它能在模拟循环中持续读写和反馈，与其他 microsolver 共享字段，并把结果写回 solver 供下一帧使用。</p>
+<p>Volume 节点与 Gas 微解算器在数值上执行的是同一类体素运算：Volume Reduce 与 Gas Reduce 都对场做归约，Volume Mix 与 Gas Linear Combination 都对一个或多个场做线性组合。</p>
+<p>两边共用的是数据容器和一部分泛型运算，不是逐个节点的内核。稠密体积这边，<code>GEO_PrimVolume</code>（<code>setVoxels(const UT_VoxelArrayF *)</code>）和 <code>SIM_RawField</code>（<code>field()</code> 返回 <code>UT_VoxelArrayF</code>）持有的是同一种容器 <code>UT_VoxelArray</code>（依据：GEO/GEO_PrimVolume.h、SIM/SIM_RawField.h）。它按 16³ 分 tile（<code>TILEBITS = 4</code>），自带 <code>resample()</code> 和一组 <code>applyOperation()</code>（依据：UT/UT_VoxelArray.h）；<code>SIM_RawField</code> 还另有 <code>reduceOp()</code>，支持 REDUCE_MAX、REDUCE_MIN、REDUCE_AVERAGE 等（依据：SIM/SIM_RawField.h）。</p>
+<p>VDB 这边，SOP 端的算法来自 OpenVDB 自身的 <code>openvdb/tools</code>（依据：toolkit/include/openvdb/tools/ 下的 Composite.h、Filter.h、GridTransformer.h、LevelSetFilter.h、MeshToVolume.h、VolumeAdvect.h、PointAdvect.h、Statistics.h、Morphology.h、LevelSetAdvect.h）。HDK 的 UT_VDBUtils.h 只提供类型分派和转换工具，如 <code>UTvdbProcessTypedGrid*</code>、<code>UTvdbCall*</code>、<code>UTvdbConvert</code>、<code>UTvdbGridCast</code>（依据：UT/UT_VDBUtils.h）。</p>
+<p>具体到每个节点，内核和并行调度是各写各的：<code>GAS_LinearCombination</code> 用自己的 <code>THREADED_METHOD9</code> 定义了 <code>linearCombinePartial</code>，操作对象是 <code>SIM_RawField</code>（依据：GAS/GAS_LinearCombination.h）。Gas 侧操作的是 <code>SIM_RawField</code>，内部持有 <code>UT_VoxelArrayF</code>。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>运算</th>
+<th>SOP 端</th>
+<th>GAS 端</th>
+<th>底层</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>线性组合</td>
+<td>Volume Mix · VDB Combine</td>
+<td><code>GAS_LinearCombination</code>（依据：GAS/ 头文件）</td>
+<td>稠密：<code>UT_VoxelArray</code></td>
+</tr>
+<tr class="even">
+<td>归约</td>
+<td>Volume Reduce</td>
+<td><code>GAS_Reduce</code> · <code>GAS_ReduceLocal</code>（依据：同上）</td>
+<td><code>SIM_RawField::reduceOp</code></td>
+</tr>
+<tr class="odd">
+<td>重采样</td>
+<td>Volume Resample · VDB Resample</td>
+<td><code>GAS_ResizeField</code>（依据：同上）；Gas Resize Fluid Dynamic</td>
+<td><code>UT_VoxelArray::resample</code></td>
+</tr>
+<tr class="even">
+<td>分析</td>
+<td>Volume Analysis · VDB Analysis</td>
+<td><code>GAS_Analysis</code>（依据：同上）</td>
+<td><code>SIM_RawField</code>，自带并行的曲率、梯度、邻域不平衡算子（拉普拉斯 ∇²）、散度、旋度、归一化、长度（依据：GAS/GAS_Analysis.h）</td>
+</tr>
+<tr class="odd">
+<td>对流</td>
+<td>VDB Advect Points · VDB Advect SDF</td>
+<td><code>GAS_Advect</code> · <code>GAS_AdvectField</code> · <code>GAS_AdvectCL</code>（依据：同上）</td>
+<td>VDB 端：openvdb/tools/VolumeAdvect.h</td>
+</tr>
+<tr class="even">
+<td>几何转 SDF</td>
+<td>VDB From Polygons</td>
+<td><code>GAS_GeometryToSDF</code>（依据：同上）</td>
+<td>VDB 端：openvdb/tools/MeshToVolume.h</td>
+</tr>
+<tr class="odd">
+<td>SDF 整形</td>
+<td>VDB Reshape SDF · VDB Dilate/Erode</td>
+<td>没有直接对应；<code>GAS_CorrectByMarkers</code> 是用标记粒子修正表面 SDF 的另一类运算（依据：GAS/GAS_CorrectByMarkers.h，“Corrects the iso surface according to marker values”）</td>
+<td>VDB 端：LevelSetFilter.h / Morphology.h</td>
+</tr>
+<tr class="even">
+<td>滤波</td>
+<td>VDB Smooth · VDB Filter · Volume Blur</td>
+<td>Gas Blur：编译在 libGAS.dll 里的 <code>GAS_Blur</code>，HDK 没有公开头文件（依据：bin/libGAS.dll）</td>
+<td>VDB 端：openvdb/tools/Filter.h</td>
+</tr>
+</tbody>
+</table></div>
+<p>这正是”内核与调度分离”：容器和运算原语共用，调度外壳（SOP 计算一次，DOP 放进子步循环）各不相同。Gas Dynamics 那边逐体素运算一组引用的就是这一节；方法论里<a href="compression.html">压缩与塌缩</a>说的”SOP 与 DOP 共用内核”，技术依据也在这一节和第 1、4 节。</p>
+<h2 id="查询结构建在存储之上的索引">11. 查询结构：建在存储之上的索引</h2>
+<p>分类的依据不是”是不是树”，而是两件事：被划分的对象是什么，以及要服务的查询是什么。结构形状永远服务于查询形状。OpenVDB 的 B⁺ 树是内存分布结构，KD-Tree / BVH 是空间查询结构，二者不是一回事，这正是容易分错类的地方。</p>
+<p>VEX 的几何查询都通过 <code>GVEX_GeoCache</code> 拿到加速结构（建好后缓存），所以看它的返回类型就知道用的是什么结构（依据：GVEX/GVEX_GeoCache.h）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>结构</th>
+<th>划分的对象</th>
+<th>服务的查询</th>
+<th>Houdini 中的对应</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>点 BVH</td>
+<td>离散点集</td>
+<td>点近邻查询</td>
+<td><code>pcfind</code>：<code>getPointTree</code> → <code>GEO::PointBVH</code>（<code>PointBVHT&lt;3&gt;</code>）（依据：GVEX_GeoCache.h 第 95 行）</td>
+</tr>
+<tr class="even">
+<td>带半径的点 BVH</td>
+<td>带半径的点</td>
+<td>半径相关查询</td>
+<td><code>getRadTree</code> → 同上类型（依据：同上）</td>
+</tr>
+<tr class="odd">
+<td>图元 BVH</td>
+<td>三角形 / 面片 / 曲线</td>
+<td>射线相交 · 最近表面投影 · 穿透检测</td>
+<td><code>intersect</code> · <code>xyzdist</code> · <code>minpos</code>：<code>getRayTree</code> / <code>getMinTree</code> → <code>GU_RayIntersect</code>，内部为 <code>GU::BVH</code>（依据：GVEX_GeoCache.h、GU/GU_RayIntersect.h）</td>
+</tr>
+<tr class="even">
+<td>R-tree</td>
+<td>图元包围盒</td>
+<td>图元范围查询</td>
+<td><code>getPrimTree</code> → <code>GU_PrimRTree</code>（<code>UT_RTree</code>）（依据：GU/GU_PrimRTree.h）</td>
+</tr>
+<tr class="odd">
+<td>点云缓存</td>
+<td>点云文件</td>
+<td>近邻迭代与过滤</td>
+<td><code>pcopen</code>：<code>getPCloud</code> → <code>IMG3D_PCloud</code>；内部是 KD-tree：libIMG3D.dll 的类型信息里有 <code>IMG3D_PCloud</code>、<code>IMG3D_PCKDTree</code> 和 <code>UT_KDTree</code>（依据：GVEX_GeoCache.h、bin/libIMG3D.dll）</td>
+</tr>
+<tr class="even">
+<td>KD-Tree</td>
+<td>离散点集</td>
+<td>近邻查询</td>
+<td>HDK 的 <code>GEO_PointTreeT</code> 继承 <code>UT_KDTree</code>，供 C++ 端使用；VEX 里只有 <code>pcopen</code> 的点云缓存用 KD-tree，<code>pcfind</code> 不走它（依据：GEO/GEO_PointTree.h）</td>
+</tr>
+<tr class="odd">
+<td>OpenVDB 树</td>
+<td>稀疏体素场</td>
+<td>稀疏场随机访问 · 局部三线性插值</td>
+<td>固定深度分层多路树：根 → 32³ → 16³ → 8³ 体素块</td>
+</tr>
+<tr class="even">
+<td>分 tile 稠密网格</td>
+<td>空间本身，固定分辨率</td>
+<td>稠密场访问</td>
+<td>原生体积 <code>GEO_PrimVolume</code> → <code>UT_VoxelArray</code>，16³ tile（依据：见第 10 节）</td>
+</tr>
+<tr class="odd">
+<td>均匀网格 / 空间哈希</td>
+<td>空间本身，固定分辨率</td>
+<td>固定半径邻域搜索，理论 O(1)</td>
+<td>PBD / FLIP 解算中的邻域搜索；见 Geometry Context 的哈希表（散列表 / 空间哈希 / 无锁）页</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>GEO::PointBVH</code> 内部是 <code>UT_BVH&lt;BVH_N&gt;</code>：开启 <code>GEO_BVH_INTERLEAVED</code> 时 BVH_N = 4，即四叉；否则为 2（依据：GEO/GEO_BVH.h）。多叉 BVH 一次可以测试多个子包围盒，这是它在现代 CPU 上比二叉 KD-Tree 更适合做点查询的原因之一。pcfind 的遍历细节（分支限界、最大堆、AABB 距离剪枝）见 Geometry Context 的 pcfind 与 pcopen 点云查询页；那边的加速结构速查表以这张按头文件核过的表为准。</p>
+<h2 id="末端内存墙">12. 末端：内存墙</h2>
+<p>所有性能设计都在对抗同一件事：瓶颈是数据搬运，不是算力。分页、不跨页切分、按页批读写、VDB 固定深度块、tuple 交错、常量页和写时复制，都是同一个约束下的不同解法。这一节是整条线的接缝，往下就是 CPU、内存、GPU 那几页。（补写）</p>
+<p>OpenVDB 等体素处理场景通常处于内存受限状态。三维网格的访问模式高度不连续，缓存未命中率高。当取数的耗时远大于 512 位寄存器的计算时间时，16 宽的 ALU 只能空转，此时加宽向量几乎没有收益（lane 空转的样子见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>）。只有在算术强度高的场景，比如矩阵迭代和光线求交，宽向量才表现出接近线性的加速。</p>
+<p>OpenVDB 沿树节点逐级解引用指针，这种间接寻址正是”逐级解析”在数据结构上的代价，也是它向量化密度低于连续数组的原因。</p>
+<p>SPGrid 与 OpenVDB 的对照，见 Geometry Context 的 SPGrid与openVDB 页。</p>
+<h2 id="hdk-里能找到哪些通用-cs-概念">13. HDK 里能找到哪些通用 CS 概念</h2>
+<p>属性查找把符号表、页表、代理层、版本戳焊在了一起。一个属性系统等于半本操作系统加半本编译原理，它的价值在于多个知识点在同一个地方同时显形。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>标准 CS 概念</th>
+<th>在 Houdini 里的标本</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>哈希表 / 符号表</td>
+<td><code>GA_AttributeDict</code> 的名字查找，底层是 <code>UT_ArrayStringMap</code>（依据：GA/GA_AttributeDict.h）</td>
+</tr>
+<tr class="even">
+<td>命名空间的作用域</td>
+<td>属性的 public / private 作用域，<code>GA_SCOPE_PUBLIC</code> / <code>GA_SCOPE_PRIVATE</code>（依据：GA/GA_Types.h）</td>
+</tr>
+<tr class="odd">
+<td>字符串驻留与哈希缓存</td>
+<td><code>UT_StringHolder</code> 缓存哈希、<code>UTmakeUnsafeRefHash()</code>（依据：UT/UT_StringHolder.h）</td>
+</tr>
+<tr class="even">
+<td>虚拟内存页表</td>
+<td><code>GA_IndexMap</code> 与 <code>GA_PAGE_SIZE</code>（依据：GA/GA_IndexMap.h、GA/GA_Types.h）</td>
+</tr>
+<tr class="odd">
+<td>写时复制 / 引用计数</td>
+<td><code>UT_PageArray</code> 的页表与页引用计数（依据：UT/UT_PageArray.h）；<code>GA_DataArray</code> 一侧的页表是 <code>isShared()</code>（依据：GA/GA_DataArrayPageTableImpl.h）；<code>GU_DetailHandle</code>；<code>SIM_Data</code> 的 uniquing，即一份 sim data 被多个 sim object 引用</td>
+</tr>
+<tr class="even">
+<td>代理模式 / 延迟绑定</td>
+<td><code>GA_AttributeProxy</code>（依据：GA/GA_AttributeProxy.h）</td>
+</tr>
+<tr class="odd">
+<td>generation counter / 缓存失效</td>
+<td><code>getVersionParms()</code>（依据：GA/GA_AttributeDict.h）</td>
+</tr>
+<tr class="even">
+<td>并发写保护</td>
+<td><code>GA_AutoHardenForThreading</code>（依据：GA/GA_Attribute.h）</td>
+</tr>
+<tr class="odd">
+<td>动态链接</td>
+<td><code>dlopen</code> → <code>newVEXOp</code>（依据：toolkit/samples/VEX）</td>
+</tr>
+<tr class="even">
+<td>名字改编（mangling）与重载决议</td>
+<td>签名 <code>name@&amp;I</code>，语义分析阶段的签名比对（依据：VEX/VEX_VexOp.h）</td>
+</tr>
+<tr class="odd">
+<td>JIT / 延迟编译</td>
+<td>libVEX.dll 内置的 LLVM 4.0.1 JIT（依据：见编译栈讲 JIT 的那一节）</td>
+</tr>
+<tr class="even">
+<td>纯函数与副作用</td>
+<td><code>VEX_OPTIMIZE_0/1/2</code>（依据：VEX/VEX_VexOp.h）</td>
+</tr>
+<tr class="odd">
+<td>内联的代价</td>
+<td>用户函数自动内联，不能递归（依据：SideFX VEX 语言文档）</td>
+</tr>
+<tr class="even">
+<td>分治 / 数据并行</td>
+<td><code>GA_SplittableRange</code> 配合 <code>UTparallelFor</code>（依据：HDK GA Users Guide）</td>
+</tr>
+<tr class="odd">
+<td>伪共享与缓存局部性</td>
+<td>1024 元素一页、<code>blockAdvance()</code> 页对齐</td>
+</tr>
+<tr class="even">
+<td>指令选择</td>
+<td>Houdini 各模块对 AVX-512 的利用割裂（见编译栈讲 AVX-512 的那一节）</td>
+</tr>
+<tr class="odd">
+<td>空间索引</td>
+<td>点 BVH（<code>pcfind</code>）、图元 BVH（<code>xyzdist</code>）、OpenVDB 树（依据：见第 11 节）</td>
+</tr>
+</tbody>
+</table></div>
+<p>有标准名的（哈希查找、写时复制、generation counter、proxy、页表）可以迁移。没有标准名的（AIF、context mask、VEX 签名的命名规则、<code>newVEXOp</code> 的注册流程）是 Houdini 的领域约定，不要试图从中提炼通用原理。</p>
+<p>这篇也是 Topolink 存储设计最直接的参考：分页、写时复制、索引映射这三样，正好是上面”有标准名、可以迁移”的那一半。（补写）</p>
+<blockquote class="src"><p>原笔记（1 篇）：数据栈：模拟状态 → 字节、context和kernel（只取页面上关于 Attribute Wrangle 与 Geometry Wrangle 的一条评论）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="compile.html"><span>← 03</span>编译栈：VEX 表达式 → 执行</a><a class="n" href="mathlib.html"><span>05 →</span>Houdini 数学库架构</a></nav>
+</main>
+</body>
+</html>

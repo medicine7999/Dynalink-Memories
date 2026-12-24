@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPBR：界面、内部介质与混合</title>
+<style>
+:root{color-scheme:dark;--bg:#1f201d;--panel:#252622;--text:#ece9df;--muted:#a3a097;--line:#55544e;--border:#3c3c37;--green-bg:#1b4a3a;--green-border:#2f7f61;--green-text:#c3eadb;--gray-bg:#2d2d2a;--gray-border:#4a4a44;--amber-bg:#3a2f1e;--amber-border:#9a7442;--amber-text:#f0d8b0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+body{overflow-x:hidden}
+.viewer{width:100%;max-width:1180px;margin:0 auto;overflow-x:auto;overflow-y:hidden;scrollbar-color:#5f5e5a var(--bg);scrollbar-width:thin}
+.board{position:relative;width:1180px;height:800px;overflow:hidden;background:var(--bg)}
+.connectors{position:absolute;inset:0;width:1180px;height:800px;pointer-events:none}
+.column-label{position:absolute;top:16px;color:var(--muted);font-size:12px;letter-spacing:.02em;white-space:nowrap}
+button{font:inherit;margin:0}
+.root,.framework,.group,.concept{position:absolute;z-index:1;display:flex;align-items:center;cursor:pointer;color:var(--text);transition:filter .14s ease,border-color .14s ease;outline:none}
+.root,.framework{flex-direction:column;justify-content:center;gap:3px;border:1px solid var(--green-border);border-radius:8px;background:var(--green-bg);color:var(--green-text);font-size:13px;font-weight:500}
+.root small,.framework small{font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9ccfbb;letter-spacing:.06em}
+.group{flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;padding:0 12px;border:1px solid var(--green-border);border-radius:8px;background:var(--green-bg);color:var(--green-text);text-align:left}
+.group .group-name{font-size:12.5px;font-weight:500;line-height:1.15;white-space:nowrap}
+.group .group-code{font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#9ccfbb;letter-spacing:.05em}
+.concept{justify-content:flex-start;padding:0 9px;border-radius:6px;background:var(--gray-bg);border:1px solid var(--gray-border);font:11px ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Microsoft YaHei","Noto Sans SC",monospace;color:#e2ded4;white-space:nowrap;overflow:hidden}
+.concept.dfg{background:#1a4637;border-color:#2f7f61;color:#c3eadb}
+.concept.mix{background:var(--amber-bg);border-color:var(--amber-border);color:var(--amber-text)}
+.concept.optional{border-style:dashed;background:#232421;border-color:#6a6a62;color:#d4d0c6}
+.root:hover,.framework:hover,.group:hover,.concept:hover{filter:brightness(1.15)}
+.root:focus-visible,.framework:focus-visible,.group:focus-visible,.concept:focus-visible,.source a:focus-visible{outline:2px solid #ece9df;outline-offset:2px}
+[aria-pressed="true"]{border-color:#e9f6f0 !important;box-shadow:0 0 0 1px rgba(233,246,240,.35)}
+.inspector{position:absolute;left:756px;top:44px;width:400px;height:690px;padding:18px 22px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel);z-index:2;display:flex;flex-direction:column;overflow:hidden}
+.inspector-top{color:#9ccfbb;font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em}
+.inspector-head{padding:14px 0 12px;border-bottom:1px solid var(--border);margin-bottom:6px}
+.head-row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.inspector h1{font-size:20px;line-height:1.25;margin:0;font-weight:650}
+.badge{flex:none;margin-top:2px;padding:4px 8px;border:1px solid var(--green-border);border-radius:5px;color:var(--green-text);background:var(--green-bg);font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;white-space:nowrap}
+.subtitle{margin:7px 0 0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.section{padding:9px 0 3px}
+.section-label{display:block;margin-bottom:4px;color:#9a978e;font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em}
+.section p{margin:0;color:#dcd9cf;font-size:12.5px;line-height:1.6}
+.inspector-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:11px;line-height:1.5;color:var(--muted)}
+.source{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.source a{color:#a9dcc7;text-decoration:none;border-bottom:1px solid #4a7a66}
+.source a:hover{color:#d9f1e6}
+.footer-rule{position:absolute;left:24px;right:24px;top:750px;border-top:1px solid #3b3b35}
+.legend{position:absolute;left:24px;top:764px;display:flex;gap:8px;align-items:center}
+.legend-item{height:22px;padding:0 9px;display:flex;align-items:center;border-radius:5px;font:500 10px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.03em;color:#c3eadb;background:#1a4637;border:1px solid #2f7f61;white-space:nowrap}
+.legend-item.medium{background:var(--gray-bg);border-color:var(--gray-border);color:#e2ded4}
+.legend-item.mix{background:var(--amber-bg);border-color:var(--amber-border);color:var(--amber-text)}
+.legend-item.optional{background:#232421;border:1px dashed #6a6a62;color:#d4d0c6}
+.footer-note{position:absolute;left:756px;width:400px;top:766px;color:var(--muted);font-size:11px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<main class="viewer" aria-label="OpenPBR 交互式材质结构图；窄屏可横向滚动">
+<section class="board" aria-label="OpenPBR：界面、内部介质与混合">
+<svg class="connectors" viewBox="0 0 1180 800" aria-hidden="true"><g fill="none" stroke="#55544e" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M136 367.0H156M284 367.0H292M292 124.0V610.0"/><path d="M292 124.0H300M292 300.0H300M292 462.0H300M292 610.0H300"/><path d="M512 124.0H524M524 68.0V180.0M524 68.0H536M524 96.0H536M524 124.0H536M524 152.0H536M524 180.0H536"/><path d="M512 300.0H524M524 244.0V356.0M524 244.0H536M524 272.0H536M524 300.0H536M524 328.0H536M524 356.0H536"/><path d="M512 462.0H524M524 420.0V504.0M524 420.0H536M524 448.0H536M524 476.0H536M524 504.0H536"/><path d="M512 610.0H524M524 568.0V652.0M524 568.0H536M524 596.0H536M524 624.0H536M524 652.0H536"/></g></svg>
+<div class="column-label" style="left:24px">材质入口</div>
+<div class="column-label" style="left:156px">光路框架</div>
+<div class="column-label" style="left:300px">主要成分</div>
+<div class="column-label" style="left:536px">计算概念 / 纯态</div>
+<div class="column-label" style="left:756px">解释面板 · 点击左侧节点</div>
+<button class="root" style="left:24px;top:343.0px;width:112px;height:48px" data-id="overview"><span>OpenPBR</span><small>Surface</small></button>
+<button class="framework" style="left:156px;top:343.0px;width:128px;height:48px" data-id="framework"><span>界面 + 介质</span><small>F | 1 − F</small></button>
+<button class="group" style="left:300px;top:102.0px;width:212px;height:44px" data-id="interface"><span class="group-name">① 界面 / Interface</span><span class="group-code">BSDF · DFG</span></button>
+<button class="concept dfg" style="left:536px;top:56px;width:200px;height:24px" data-id="d">D · normal distribution</button>
+<button class="concept dfg" style="left:536px;top:84px;width:200px;height:24px" data-id="g">G · masking / shadowing</button>
+<button class="concept dfg" style="left:536px;top:112px;width:200px;height:24px" data-id="f">F → reflect · BRDF</button>
+<button class="concept dfg" style="left:536px;top:140px;width:200px;height:24px" data-id="t">1 − F → enter · BTDF</button>
+<button class="concept optional" style="left:536px;top:168px;width:200px;height:24px" data-id="thinfilm">薄膜 / Thin Film → F</button>
+<button class="group" style="left:300px;top:278.0px;width:212px;height:44px" data-id="media"><span class="group-name">② 内部介质 / Interior Media</span><span class="group-code">Pure states</span></button>
+<button class="concept medium" style="left:536px;top:232px;width:200px;height:24px" data-id="glossy">漫反射基底 / Glossy-diffuse</button>
+<button class="concept medium" style="left:536px;top:260px;width:200px;height:24px" data-id="sss">次表面散射 / Subsurface</button>
+<button class="concept medium" style="left:536px;top:288px;width:200px;height:24px" data-id="tx">透射 / Transmission</button>
+<button class="concept medium" style="left:536px;top:316px;width:200px;height:24px" data-id="metal">金属 / Metal</button>
+<button class="concept optional" style="left:536px;top:344px;width:200px;height:24px" data-id="volume">对照 / Standard Volume</button>
+<button class="group" style="left:300px;top:440.0px;width:212px;height:44px" data-id="mix"><span class="group-name">③ 混合 / Mixing</span><span class="group-code">Coverage</span></button>
+<button class="concept mix" style="left:536px;top:408px;width:200px;height:24px" data-id="coverage">Pixel coverage · Σ wₖLₖ</button>
+<button class="concept mix" style="left:536px;top:436px;width:200px;height:24px" data-id="metalness">Metalness · metal mix</button>
+<button class="concept mix" style="left:536px;top:464px;width:200px;height:24px" data-id="txw">Transmission Wt · boolean</button>
+<button class="concept mix" style="left:536px;top:492px;width:200px;height:24px" data-id="sssw">Subsurface Wt · SSS ↔ diffuse</button>
+<button class="group" style="left:300px;top:588.0px;width:212px;height:44px" data-id="layers"><span class="group-name">④ 叠层与其他 / Layers &amp; Extras</span><span class="group-code">Layer · EDF</span></button>
+<button class="concept dfg" style="left:536px;top:556px;width:200px;height:24px" data-id="coat">涂层 / Coat · 2nd interface</button>
+<button class="concept medium" style="left:536px;top:584px;width:200px;height:24px" data-id="fuzz">绒毛 / Fuzz · microfiber</button>
+<button class="concept medium" style="left:536px;top:612px;width:200px;height:24px" data-id="emission">自发光 / Emission · Lₑ</button>
+<button class="concept optional" style="left:536px;top:640px;width:200px;height:24px" data-id="thinwall">薄壁 / Thin-walled · sheet</button>
+<aside class="inspector" aria-live="polite" aria-atomic="true">
+ <div class="inspector-top">Model inspector</div>
+ <header class="inspector-head">
+  <div class="head-row"><h1 id="title"></h1><span class="badge" id="badge"></span></div>
+  <p class="subtitle" id="subtitle"></p>
+ </header>
+ <section class="section"><span class="section-label">是什么 / Role</span><p id="role"></p></section>
+ <section class="section"><span class="section-label">计算上 / Model</span><p id="modelText"></p></section>
+ <section class="section"><span class="section-label">参数 / Controls</span><p id="controls"></p></section>
+ <section class="section"><span class="section-label">容易混淆 / Not the same as</span><p id="distinction"></p></section>
+ <div class="inspector-foot">OpenPBR 规定物理目标与参数含义，不强制所有渲染器采用同一底层算法。
+  <div class="source"><span>依据：</span><a href="https://academysoftwarefoundation.github.io/OpenPBR/" target="_blank" rel="noreferrer">OpenPBR Spec</a><span>·</span><a href="https://pbr-book.org/4ed/Reflection_Models/Rough_Dielectric_BSDF" target="_blank" rel="noreferrer">pbrt · Rough Dielectric</a><span>·</span><a href="https://pbr-book.org/3ed-2018/Volume_Scattering/The_BSSRDF" target="_blank" rel="noreferrer">pbrt · BSSRDF</a></div>
+ </div>
+</aside>
+<div class="footer-rule"></div>
+<div class="legend" aria-label="节点图例">
+ <span class="legend-item">Interface · DFG</span>
+ <span class="legend-item medium">Medium · Lobe</span>
+ <span class="legend-item mix">Mix · Coverage</span>
+ <span class="legend-item optional">Contrast · Modifier</span>
+</div>
+<div class="footer-note">Geometry 输入（Normal / Tangent）暂不展开：它改变方向输入，不是新的散射成分。</div>
+</section>
+</main>
+<script>
+const content={"overview": {"title": "OpenPBR：纯态 + 混合", "badge": "Overview", "subtitle": "每个纯态＝一个界面 + 一种内部介质；权重表示覆盖率或开关", "role": "先看光撞到的界面，再看界面下面是哪种介质，最后看各成分怎样混合。按这个顺序读，参数面板就不会互相打架。", "model": "界面用一个微表面 BSDF：反射拿走 F，剩下 1−F 进入材料。介质决定进入的光怎样走：漫反射、次表面散射或透射；金属没有内部。", "controls": "界面：Specular Roughness / IOR / Weight / Color。介质：Base、Subsurface、Transmission 参数组。混合：Metalness 与各 Weight。", "distinction": "OpenPBR 是 über-shader 参数化。纯态各自物理成立；中间权重表示区域混合或过渡，不代表均匀的“半金属”或“玻璃玉石”。"}, "framework": {"title": "界面 + 介质", "badge": "F | 1 − F", "subtitle": "一次界面事件，把能量分成反射和进入两路", "role": "光到达材料表面时，界面按 Fresnel 把能量一分为二：F 反射回去，1−F 折射进入，进入的部分交给内部介质。", "model": "f_r ∝ F·D·G；f_t ∝ (1−F)·D·G，另加折射换算项。反射与透射两侧共用 D 和 G。", "controls": "界面由 Specular 参数控制；介质由 Base / Subsurface / Transmission 参数控制。", "distinction": "透射和次表面散射都不会各自再算一份界面反射；界面反射在整个介电基底里只出现一次。"}, "interface": {"title": "界面 / Interface", "badge": "BSDF · DFG", "subtitle": "基底表面的粗糙 GGX 微表面界面", "role": "介电基底的三种成分共享同一个顶部界面。它同时产生反射（BRDF）和透射（BTDF），二者是同一个 BSDF 的两侧。", "model": "DFG 描述整个粗糙界面，而不只描述镜面反射：反射侧乘 F，透射侧乘 1−F，D 与 G 两侧共用。", "controls": "Specular Roughness / Anisotropy → D、G；Specular IOR、Weight、Color → F；Thin Film 调制 F。", "distinction": "规范指出镜面反射项出现在三种成分里，合并同类项后只保留一份；同时打开透射和次表面散射也不会重复计算。"}, "d": {"title": "D · 法线分布", "badge": "NDF", "subtitle": "微表面法线朝向的统计分布", "role": "D(h) 描述微表面法线朝向某方向的概率密度，决定高光峰和折射模糊的宽窄。", "model": "反射用半程向量 h，透射用广义半程向量 hₜ；两者查的是同一个 GGX 分布。", "controls": "Specular Roughness 与 Specular Roughness Anisotropy；Coat 有独立的一组。", "distinction": "粗糙度主要改变 D，并与 G 联动；它不改变 Fresnel 反射率。"}, "g": {"title": "G · 几何遮蔽", "badge": "Masking", "subtitle": "微表面之间的遮挡与可见性", "role": "G 描述微表面挡住入射光或出射光的比例；反射和透射两侧都要乘它。", "model": "通常使用与 GGX 配套的 Smith 遮蔽函数，由粗糙度决定。", "controls": "没有单独的旋钮，随 Specular Roughness / Anisotropy 变化。", "distinction": "这里的 G 是微表面遮蔽，不是 Geometry 参数组，也不是网格几何。"}, "f": {"title": "F → 反射 · BRDF", "badge": "Reflect", "subtitle": "在界面直接反射的能量比例", "role": "F 是 Fresnel 反射率，随入射角变化，掠射角时变大。这部分能量直接离开表面，形成镜面高光。", "model": "f_r = F·D·G / (4|n·ωᵢ||n·ωₒ|)。电介质的 F 主要由 IOR 决定。", "controls": "Specular IOR、Specular Weight（调制正入射反射率）、Specular Color（给 Fresnel 着色）。", "distinction": "F 变大，进入材料的 1−F 就变小；反射和透射是同一界面的互补两路，不是两个独立模型。"}, "t": {"title": "1 − F → 进入 · BTDF", "badge": "Transmit", "subtitle": "没有被反射的能量折射进入材料", "role": "1−F 的能量按 Snell 定律折射进入材料，再由下面的介质决定去向：漫反射、次表面散射，或透射穿过。", "model": "f_t ∝ (1−F)·D·G，另加折射换算项（Walter 2007）。BTDF 本身不含界面反射。", "controls": "与反射侧共用 IOR 和 Roughness；IOR 同时决定 F 和折射角。", "distinction": "不只透射会用到这一路：次表面散射和漫反射基底里的光，也都先经过这次界面透射。"}, "thinfilm": {"title": "薄膜 / Thin Film", "badge": "F modifier", "subtitle": "附着在界面上的薄膜干涉", "role": "基底微表面上的一层光学薄膜，光程差产生随波长和角度变化的干涉色。", "model": "它修改界面的有效 Fresnel 反射率，不是额外的一套 DFG。", "controls": "Thin Film Weight、Thickness（微米）、IOR。", "distinction": "薄膜改的是 F；它不是粗糙度参数，也不是体积散射。"}, "media": {"title": "内部介质 / Interior Media", "badge": "Pure states", "subtitle": "界面下面装的是什么", "role": "介电基底的三种成分共享同一个界面，区别只在界面下面：极致密、致密强散射、稀疏半透明。金属则没有内部。", "model": "三者都可以理解成“界面 + 均匀参与介质”，用吸收、散射和相函数描述；差别在密度区间与参数化。", "controls": "漫反射：Base Color；次表面：Subsurface Color / Radius；透射：Transmission Color / Depth / Scatter。", "distinction": "这些都是纯态。玉石主要用次表面散射，玻璃用透射；纯材料不需要把它们全部打开。"}, "glossy": {"title": "漫反射基底 / Glossy-diffuse", "badge": "Diffuse BRDF", "subtitle": "密度趋近无穷的不透明介质", "role": "光穿过界面后立刻被极致密的介质散射，几乎在原地出射，看起来就是漫反射。", "model": "规范把它定义为界面下叠一层能量守恒的 Oren–Nayar 漫反射；它也是次表面散射在平均自由程趋近 0 时的极限。", "controls": "Base Color、Base Weight、Base Diffuse Roughness。", "distinction": "规范举例：木头、花岗岩、混凝土、纸板、墙漆。Diffuse Roughness 不是镜面的 D。"}, "sss": {"title": "次表面散射 / Subsurface", "badge": "BSSRDF", "subtitle": "致密、强散射的均匀介质", "role": "光透射进入介质，多次散射后从附近另一点出射，形成颜色渗透和柔和的透光。", "model": "常用近似 S ≈ (1−F_r(ωₒ))·S_p(r)·S_ω(ωᵢ)，只含进出两次界面透射，不含界面反射；random walk 则在网格内做体积路径追踪。", "controls": "Radius × Radius Scale＝各通道平均自由程；Color＝多次散射后返回的反照率；Anisotropy＝相函数 g。", "distinction": "规范举例：塑料、大理石、皮肤、植物、食物。薄壁模式下退化成漫反射 + 漫透射。"}, "tx": {"title": "透射 / Transmission", "badge": "BTDF + Volume", "subtitle": "稀疏、半透明的均匀介质", "role": "光折射穿过材料，沿路被吸收，也可能被散射。适合玻璃、水晶、液体，以及蜂蜜、乳白玻璃这类带散射的介质。", "model": "规范称之为更传统的体积参数化：物体内部是均匀介质，可有可无吸收与散射；有散射时 lobe 标为 BTDF/BSSRDF。", "controls": "Color + Depth → 吸收系数；Scatter → 散射系数；Anisotropy → 相函数；Dispersion → 色散。", "distinction": "它和次表面散射是同一类物理：界面 + 参与介质。前者的参数面向稀疏介质，后者面向致密介质。"}, "metal": {"title": "金属 / Metal", "badge": "Conductor", "subtitle": "没有可以进入的内部", "role": "导体会迅速吸收没有被反射的光，所以只有界面反射，没有介质路径。", "model": "conductor BRDF：与介电基底共用 Specular Roughness，Fresnel 使用导体模型。", "controls": "Base Color（正入射反射色）、Specular Color（边缘色）、Specular Roughness。", "distinction": "金属不是第四种介质，而是没有内部的另一个纯态；Metalness 决定它与介电基底的混合比例。"}, "volume": {"title": "对照 / Standard Volume", "badge": "VDF", "subtitle": "没有界面的不均匀介质", "role": "VDB 烟雾、气体这类体积材质：射线直接穿过一片三维密度场，沿路累积吸收、散射和发光。", "model": "它和透射、次表面散射同属辐射传输；区别是没有介电界面，密度来自不均匀的 VDB 体素场。", "controls": "密度场、散射与吸收颜色、相函数各向异性、发光。", "distinction": "透射＝网格界面 + 稀疏均匀介质；次表面＝网格界面 + 致密均匀介质；Standard Volume＝无界面 + 不均匀介质。"}, "mix": {"title": "混合 / Mixing", "badge": "Coverage", "subtitle": "权重是覆盖率或开关，不是物质成分", "role": "一个像素可能同时盖住几种纯态。像素收到的光本来就按面积相加，所以混合本身是物理的。", "model": "base = mix(dielectric, metal, Metalness)；dielectric = mix(opaque, translucent, Transmission Wt)；opaque = mix(diffuse, subsurface, Subsurface Wt)。", "controls": "Metalness、Transmission Weight、Subsurface Weight；Coat 和 Fuzz 的 Weight 同理。", "distinction": "纯材料把权重设为 0 或 1；中间值只应来自遮罩、贴图过滤或过渡动画。"}, "coverage": {"title": "Pixel coverage · 覆盖率", "badge": "Σ wₖLₖ", "subtitle": "为什么混合不违反物理", "role": "一个像素盖住 30% 锈迹和 70% 裸金属时，正确的像素值就是 0.3·L_rust + 0.7·L_metal。", "model": "各自能量守恒、互易的 BSDF 做凸组合，结果仍然守恒、互易；规范的白炉测试要求任意混合都能通过。", "controls": "通常由遮罩贴图驱动；贴图做 mipmap 过滤时，边缘会自动出现中间值。", "distinction": "覆盖率表示“区域里有几种材料”，不是“一种材料同时具有几种性质”。"}, "metalness": {"title": "Metalness · 金属度", "badge": "Metal ↔ Dielectric", "subtitle": "金属与介电基底的覆盖率", "role": "贴图里大多是 0 或 1；中间值出现在油漆剥落、划痕、锈斑边缘，或远处贴图被平均时。", "model": "M_base = mix(M_dielectric, S_metal, Metalness)。", "controls": "base_metalness，通常由遮罩贴图驱动。", "distinction": "整体设成 0.5 不代表存在“半金属”物质；在干净、均匀的表面上这样调，通常是误用。"}, "txw": {"title": "Transmission Weight", "badge": "Boolean", "subtitle": "透明基底与不透明基底之间的选择", "role": "设为 1 时选择透射介质，Subsurface Weight 不再起作用；设为 0 时选择不透明基底。", "model": "M_dielectric = mix(M_opaque, S_translucent, T)。", "controls": "transmission_weight，可用遮罩逐区域切换，例如翡翠的清透区和浑浊区。", "distinction": "规范明确说：0 到 1 之间的值相当于叠加两种不同介质，物理上含糊，所以通常应当当作布尔开关。"}, "sssw": {"title": "Subsurface Weight", "badge": "SSS ↔ Diffuse", "subtitle": "不透明基底里次表面与漫反射的比例", "role": "在不透明基底里，选择致密散射介质（次表面），还是密度无穷的极限（漫反射）。", "model": "M_opaque = mix(M_glossy-diffuse, S_subsurface, S)。", "controls": "subsurface_weight；Radius 越小，次表面散射越接近漫反射外观。", "distinction": "漫反射本身就是次表面散射的极限，所以这两者之间的过渡比较自然。"}, "layers": {"title": "叠层与其他 / Layers & Extras", "badge": "Layer · EDF", "subtitle": "叠在基底上面，或不属于散射的成分", "role": "涂层和绒毛是叠在基底上面的层；自发光是材料自身发出的光；薄壁模式改变几何假设。", "model": "叠层会让下面的反射和透射变暗、变模糊；自发光是渲染方程里的发射项 Lₑ。", "controls": "Coat、Fuzz、Emission 各自的参数组，以及 geometry_thin_walled。", "distinction": "Geometry 的 Normal / Coat Normal 只改变方向输入，不是新的散射成分，这里不展开。"}, "coat": {"title": "涂层 / Coat", "badge": "2nd interface", "subtitle": "基底上面的第二个介电界面", "role": "透明清漆或有色漆层：光先经过涂层界面，再到达基底界面。", "model": "涂层有自己的一套 DFG 和吸收介质，但不散射；Coat IOR 还会改变基底界面的 Fresnel。", "controls": "Coat Weight（覆盖率）、Color、Roughness、IOR、Darkening。", "distinction": "Coat 不是基底 Specular 参数的别名，而是额外的一层界面。"}, "fuzz": {"title": "绒毛 / Fuzz", "badge": "Microfiber", "subtitle": "最上层的微纤维反射", "role": "桃毛、绒布、灰尘这类表面微纤维带来的柔和边缘反射。", "model": "Fuzz 有自己的反射 lobe，不属于基底的 DFG；它会让下面各层略微变暗。", "controls": "Fuzz Weight、Fuzz Color、Fuzz Roughness。", "distinction": "Fuzz Roughness 只控制绒毛自己的外观，不是基底的 Specular Roughness。"}, "emission": {"title": "自发光 / Emission", "badge": "EDF · Lₑ", "subtitle": "材料自身发出的光", "role": "自发光不是对光照的反射，而是材料自身提供的出射光，可看作从基底内部均匀发出。", "model": "它是渲染方程里的发射项 Lₑ，与 BRDF / BTDF 的散射积分分开，并会被上面的涂层和绒毛衰减。", "controls": "Emission Color、Emission Luminance。", "distinction": "发光强不代表反射强；它与 F、D、G 都无关。"}, "thinwall": {"title": "薄壁 / Thin-walled", "badge": "Sheet limit", "subtitle": "把物体当作没有厚度的薄片", "role": "叶片、纸张这类薄片，光不会在厚介质里走很长的路径。", "model": "透射退化成一张薄介电片；次表面散射退化成漫反射 + 漫透射，Radius 不再起作用。", "controls": "geometry_thin_walled。", "distinction": "它改变的是几何假设，不是新的散射成分。"}};
+const ids=['title','badge','subtitle','role','modelText','controls','distinction'];
+const keyMap={modelText:'model'};
+const el=Object.fromEntries(ids.map(i=>[i,document.getElementById(i)]));
+function selectNode(id,button){const d=content[id]||content.overview;for(const i of ids)el[i].textContent=d[keyMap[i]||i]||'';document.querySelectorAll('[data-id]').forEach(n=>n.setAttribute('aria-pressed',n===button?'true':'false'));}
+document.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>selectNode(b.dataset.id,b)));
+selectNode('overview',document.querySelector('.root'));
+</script>
+</body>
+</html>

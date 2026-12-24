@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语义元：拆解编程术语 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="perspective.html" aria-label="上一篇">←</a><span class="dim mono">18 / 25</span><a href="category.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>18</b>　方法论　·　引用 1 篇笔记</div><h1>语义元：拆解编程术语</h1></div>
+<article>
+<p>语义元是直觉上能直接理解、不可再定义的最基础语义单位。我尝试用语义元来拆解编程中的术语，得到一张 20 行的表；但表里这些词不在同一个层级，而是分属物理 / 内存层、语言与算法逻辑层、架构与设计层三层。</p>
+<h2 id="什么是语义元">什么是语义元</h2>
+<p>语义元是指人类直觉上可以直接理解、不可再定义，且无法用更简单词汇解释的最基础语义概念单位。它常用于语言学、认知科学及跨文化语义分析中，用来构建所有复杂词汇和思想的基础。</p>
+<p>我尝试用语义元来拆解编程中的术语。</p>
+<h2 id="个编程语义元">20 个编程语义元</h2>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>语义元</th>
+<th>简要描述</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>数据操作</td>
+<td>Select / Filter</td>
+<td>挑出符合条件的元素</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Map</td>
+<td>对每个元素应用操作</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Reduce</td>
+<td>将集合合并为单个值</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Sort</td>
+<td>按顺序排列元素</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Group</td>
+<td>按类别汇集元素</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Combine</td>
+<td>合并多个集合</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Find</td>
+<td>定位单个满足条件的元素</td>
+</tr>
+<tr class="even">
+<td>控制流</td>
+<td>Compare</td>
+<td>判断两个值的关系</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Iterate</td>
+<td>遍历集合中的每个元素</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Branch</td>
+<td>根据条件选择执行路径</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Invoke / Call</td>
+<td>执行一个函数</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Return</td>
+<td>从函数中退出并返回值</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Match</td>
+<td>根据模式选择执行路径</td>
+</tr>
+<tr class="even">
+<td>状态管理</td>
+<td>Assign</td>
+<td>更新变量的值</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Declare / Bind</td>
+<td>创建变量名并关联值</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Reference</td>
+<td>操作数据的地址与值</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Allocate / Deallocate</td>
+<td>手动管理内存</td>
+</tr>
+<tr class="even">
+<td>代码组织</td>
+<td>Define</td>
+<td>提供功能的具体内容</td>
+</tr>
+<tr class="odd">
+<td></td>
+<td>Encapsulate</td>
+<td>隐藏内部细节</td>
+</tr>
+<tr class="even">
+<td></td>
+<td>Compose</td>
+<td>用简单部分构建复杂整体</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="它们不属于同一个层级">它们不属于同一个层级</h2>
+<p>这四个类别不属于同一个层级，它们跨越了从底层系统硬件实现到高层软件工程设计三个不同的抽象层级。</p>
+<p>物理 / 内存层（底层）是存储与绑定，也就是状态管理（Allocate、Reference、Assign、Declare）：直接操作物理 / 虚拟内存地址、堆栈空间分配和数据覆写。</p>
+<p>语言与算法逻辑层（中层）有两类。控制流（Branch、Iterate、Compare、Call）决定 CPU 指令的跳转、条件分支与调用栈管理。数据变换（Map、Filter、Reduce、Sort）属于高阶函数与数据流计算模型（如函数式编程或 SIMD 数据并行），由底层的控制流和内存操作复合实现。</p>
+<p>架构与设计层（高层）是代码组织，也就是结构抽象（Encapsulate、Compose、Define）：属于软件工程的设计范式（如模块化、面向对象），用于组织和约束中底层的代码结构，不直接对应单一的机器执行指令。</p>
+<p>原页给每层点名的只是代表词，表里另外五个没有点名：Group、Combine、Find 属于数据操作，Return、Match 属于控制流，按类别都落在中层（补写）。中层数据变换”由底层的控制流和内存操作复合实现”，拿 Map 举例，大致就是 Iterate 遍历每个元素、Invoke 对它调用那个操作、Assign 把结果写回去（补写）。所以这张表读起来是一座塔：底层四个词管内存，中层用它们拼出控制流和数据变换，高层再把中层的代码组织起来。</p>
+<figure class="f-cl-semantic box"><span class="tag">图 · 三层语义元</span>
+<style>
+.f-cl-semantic{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-semantic svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-semantic .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-semantic button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-semantic button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-semantic button.main,.f-cl-semantic button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-semantic .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:6.8em}
+.f-cl-semantic .ro span{display:block;color:var(--mute)}
+.f-cl-semantic .ch{cursor:pointer}
+.f-cl-semantic .cr{fill:var(--plane);fill-opacity:.35;stroke:var(--line);stroke-width:1}
+.f-cl-semantic .ct{font:11px sans-serif;fill:var(--faint);pointer-events:none}
+.f-cl-semantic .cdot{fill:var(--faint)}
+.f-cl-semantic .ch.on .cr{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-semantic .ch.on .ct{fill:var(--accink)}
+.f-cl-semantic .ch.on .cdot{fill:var(--accink)}
+.f-cl-semantic .ch.inf .cr{fill:var(--hov);fill-opacity:1;stroke:var(--acc);stroke-dasharray:3 2}
+.f-cl-semantic .ch.inf .ct{fill:var(--ink)}
+.f-cl-semantic .ch.inf .cdot{fill:var(--acc)}
+.f-cl-semantic .ch.pick .cr{stroke:var(--acc);stroke-width:2;filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-semantic .tg{fill:var(--accfill)}
+.f-cl-semantic .tg.dim{fill:var(--line)}
+.f-cl-semantic .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-semantic .tt.dim{fill:var(--mute)}
+.f-cl-semantic .ly{cursor:pointer}
+.f-cl-semantic .lr{fill:var(--plane);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-cl-semantic .ly.on .lr{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-semantic .ln{font:12px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-semantic .ls{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-semantic .ly.on .ln,.f-cl-semantic .ly.on .ls{fill:var(--accink)}
+.f-cl-semantic .wire{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:4 3}
+.f-cl-semantic .cap{font:13px sans-serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 300" role="img" aria-label="20 个语义元按表里的四个类别排成四列，下面是三个抽象层：物理 / 内存层、语言与算法逻辑层、架构与设计层；点一层高亮它包含的语义元">
+<g class="f-cl-semantic-wire"></g>
+<g class="f-cl-semantic-chips"></g>
+<g class="f-cl-semantic-lay"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-l="0">底层 · 物理 / 内存</button>
+<button type="button" class="main" data-l="1">中层 · 语言与算法逻辑</button>
+<button type="button" data-l="2">高层 · 架构与设计</button>
+</div>
+<p class="ro" id="f-cl-semantic-ro"></p>
+<figcaption>上面四列就是那张 20 行的表，按类别排；下面三块是原页的三个抽象层。点一层，实心的是原页给这一层点名的语义元，虚线框是原页没点名、按类别归进来的（补写），虚线引线连到它占用的类别。中层同时吃下两个类别，这就是"不属于同一个层级"的意思。点一个语义元看它的描述和所在层。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-semantic');
+const wg = root.querySelector('.f-cl-semantic-wire'), cg = root.querySelector('.f-cl-semantic-chips'), lg = root.querySelector('.f-cl-semantic-lay');
+const ro = root.querySelector('#f-cl-semantic-ro');
+const CAT = [
+  { n: '数据操作', x: 12, w: 116, items: [['Select / Filter', '挑出符合条件的元素'], ['Map', '对每个元素应用操作'], ['Reduce', '将集合合并为单个值'], ['Sort', '按顺序排列元素'], ['Group', '按类别汇集元素'], ['Combine', '合并多个集合'], ['Find', '定位单个满足条件的元素']] },
+  { n: '控制流', x: 136, w: 116, items: [['Compare', '判断两个值的关系'], ['Iterate', '遍历集合中的每个元素'], ['Branch', '根据条件选择执行路径'], ['Invoke / Call', '执行一个函数'], ['Return', '从函数中退出并返回值'], ['Match', '根据模式选择执行路径']] },
+  { n: '状态管理', x: 260, w: 150, items: [['Assign', '更新变量的值'], ['Declare / Bind', '创建变量名并关联值'], ['Reference', '操作数据的地址与值'], ['Allocate / Deallocate', '手动管理内存']] },
+  { n: '代码组织', x: 418, w: 116, items: [['Define', '提供功能的具体内容'], ['Encapsulate', '隐藏内部细节'], ['Compose', '用简单部分构建复杂整体']] },
+];
+const LAY = [
+  { n: '物理 / 内存层', s: '底层', cats: [2], named: ['Allocate / Deallocate', 'Reference', 'Assign', 'Declare / Bind'],
+    d: '存储与绑定 / 状态管理：直接操作物理 / 虚拟内存地址、堆栈空间分配和数据覆写' },
+  { n: '语言与算法逻辑层', s: '中层', cats: [0, 1], named: ['Branch', 'Iterate', 'Compare', 'Invoke / Call', 'Map', 'Select / Filter', 'Reduce', 'Sort'],
+    d: '控制流决定 CPU 指令的跳转、条件分支与调用栈管理；数据变换属于高阶函数与数据流计算模型，由底层的控制流和内存操作复合实现' },
+  { n: '架构与设计层', s: '高层', cats: [3], named: ['Encapsulate', 'Compose', 'Define'],
+    d: '代码组织 / 结构抽象：软件工程的设计范式（模块化、面向对象），组织和约束中底层的代码结构，不直接对应单一的机器执行指令' },
+];
+const COMP = { 'Map': 'Iterate + Invoke + Assign', 'Select / Filter': 'Iterate + Compare + Branch + Assign', 'Reduce': 'Iterate + Invoke + Assign（累加到一个值）', 'Sort': 'Iterate + Compare + Assign（交换）' };
+const CY0 = 56, CDY = 26, CHH = 20, LY = 254, LH = 34, LW = 168;
+const lx = i => 12 + i * 174;
+let lay = 1, pick = null;
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s, dim) { const w = tw(s) + 12; return `<rect class="tg${dim ? ' dim' : ''}" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt${dim ? ' dim' : ''}" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+const colBottom = c => CY0 + (CAT[c].items.length - 1) * CDY + CHH;
+function layerOf(ci) { return LAY.findIndex(l => l.cats.includes(ci)); }
+
+function draw() {
+  const L = LAY[lay];
+  let s = `<text class="cap" x="12" y="20">表里的四个类别</text>`;
+  CAT.forEach((c, ci) => {
+    s += tag(c.x, 28, c.n, !L.cats.includes(ci));
+    c.items.forEach((it, j) => {
+      const inL = L.cats.includes(ci), named = L.named.includes(it[0]);
+      const cls = inL ? (named ? ' on' : ' inf') : '';
+      const pk = pick && pick[0] === ci && pick[1] === j ? ' pick' : '';
+      const y = CY0 + j * CDY;
+      s += `<g class="ch${cls}${pk}" data-c="${ci}" data-j="${j}"><rect class="cr" x="${c.x}" y="${y}" width="${c.w}" height="${CHH}"/>` +
+        `<circle class="cdot" cx="${c.x + 8}" cy="${y + CHH / 2}" r="2.5"/><text class="ct" x="${c.x + 16}" y="${y + 14}">${it[0]}</text></g>`;
+    });
+  });
+  cg.innerHTML = s;
+  let w = '';
+  L.cats.forEach(ci => {
+    const bx = lx(lay) + LW / 2 + (L.cats.length > 1 ? (ci === L.cats[0] ? -20 : 20) : 0);
+    const cx = CAT[ci].x + CAT[ci].w / 2;
+    w += `<path class="wire" d="M${bx} ${LY}V${LY - 10 - ci * 2}H${cx}V${colBottom(ci) + 4}"/>`;
+  });
+  wg.innerHTML = w;
+  let l = '';
+  LAY.forEach((ly, i) => {
+    l += `<g class="ly${i === lay ? ' on' : ''}" data-l="${i}"><rect class="lr" x="${lx(i)}" y="${LY}" width="${LW}" height="${LH}"/>` +
+      `<text class="ln" x="${lx(i) + 10}" y="${LY + 21}">${ly.n}</text><text class="ls" x="${lx(i) + LW - 34}" y="${LY + 21}">${ly.s}</text></g>`;
+  });
+  lg.innerHTML = l;
+  root.querySelectorAll('[data-l]').forEach(b => { if (b.tagName === 'BUTTON') b.classList.toggle('main', +b.dataset.l === lay); });
+  readout();
+}
+function readout() {
+  if (pick) {
+    const c = CAT[pick[0]], it = c.items[pick[1]], li = layerOf(pick[0]), L = LAY[li];
+    const named = L.named.includes(it[0]);
+    ro.innerHTML = `${it[0]}　类别：${c.n}　${it[1]}` +
+      `<span>所在层：${L.s} · ${L.n}（${named ? '原页点名' : '原页没点名，按类别归入，补写'}）</span>` +
+      (COMP[it[0]] ? `<span>由底层的控制流和内存操作复合实现（原页）；大致是 ${COMP[it[0]]}（补写）</span>` : `<span>${L.d}</span>`);
+    return;
+  }
+  const L = LAY[lay];
+  const inf = L.cats.flatMap(ci => CAT[ci].items.map(it => it[0])).filter(n => !L.named.includes(n));
+  ro.innerHTML = `${L.s} · ${L.n}　占用类别：${L.cats.map(ci => CAT[ci].n).join(' + ')}` +
+    `<span>原页点名：${L.named.join('、')}</span>` +
+    `<span>按类别归入（补写）：${inf.length ? inf.join('、') : '无'}</span>` +
+    `<span>${L.d}</span>`;
+}
+root.querySelector('svg').addEventListener('click', e => {
+  const ch = e.target.closest('.ch');
+  if (ch && ch.dataset.c !== undefined) { const ci = +ch.dataset.c; pick = [ci, +ch.dataset.j]; lay = layerOf(ci); draw(); return; }
+  const ly = e.target.closest('.ly');
+  if (ly && ly.dataset.l !== undefined) { lay = +ly.dataset.l; pick = null; draw(); }
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.l === undefined) return;
+  lay = +b.dataset.l; pick = null; draw();
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="同一组词在别处">同一组词在别处</h2>
+<p><a href="data-stack.html">数据栈</a>第 9 节讲状态时用的那张状态操作表，Allocate / Deallocate、Declare / Bind、Reference、Assign，就是这里底层的同一组词，那边多写了一列”在状态流转中的作用”。编程范式（声明式与命令式）已经并进<a href="compile.html">编译栈</a>：声明式描述”做什么”，对应的正是中层的 Map、Filter、Reduce；命令式描述”怎么做”，落在控制流和状态管理上（补写）。</p>
+<p>Scene Graph 库里”nuke的原子操作”是同一种拆法：把一个工具里的操作拆到不可再分的单位。Dynalink 设计节点的原子操作时，可以拿这张表当清单，逐个对照哪些语义元该有一个独立节点、哪些只是别的节点内部的步骤（补写：这是分拣时的判断，不是原页内容）。</p>
+<blockquote class="src"><p>原笔记（1 篇）：语义元</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="perspective.html"><span>← 17</span>视角主义</a><a class="n" href="category.html"><span>19 →</span>范畴论与布尔巴基：修正，不是颠覆</a></nav>
+</main>
+</body>
+</html>

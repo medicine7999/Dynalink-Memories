@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>即时回写与冻结旧态 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="layers.html" aria-label="上一篇">←</a><span class="dim mono">03 / 12</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>03</b>　原理　·　引用 2 篇笔记</div><h1>即时回写与冻结旧态</h1></div>
+<article>
+<p>约束迭代的所有变体，差别只在一件事：算出来的修正什么时候写回刚体（或粒子）的状态。即时回写是”一份状态、边算边改”，冻结旧态是”两份状态、算完再合”；抓住这一点，Bullet、Vellum、GPU 求解就都能放在同一张图里看。</p>
+<h2 id="两种写回时机">两种写回时机</h2>
+<p>即时回写式约束迭代：只有一份状态（速度或位置）。每条约束读当前状态，算出冲量或位移修正，马上写回；下一条约束读到的就是刚改过的值。像写代码时的原地更新（in-place）。好处是修正能在一轮之内沿接触链一路传下去，收敛快、堆叠稳；代价是共享同一刚体的约束之间有先后依赖，天生串行，而且结果和约束的处理顺序有关。Bullet 的冲量迭代和 Vellum 的 XPBD 投影走的都是这条路（Vellum 在 GPU 上实际用的是下面的分批即时回写）。</p>
+<p>冻结旧态、归并修正式迭代：本轮开始时把状态冻结成一份旧值，所有约束都只读这份旧值、各算各的修正，写到另一份缓冲里；本轮结束后按刚体把修正汇总，统一写回，再进入下一轮。像 GPU 上的双缓冲（ping-pong buffer）。好处是约束之间互不等待，可以完全并行，结果与顺序无关；代价是本轮约束彼此看不见刚算出的修正，信息每轮只能沿约束图传一跳，所以要更多迭代或更大规模来弥补。</p>
+<p>归并这一步不能直接相加：一个刚体同时被多条约束修正时，每条约束都以为只有自己在修，直接加起来会过冲甚至发散。所以汇总时要除以该刚体关联的约束数做平均，或者乘一个松弛系数（XPBD 里常见的 SOR 系数）。这是冻结旧态式能稳定工作的关键。</p>
+<p>分批即时回写式迭代（图着色）：先给约束图着色，同一颜色内的约束互不共享刚体，可以并行地即时回写；颜色之间按顺序推进。相当于在两者之间取折中：批内并行，批间保持即时回写的传递速度。</p>
+<pre class="txt"><code>// 即时回写：一份状态
+for it in iterations:
+    for c in constraints:
+        state = apply(c, solve(c, state))        // 读当前值，马上写回
+
+// 冻结旧态：两份状态
+for it in iterations:
+    old = state                                   // 冻结
+    for c in constraints (并行):
+        delta[c.bodies] += solve(c, old)          // 只读旧值，写到缓冲
+    state = old + delta / count                   // 按刚体归并，除以关联约束数
+
+// 分批即时回写：着色后批内并行、批间串行
+for it in iterations:
+    for color in colors:
+        for c in color (并行):                    // 同色约束不共享刚体
+            state = apply(c, solve(c, state))</code></pre>
+<h2 id="约束链上修正怎么传">约束链上修正怎么传</h2>
+<p>想象一条 5 个刚体的链 A–B–C–D–E，四条约束 AB、BC、CD、DE，A 被猛推了一下。</p>
+<p>即时回写，按 AB → BC → CD → DE 的顺序处理：AB 先把 A 的修正写进 B，BC 读到的已经是新的 B，于是把修正写进 C，CD、DE 依次接力，一轮之内修正就传到了 E。反过来如果处理顺序是 DE → CD → BC → AB，那么这一轮里 E 什么也感觉不到，只有 B 被改了，这就是”结果和顺序有关”。</p>
+<p>冻结旧态：第 1 轮所有约束都读冻结的旧值，只有 AB 看到 A 的变化，B 被修正；第 2 轮 BC 才看到新的 B，C 被修正；第 3 轮到 D，第 4 轮到 E。修正每轮只往前走一格，链有多长就要多少轮。高堆叠（一摞箱子）就是一条很长的链，这就是冻结旧态在堆叠上显得软、抖的原因。</p>
+<figure class="f-iterate box"><span class="tag">图 · 修正沿链怎么传</span>
+<style>
+.f-iterate{margin:2.2em 0;padding:34px 20px 18px}
+.f-iterate svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-iterate .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-iterate button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-iterate button:hover{border-color:var(--acc);color:var(--acc)}
+.f-iterate button.main,.f-iterate button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-iterate .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-iterate .ro span{display:block;color:var(--mute)}
+.f-iterate .tg{fill:var(--accfill)}
+.f-iterate .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-iterate .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-iterate .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-iterate .zh{font:12px sans-serif;fill:var(--mute)}
+.f-iterate .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-iterate .lk{stroke:var(--rule);stroke-width:1.6}
+.f-iterate .b0{stroke:var(--acc);stroke-width:2}
+.f-iterate .b1{stroke:var(--hin);stroke-width:2}
+.f-iterate .er{fill:var(--hbd);opacity:.8}
+.f-iterate .gh{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-iterate .dm{fill:var(--faint)}
+.f-iterate .dn{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-iterate .ar{stroke:var(--acc);stroke-width:1.4;fill:none}
+.f-iterate .ah{fill:var(--acc)}
+.f-iterate .pu{stroke:var(--ink);stroke-width:1.2;fill:none}
+.f-iterate .puh{fill:var(--ink)}
+.f-iterate .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-iterate .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="三行同样的七点链 A 到 G，最左端 A 被推了一下；上行即时回写，中行冻结旧态，下行分批即时回写；每按一次迭代一轮，看修正传到哪个点">
+<g class="f-iterate-st"></g>
+<g class="f-iterate-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="one">迭代一轮</button>
+<button type="button" data-op="ten">迭代 10 轮</button>
+<button type="button" data-op="play">自动迭代</button>
+<button type="button" data-op="reset">重置</button>
+<button type="button" data-op="order">即时回写顺序：A→G</button>
+<button type="button" class="on" data-op="div">归并除以关联约束数：开</button>
+</div>
+<p class="ro" id="f-iterate-ro"></p>
+<figcaption>三行是同一条链：七个点 A 到 G，相邻两点保持距离，A 被推进了一段（A 当作被推着走的固定点）。紫色箭头是这一轮每个点挨的修正，红柱是每条约束还差多少，虚线圈是全部满足后的位置；点变紫表示修正已经传到它。即时回写一轮就传到 G，冻结旧态一轮只走一格；把即时回写顺序改成 G→A，第一轮只有 B 动。关掉"除以关联约束数"，冻结旧态那行的点会被两侧约束同时推满，前后来回跳，误差一轮高一轮低。</figcaption>
+<script>
+{
+/*CORE*/
+const N = 7, P = 0.6;
+const CONS = []; for (let i = 0; i < N - 1; i++) CONS.push([i, i + 1]);
+const W = []; for (let i = 0; i < N; i++) W.push(i ? 1 : 0);          // A 被推着走：逆质量 0
+const CNT = new Array(N).fill(0); CONS.forEach(([a, b]) => { CNT[a]++; CNT[b]++; });
+function fresh() { const x = []; for (let i = 0; i < N; i++) x.push(i); x[0] = P; return x; }
+function proj(x, a, b) {                     // 一条距离约束的位置修正：C = x_b − x_a − 1
+  const C = x[b] - x[a] - 1, dl = -C / (W[a] + W[b]);
+  return [-W[a] * dl, W[b] * dl];
+}
+function roundImmediate(x, rev) {            // 即时回写：一份状态，读当前值马上写回
+  const x0 = x.slice(), order = rev ? CONS.slice().reverse() : CONS;
+  for (const [a, b] of order) { const d = proj(x, a, b); x[a] += d[0]; x[b] += d[1]; }
+  return x.map((v, i) => v - x0[i]);
+}
+function roundFrozen(x, div) {               // 冻结旧态：只读旧值，修正写到缓冲，本轮末归并
+  const old = x.slice(), delta = new Array(N).fill(0);
+  for (const [a, b] of CONS) { const d = proj(old, a, b); delta[a] += d[0]; delta[b] += d[1]; }
+  for (let i = 0; i < N; i++) x[i] = old[i] + (div ? delta[i] / CNT[i] : delta[i]);
+  return delta.map((d, i) => x[i] - old[i]);
+}
+function roundColored(x) {                   // 分批即时回写：同色约束不共享点，批内并行、批间顺序
+  const x0 = x.slice();
+  for (const color of [0, 1]) {
+    const snap = x.slice(), batch = CONS.filter(([a]) => a % 2 === color), upd = [];
+    for (const [a, b] of batch) upd.push([a, b, proj(snap, a, b)]);   // 同色读同一份，互不冲突
+    for (const [a, b, d] of upd) { x[a] += d[0]; x[b] += d[1]; }
+  }
+  return x.map((v, i) => v - x0[i]);
+}
+function residual(x) { let s = 0; for (const [a, b] of CONS) { const C = x[b] - x[a] - 1; s += C * C; } return Math.sqrt(s); }
+function reach(x) { let r = 0; for (let i = 0; i < N; i++) if (Math.abs(x[i] - i) > 1e-4) r = i; return r; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-iterate');
+const st = root.querySelector('.f-iterate-st'), dy = root.querySelector('.f-iterate-dy');
+const ro = root.querySelector('#f-iterate-ro');
+const LET = 'ABCDEFG', X0 = 78, SP = 56, ROWY = [92, 198, 304];
+const NAMES = ['即时回写', '冻结旧态 · 归并', '分批即时回写 · 图着色'];
+let rows, rounds, rev = false, div = true, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function arrow(x1, y1, x2, y2, c, h) {
+  const dx = x2 - x1, dyy = y2 - y1, L = Math.hypot(dx, dyy); if (L < 1.5) return '';
+  const ux = dx / L, uy = dyy / L, s = Math.min(6, L * 0.6);
+  const bx = x2 - ux * s, by = y2 - uy * s;
+  return `<path class="${c}" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/><path class="${h}" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - uy * 3.2).toFixed(1)} ${(by + ux * 3.2).toFixed(1)}L${(bx + uy * 3.2).toFixed(1)} ${(by - ux * 3.2).toFixed(1)}Z"/>`;
+}
+function px(v) { return X0 + v * SP; }
+
+function staticLayer() {
+  let s = '';
+  ROWY.forEach((y, r) => {
+    if (r) s += `<line class="sep" x1="10" x2="530" y1="${y - 58}" y2="${y - 58}"/>`;
+    s += tag(14, y - 50, NAMES[r]);
+    for (let i = 0; i < N; i++) s += `<circle class="gh" cx="${px(i + P)}" cy="${y}" r="7"/>`;
+    s += arrow(px(0) - 46, y, px(P) - 10, y, 'pu', 'puh');
+    s += `<text class="zh" x="${px(0) - 52}" y="${y - 8}">推</text>`;
+  });
+  s += `<text class="zh" x="${px(6 + P) + 12}" y="${ROWY[0] + 32}">目标位置</text>`;
+  s += `<path class="ldr" d="M${px(6 + P) + 10} ${ROWY[0] + 28}L${px(6 + P) + 3} ${ROWY[0] + 7}"/>`;
+  st.innerHTML = s;
+}
+function reset() {
+  rows = [{ x: fresh(), d: null }, { x: fresh(), d: null }, { x: fresh(), d: null }];
+  rounds = 0; draw();
+}
+function step() {
+  rows[0].d = roundImmediate(rows[0].x, rev);
+  rows[1].d = roundFrozen(rows[1].x, div);
+  rows[2].d = roundColored(rows[2].x);
+  rounds++; draw();
+}
+function draw() {
+  let s = '';
+  rows.forEach((row, r) => {
+    const y = ROWY[r], x = row.x;
+    for (let k = 0; k < CONS.length; k++) {
+      const [a, b] = CONS[k], C = x[b] - x[a] - 1;
+      const cls = r === 2 ? (a % 2 ? 'b1' : 'b0') : 'lk';
+      s += `<line class="${cls}" x1="${px(x[a]).toFixed(1)}" x2="${px(x[b]).toFixed(1)}" y1="${y}" y2="${y}"/>`;
+      const h = Math.min(30, Math.abs(C) * 44), mx = (px(x[a]) + px(x[b])) / 2;
+      if (h > 0.4) s += `<rect class="er" x="${(mx - 3).toFixed(1)}" y="${y + 12}" width="6" height="${h.toFixed(1)}"/>`;
+    }
+    for (let i = 0; i < N; i++) {
+      const moved = Math.abs(x[i] - i) > 1e-4;
+      s += `<circle class="${moved ? 'dn' : 'dm'}" cx="${px(x[i]).toFixed(1)}" cy="${y}" r="6"/>`;
+      s += `<text class="lt" x="${px(x[i]).toFixed(1)}" y="${y + 26}" text-anchor="middle">${LET[i]}</text>`;
+      if (row.d && Math.abs(row.d[i]) > 1e-3) s += arrow(px(x[i] - row.d[i]), y - 16, px(x[i]), y - 16, 'ar', 'ah');
+    }
+    const res = residual(x);
+    s += `<text class="nm" x="526" y="${y - 37}" text-anchor="end">残余 ${res.toFixed(3)}　传到 ${LET[reach(x)]}</text>`;
+  });
+  dy.innerHTML = s;
+  const nm = [`即时回写（${rev ? 'G→A' : 'A→G'}）`, `冻结旧态（${div ? '除以关联约束数' : '直接相加'}）`, '分批即时回写（两色）'];
+  ro.innerHTML = `第 ${rounds} 轮　残余 √ΣC²：` + rows.map((row, i) => `${['上', '中', '下'][i]} ${residual(row.x).toFixed(3)}`).join('　') +
+    `<span>${nm.join('　·　')}。红柱 = 每条约束的 |C|，紫箭头 = 本轮修正。</span>`;
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } root.querySelector('[data-op=play]').classList.remove('on'); root.querySelector('[data-op=play]').textContent = '自动迭代'; }
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'one') step();
+  else if (op === 'ten') { for (let k = 0; k < 9; k++) { rows[0].d = roundImmediate(rows[0].x, rev); rows[1].d = roundFrozen(rows[1].x, div); rows[2].d = roundColored(rows[2].x); rounds++; } step(); }
+  else if (op === 'reset') { stop(); reset(); }
+  else if (op === 'order') { rev = !rev; b.textContent = '即时回写顺序：' + (rev ? 'G→A' : 'A→G'); stop(); reset(); }
+  else if (op === 'div') { div = !div; b.classList.toggle('on', div); b.textContent = '归并除以关联约束数：' + (div ? '开' : '关'); stop(); reset(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '暂停';
+    timer = setInterval(() => { step(); if (rounds >= 200) stop(); }, 550);
+  }
+});
+staticLayer(); reset();
+}
+</script>
+</figure>
+<h2 id="放到-gpu-上bullet-为什么难并行">放到 GPU 上：Bullet 为什么难并行</h2>
+<p>Bullet 默认的求解思路天生偏串行，能改造成 GPU 版本，但不是把循环搬到 GPU 上就行。先看它一步大致在做什么：</p>
+<pre class="txt"><code>pairs    = broadphase(aabb)          // 粗筛：适合 GPU
+contacts = narrowphase(pairs)        // 窄相：一般
+for it in iterations:
+    for c in contacts:               // 求解：核心矛盾
+        v = solve(c, v)              // 立刻写回，下一个约束读到新值
+pos, rot = integrate(v)              // 积分：非常适合 GPU</code></pre>
+<p>矛盾在中间的循环。Bullet 用的是即时回写，每解完一个约束就马上更新速度，修正能沿着接触链一路传下去。但 GPU 要的是大家同时算，两个约束如果共用同一个刚体，就会同时写它的速度，于是产生冲突。</p>
+<p>解决办法主要有两种。一种是图着色，把互不共用刚体的约束分到一组，同组并行，组与组之间串行。这正是 Vellum 的做法，但布料的拓扑基本不变，颜色算一次就能反复用，每个点的邻居数也差不多。刚体的接触每帧都在变，所以要每帧重新着色。如果一块碎片压着几十块碎片，这个物体的约束就要分到很多组里，并行度也被拖低。不过地面这类静态物体不会被写入，所以不构成这种冲突。</p>
+<p>另一种是冻结旧态：所有约束都读旧值，算完再平均合并，这很容易并行，但修正传得慢，高堆叠容易软和抖，得靠更多迭代补回来。</p>
+<p>窄相是第二个难点。GJK（判断两个凸体是否相交、求最近距离）和 EPA（相交时求穿透深度和法向）的迭代次数因形状而异，分支多，每对物体生成的接触点数量也不固定，而 GPU 喜欢整齐统一的计算。实际做法通常是按形状类型分桶，或换成更规整的算法，并预留固定大小的接触缓冲区。</p>
+<p>结论：GPU 刚体单次迭代的收敛通常更差，要靠规模和更多迭代换回来。它适合大量松散碎片，最怕高堆叠和强胶合约束，而这又恰好是破碎里最常见的情况。</p>
+<p>相关：<a href="layers.html">位置层与速度层</a>、<a href="matrix.html">约束的矩阵形式</a>、<a href="bullet-step.html">Bullet 一步的流程</a></p>
+<p>检索用旧称：即时回写 = Gauss-Seidel / PGS；冻结旧态 = Jacobi；分批即时回写 = Colored Gauss-Seidel。</p>
+<blockquote class="src"><p>原笔记（2 篇）：即时回写 vs 冻结旧态：约束迭代的两种写回时机、bullet GPU化</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="layers.html"><span>← 02</span>位置层与速度层</a><a class="n" href="matrix.html"><span>04 →</span>约束的矩阵形式</a></nav>
+</main>
+</body>
+</html>

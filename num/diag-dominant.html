@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>对角占优与迭代收敛 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="local-iter.html" aria-label="上一篇">←</a><span class="dim mono">19 / 22</span><a href="decomp.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>19</b>　求解　·　引用 1 篇笔记</div><h1>对角占优与迭代收敛</h1></div>
+<article>
+<p>对角占优是说矩阵每一行的对角元绝对值不小于同行其他元素绝对值之和，“每个变量’主导自己’，相互影响较小”。严格对角占优时冻结旧态式和即时回写式迭代一定收敛；但流体压力矩阵只是弱对角占优，它照样收敛，靠的是对称正定，或者”不可约 + 弱占优 + 至少一行严格”。</p>
+<h2 id="定义一行一行地比">定义：一行一行地比</h2>
+<p>设 A = [aᵢⱼ] 是 n×n 矩阵。若对每一行 i = 1, 2, …, n 都有</p>
+<pre class="txt"><code>|aᵢᵢ| ≥ Σⱼ≠ᵢ |aᵢⱼ|          对角占优（弱）
+|aᵢᵢ| &gt; Σⱼ≠ᵢ |aᵢⱼ|          严格对角占优</code></pre>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>性质</th>
+<th>一般（弱）对角占优</th>
+<th>严格对角占优</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>定义</td>
+<td>每行 |aᵢᵢ| ≥ Σⱼ≠ᵢ |aᵢⱼ|</td>
+<td>每行 |aᵢᵢ| &gt; Σⱼ≠ᵢ |aᵢⱼ|</td>
+</tr>
+<tr class="even">
+<td>奇异性</td>
+<td>可能奇异</td>
+<td>一定非奇异，Ax = b 有唯一解</td>
+</tr>
+<tr class="odd">
+<td>行和圆盘</td>
+<td>可能碰到原点</td>
+<td>都不含原点</td>
+</tr>
+<tr class="even">
+<td>冻结旧态 / 即时回写收敛</td>
+<td>不一定收敛</td>
+<td>一定收敛</td>
+</tr>
+</tbody>
+</table></div>
+<p>原表最后一行”数值稳定性：一般 / 高”和原页”二、2. 稳定性”一段（“可显著降低舍入误差传播”）删掉，理由见下面行和圆盘一节：严格占优推不出条件数小。</p>
+<h2 id="迭代为什么会收敛">迭代为什么会收敛</h2>
+<p>把 A 拆成 A = D + L + U：D 是对角部分，L 是严格下三角，U 是严格上三角。</p>
+<p>冻结旧态、归并修正式迭代（Jacobi）每个分量只读上一轮：</p>
+<pre class="txt"><code>xᵢ⁽ᵏ⁺¹⁾ = ( bᵢ − Σⱼ≠ᵢ aᵢⱼ xⱼ⁽ᵏ⁾ ) / aᵢᵢ
+矩阵写法：x⁽ᵏ⁺¹⁾ = D⁻¹( b − (L + U) x⁽ᵏ⁾ )，迭代矩阵 B_J = −D⁻¹(L + U)</code></pre>
+<p>即时回写式迭代（Gauss-Seidel）用本轮已经算好的分量：</p>
+<pre class="txt"><code>x⁽ᵏ⁺¹⁾ = (D + L)⁻¹( b − U x⁽ᵏ⁾ )，迭代矩阵 B_GS = −(D + L)⁻¹ U</code></pre>
+<p>（原文两个迭代矩阵写作 D⁻¹(L + U) 和 (D + L)⁻¹U，漏了负号，这里改正；负号不影响谱半径，所以收敛结论不变。）谱半径 ρ(B) &lt; 1 就收敛。A 严格对角占优时可以证明 ρ(B_J) &lt; 1、ρ(B_GS) &lt; 1，两者都收敛。</p>
+<p>（补写）冻结旧态式的那一条可以直接看出来：误差 e = x − x* 每过一轮变成 B_J·e，第 i 个分量是 −Σⱼ≠ᵢ (aᵢⱼ/aᵢᵢ) eⱼ，它的绝对值不超过 (Σⱼ≠ᵢ |aᵢⱼ| / |aᵢᵢ|) · max|eⱼ|。严格占优正好说括号里每一行都小于 1，所以最大误差每轮至少按一个小于 1 的倍数缩小。弱占优时这个倍数可以等于 1，就得靠别的条件。</p>
+<p>直观解释：对角占优意味着每个变量”主导自己”，相互影响较小，因此迭代过程中误差逐步收敛而非发散。</p>
+<blockquote>
+<p>流体压力矩阵不满足”严格”这个条件：七点模板中心系数 6 恰好等于邻居系数之和，只是弱对角占优（只有紧挨空气 / 定值边界的那些行是严格的）。冻结旧态式和即时回写式在这里仍然收敛，靠的是另两条：矩阵对称正定 ⇒ 即时回写式必收敛；不可约 + 弱对角占优 + 至少一行严格 ⇒ 冻结旧态式和即时回写式都收敛。全定斜率边界（封闭域）时一行严格的都没有，矩阵奇异，只能解到相差一个常数。</p>
+</blockquote>
+<p>这块矩阵就是邻域不平衡算子离散后的样子，中心等于邻居之和是因为每行加起来为 0（见<a href="laplacian.html">邻域不平衡算子</a>、<a href="poisson.html">有源平衡方程</a>）；有限元刚度矩阵也是行和为 0（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
+<h2 id="两种迭代各自的长处">两种迭代各自的长处</h2>
+<p>冻结旧态式里每个分量的更新公式彼此独立，天然适合 GPU / 多核并行。即时回写式需要顺序更新（不完全并行），但利用最新的中间结果，往往收敛速度快于冻结旧态式。两者都常被当作多重网格的平滑器，用在稀疏线性系统的求解器里。它们一遍只把信息传一格这件事，见<a href="local-iter.html">局部迭代</a>；两者在约束求解里的样子，见 Constraints Dynamics 的即时回写与冻结旧态页。</p>
+<figure class="f-na-diag-dominant box"><span class="tag">图 · 行和圆盘与收敛</span>
+<style>
+.f-na-diag-dominant{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-diag-dominant svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-diag-dominant .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-diag-dominant button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-diag-dominant button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-diag-dominant button.main,.f-na-diag-dominant button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-diag-dominant .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-diag-dominant .ro span{display:block;color:var(--mute)}
+.f-na-diag-dominant .tg{fill:var(--accfill)}
+.f-na-diag-dominant .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-diag-dominant .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-diag-dominant .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-diag-dominant .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-diag-dominant .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-diag-dominant .ax{stroke:var(--rule);stroke-width:1}
+.f-na-diag-dominant .tk{stroke:var(--line);stroke-width:1}
+.f-na-diag-dominant .br{stroke:var(--ink);stroke-width:1.2;fill:none}
+.f-na-diag-dominant .cell{fill:transparent;stroke:var(--line);stroke-width:.6;cursor:ns-resize;touch-action:none}
+.f-na-diag-dominant .cell.sel{stroke:var(--acc);stroke-width:1.6;fill:var(--hov)}
+.f-na-diag-dominant .cv{font:13px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink);pointer-events:none}
+.f-na-diag-dominant .cv.d{font-weight:600}
+.f-na-diag-dominant .gt{fill:var(--hfl)}
+.f-na-diag-dominant .eq{fill:var(--acc)}
+.f-na-diag-dominant .ls{fill:var(--hbd)}
+.f-na-diag-dominant .k0{fill:var(--acc);stroke:var(--acc)}
+.f-na-diag-dominant .k1{fill:var(--hin);stroke:var(--hin)}
+.f-na-diag-dominant .k2{fill:var(--hfl);stroke:var(--hfl)}
+.f-na-diag-dominant .dk{fill-opacity:.1;stroke-width:1.3}
+.f-na-diag-dominant .org{fill:none;stroke:var(--ink);stroke-width:1.4}
+.f-na-diag-dominant .ev{fill:var(--ink);stroke:none}
+.f-na-diag-dominant .lJ{stroke:var(--acc);stroke-width:1.6;fill:none}
+.f-na-diag-dominant .lG{stroke:var(--hin);stroke-width:1.6;fill:none}
+.f-na-diag-dominant .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-diag-dominant .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 436" role="img" aria-label="左上是 3×3 矩阵，每个元素可以上下拖；旁边逐行比较对角元和非对角绝对值之和；右上是复平面上的三个行和圆盘和矩阵的特征值；下面是冻结旧态和即时回写两种迭代的残差曲线">
+<g class="f-na-diag-dominant-st"></g>
+<g class="f-na-diag-dominant-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="p0">严格占优</button>
+<button type="button" data-op="p1">弱占优 · 压力矩阵式</button>
+<button type="button" data-op="p2">封闭域 · 奇异</button>
+<button type="button" data-op="p3">不占优</button>
+<button type="button" data-op="up">选中元素 +0.5</button>
+<button type="button" data-op="dn">选中元素 −0.5</button>
+</div>
+<p class="ro" id="f-na-diag-dominant-ro"></p>
+<figcaption>左上矩阵的每个元素都能上下拖（或点选后按 ±0.5），粗体是对角元；旁边一行一行比 |aᵢᵢ| 和 Σⱼ≠ᵢ |aᵢⱼ|，绿色 &gt; 是严格、紫色 = 是刚好相等、红色 &lt; 是不占优。右上每个圆盘以 aᵢᵢ 为圆心、以这一行非对角绝对值之和为半径，黑点是 A 的特征值，总落在圆盘里；"圆心到原点的距离不小于半径"就是对角占优。下面从 x = 0 开始跑两种迭代，纵轴是残差的对数。"弱占优 · 压力矩阵式"是一维的邻域不平衡算子带定值边界，中间一行刚好相等却照样收敛；"封闭域"三行都相等，圆盘碰到原点，矩阵奇异。</figcaption>
+<script>
+{
+/*CORE*/
+const XT = [1, -1, 2];                                  // 造 b = A·XT，保证方程有解
+const PRE = [
+  [[4, -1, 1], [1, 5, 2], [-1, 2, 4]],                  // 严格对角占优
+  [[2, -1, 0], [-1, 2, -1], [0, -1, 2]],                // 弱占优，首末行严格：一维压力矩阵（定值边界）
+  [[1, -1, 0], [-1, 2, -1], [0, -1, 1]],                // 封闭域：三行都刚好相等，奇异
+  [[1, 2, 0], [2, 1, 2], [0, 2, 1]],                    // 不占优
+];
+const rad = (A, i) => A[i].reduce((s, v, j) => s + (j === i ? 0 : Math.abs(v)), 0);   // 行和圆盘半径
+function kind(A) {
+  let strict = true, weak = true, some = false;
+  for (let i = 0; i < 3; i++) { const d = Math.abs(A[i][i]), r = rad(A, i); if (!(d > r + 1e-9)) strict = false; else some = true; if (d < r - 1e-9) weak = false; }
+  return { strict, weak, some };
+}
+function irreducible(A) {                               // 非零非对角元连成的有向图是否强连通
+  for (let s = 0; s < 3; s++) { const seen = [false, false, false]; seen[s] = true; const q = [s];
+    while (q.length) { const i = q.pop(); for (let j = 0; j < 3; j++) if (j !== i && A[i][j] !== 0 && !seen[j]) { seen[j] = true; q.push(j); } }
+    if (seen.includes(false)) return false; }
+  return true;
+}
+const det2 = (a, b, c, d) => a * d - b * c;
+function det3(M) { return M[0][0] * det2(M[1][1], M[1][2], M[2][1], M[2][2]) - M[0][1] * det2(M[1][0], M[1][2], M[2][0], M[2][2]) + M[0][2] * det2(M[1][0], M[1][1], M[2][0], M[2][1]); }
+function spd(A) {
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (Math.abs(A[i][j] - A[j][i]) > 1e-9) return false;
+  return A[0][0] > 0 && det2(A[0][0], A[0][1], A[1][0], A[1][1]) > 1e-12 && det3(A) > 1e-12;
+}
+function eig3(M) {                                      // 特征多项式 λ³ + c2λ² + c1λ + c0 的三个（复）根
+  const c2 = -(M[0][0] + M[1][1] + M[2][2]);
+  const c1 = det2(M[0][0], M[0][1], M[1][0], M[1][1]) + det2(M[0][0], M[0][2], M[2][0], M[2][2]) + det2(M[1][1], M[1][2], M[2][1], M[2][2]);
+  const c0 = -det3(M);
+  const R = 1 + Math.max(Math.abs(c2), Math.abs(c1), Math.abs(c0));
+  let z = [[0.4 * R, 0.9 * R], [-0.65 * R, 0.72 * R], [0.1 * R, -0.95 * R]];
+  const mul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const div = (a, b) => { const m = b[0] * b[0] + b[1] * b[1] || 1e-300; return [(a[0] * b[0] + a[1] * b[1]) / m, (a[1] * b[0] - a[0] * b[1]) / m]; };
+  const p = x => { let v = [1, 0]; v = mul(v, x); v[0] += c2; v = mul(v, x); v[0] += c1; v = mul(v, x); v[0] += c0; return v; };
+  for (let it = 0; it < 400; it++) z = z.map((zi, i) => { let d = [1, 0]; z.forEach((zj, j) => { if (j !== i) d = mul(d, [zi[0] - zj[0], zi[1] - zj[1]]); }); const q = div(p(zi), d); return [zi[0] - q[0], zi[1] - q[1]]; });
+  return z.map(v => [v[0], Math.abs(v[1]) < 1e-7 ? 0 : v[1]]);
+}
+const rho = M => Math.max(...eig3(M).map(v => Math.hypot(v[0], v[1])));
+function iterJ(A) { return A.map((row, i) => row.map((v, j) => i === j ? 0 : -v / A[i][i])); }      // B_J = −D⁻¹(L + U)
+function iterGS(A) {                                    // B_GS = −(D + L)⁻¹ U，逐列前代
+  const B = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  for (let c = 0; c < 3; c++) { const y = [0, 0, 0];
+    for (let i = 0; i < 3; i++) { let s = c > i ? A[i][c] : 0; for (let j = 0; j < i; j++) s -= A[i][j] * y[j]; y[i] = s / A[i][i]; }
+    for (let i = 0; i < 3; i++) B[i][c] = -y[i]; }
+  return B;
+}
+const mv = (A, x) => A.map(r => r[0] * x[0] + r[1] * x[1] + r[2] * x[2]);
+const resid = (A, b, x) => { const Ax = mv(A, x); return Math.max(...b.map((v, i) => Math.abs(v - Ax[i]))); };
+function history(A, K, immediate) {                     // 从 x = 0 开始，记下每轮的残差
+  const b = mv(A, XT); let x = [0, 0, 0]; const h = [resid(A, b, x)];
+  for (let k = 0; k < K; k++) {
+    const old = x.slice();
+    for (let i = 0; i < 3; i++) { let s = b[i]; for (let j = 0; j < 3; j++) if (j !== i) s -= A[i][j] * (immediate ? x[j] : old[j]); x[i] = s / A[i][i]; }
+    h.push(resid(A, b, x));
+  }
+  return h;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-diag-dominant');
+const st = root.querySelector('.f-na-diag-dominant-st'), dy = root.querySelector('.f-na-diag-dominant-dy');
+const ro = root.querySelector('#f-na-diag-dominant-ro'), svg = root.querySelector('svg');
+const MX = 22, MY = 64, CW = 44, CH = 32, RX = 166;
+const P0 = 262, P1 = 528, Q0 = 40, Q1 = 248;
+const E0 = 58, E1 = 516, F0 = 302, F1 = 404, K = 40, LG0 = -10, LG1 = 4;
+let A, sel = [0, 0], drag = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function sub(v) { return String(v).split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join(''); }
+const fmt = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
+
+function staticLayer() {
+  let s = '';
+  s += tag(14, 14, '矩阵 A · 上下拖元素');
+  const bx0 = MX - 6, bx1 = MX + 3 * CW + 6, by0 = MY - 4, by1 = MY + 3 * CH + 4;
+  s += `<path class="br" d="M${bx0 + 6} ${by0}H${bx0}V${by1}H${bx0 + 6}M${bx1 - 6} ${by0}H${bx1}V${by1}H${bx1 - 6}"/>`;
+  s += `<text class="lt" x="${RX}" y="${MY - 10}">|aᵢᵢ|  Σ|aᵢⱼ|</text>`;
+  s += tag(P0, 14, '行和圆盘');
+  s += `<line class="sep" x1="10" x2="530" y1="262" y2="262"/>`;
+  s += tag(14, 272, '残差 max|b − A·x|');
+  s += `<line class="ax" x1="${E0}" x2="${E1}" y1="${F1}" y2="${F1}"/><line class="ax" x1="${E0}" x2="${E0}" y1="${F0}" y2="${F1}"/>`;
+  for (let g = LG0; g <= LG1; g += 2) { const y = ey(g); s += `<line class="tk" x1="${E0}" x2="${E1}" y1="${y}" y2="${y}"/><text class="lt" x="${E0 - 5}" y="${y + 4}" text-anchor="end">1e${g}</text>`; }
+  for (let k = 0; k <= K; k += 10) s += `<text class="lt" x="${ex(k)}" y="${F1 + 15}" text-anchor="middle">${k}</text>`;
+  s += `<text class="zh" x="${E1}" y="${F1 + 28}" text-anchor="end">迭代轮数</text>`;
+  st.innerHTML = s;
+}
+const ex = k => E0 + k * (E1 - E0) / K, ey = g => F1 - (g - LG0) * (F1 - F0) / (LG1 - LG0);
+
+function draw() {
+  const kd = kind(A), zeroDiag = [0, 1, 2].some(i => Math.abs(A[i][i]) < 1e-9);
+  let s = '';
+  // 矩阵与逐行比较
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      const on = sel[0] === r && sel[1] === c;
+      s += `<rect class="cell${on ? ' sel' : ''}" data-r="${r}" data-c="${c}" x="${MX + c * CW}" y="${MY + r * CH}" width="${CW}" height="${CH}"/>`;
+      s += `<text class="cv${r === c ? ' d' : ''}" x="${MX + c * CW + CW / 2}" y="${MY + r * CH + 21}" text-anchor="middle">${fmt(A[r][c])}</text>`;
+    }
+    const d = Math.abs(A[r][r]), rr = rad(A, r), sym = d > rr + 1e-9 ? '>' : d < rr - 1e-9 ? '<' : '=';
+    const cls = sym === '>' ? 'gt' : sym === '<' ? 'ls' : 'eq', y = MY + r * CH + 21;
+    s += `<text class="nm" x="${RX}" y="${y}">${d.toFixed(1)}</text><text class="nm ${cls}" x="${RX + 36}" y="${y}">${sym}</text><text class="nm" x="${RX + 50}" y="${y}">${rr.toFixed(1)}</text>`;
+  }
+  const kname = kd.strict ? '严格对角占优' : kd.weak ? '弱对角占优' : '不对角占优';
+  s += tag(MX - 8, 178, kname);
+  let rJ = NaN, rG = NaN;
+  if (!zeroDiag) { rJ = rho(iterJ(A)); rG = rho(iterGS(A)); }
+  const verdict = r => isNaN(r) ? '无法迭代' : r < 1 - 1e-6 ? '收敛' : r > 1 + 1e-6 ? '发散' : '临界 ρ = 1';
+  s += `<text class="nm" x="${MX - 8}" y="${216}">ρ(B_J)  = ${isNaN(rJ) ? '—' : rJ.toFixed(3)}  ${verdict(rJ)}</text>`;
+  s += `<text class="nm" x="${MX - 8}" y="${236}">ρ(B_GS) = ${isNaN(rG) ? '—' : rG.toFixed(3)}  ${verdict(rG)}</text>`;
+  // 复平面
+  const ev = eig3(A);
+  let xmin = 0, xmax = 0, ymax = 0.5;
+  for (let i = 0; i < 3; i++) { const r = rad(A, i); xmin = Math.min(xmin, A[i][i] - r); xmax = Math.max(xmax, A[i][i] + r); ymax = Math.max(ymax, r); }
+  ev.forEach(v => { xmin = Math.min(xmin, v[0]); xmax = Math.max(xmax, v[0]); ymax = Math.max(ymax, Math.abs(v[1])); });
+  const W = P1 - P0, H = Q1 - Q0 - 22, sc = Math.min(W / ((xmax - xmin) * 1.15 + 0.5), H / (2 * ymax * 1.15 + 0.5));
+  const cx0 = P0 + W / 2 - (xmin + xmax) / 2 * sc, cy0 = Q0 + 22 + H / 2;
+  const X = v => cx0 + v * sc, Y = v => cy0 - v * sc;
+  const step = sc > 30 ? 1 : sc > 12 ? 2 : sc > 5 ? 5 : 10;
+  for (let t = Math.ceil(xmin * 1.2 / step) * step; X(t) <= P1; t += step) if (X(t) >= P0) s += `<line class="tk" x1="${X(t).toFixed(1)}" x2="${X(t).toFixed(1)}" y1="${cy0 - 3}" y2="${cy0 + 3}"/>` + (t !== 0 ? `<text class="lt" x="${X(t).toFixed(1)}" y="${cy0 + 15}" text-anchor="middle">${t < 0 ? '−' + (-t) : t}</text>` : '');
+  s += `<line class="ax" x1="${P0}" x2="${P1}" y1="${cy0}" y2="${cy0}"/>`;
+  if (X(0) >= P0 && X(0) <= P1) s += `<line class="ax" x1="${X(0).toFixed(1)}" x2="${X(0).toFixed(1)}" y1="${Q0 + 22}" y2="${Q1}"/>`;
+  s += `<text class="mt" x="${P1 - 4}" y="${cy0 - 6}" text-anchor="end">Re</text>`;
+  if (X(0) >= P0 && X(0) <= P1 - 24) s += `<text class="mt" x="${(X(0) + 5).toFixed(1)}" y="${Q0 + 34}">Im</text>`;
+  for (let i = 0; i < 3; i++) {
+    const r = rad(A, i);
+    s += `<circle class="k${i} dk" cx="${X(A[i][i]).toFixed(1)}" cy="${cy0}" r="${Math.max(0.5, r * sc).toFixed(1)}"/>`;
+    s += `<circle class="k${i}" cx="${X(A[i][i]).toFixed(1)}" cy="${cy0}" r="2.6"/>`;
+  }
+  s += `<circle class="org" cx="${X(0).toFixed(1)}" cy="${cy0}" r="4"/>`;
+  ev.forEach(v => { s += `<circle class="ev" cx="${X(v[0]).toFixed(1)}" cy="${Y(v[1]).toFixed(1)}" r="3.4"/>`; });
+  // 图例
+  for (let i = 0; i < 3; i++) s += `<circle class="k${i}" cx="${P0 + 110 + i * 42}" cy="${Q0 - 17}" r="4"/><text class="mt" x="${P0 + 117 + i * 42}" y="${Q0 - 12}">D${sub(i + 1)}</text>`;
+  s += `<circle class="ev" cx="${P0 + 238}" cy="${Q0 - 17}" r="3.4"/><text class="mt" x="${P0 + 245}" y="${Q0 - 12}">λ</text>`;
+  const hitO = [0, 1, 2].filter(i => Math.abs(Math.abs(A[i][i]) - rad(A, i)) < 1e-9 || Math.abs(A[i][i]) < rad(A, i));
+  if (hitO.length) {
+    const ox = X(0), lx = Math.min(P1 - 96, Math.max(P0 + 4, ox + 14));
+    s += `<path class="ldr" d="M${ox.toFixed(1)} ${cy0 + 4}L${(lx + 4).toFixed(1)} ${Q1 - 16}"/>`;
+    s += `<text class="zh" x="${lx.toFixed(1)}" y="${Q1 - 3}">原点在圆盘上或里</text>`;
+  }
+  // 残差曲线
+  if (!zeroDiag) {
+    for (const [imm, cl, lab] of [[false, 'lJ', '冻结旧态'], [true, 'lG', '即时回写']]) {
+      const h = history(A, K, imm);
+      let d = '', lastY = 0;
+      h.forEach((v, k) => { const g = Math.max(LG0, Math.min(LG1, isFinite(v) ? Math.log10(Math.max(v, 1e-12)) : LG1)); lastY = ey(g); d += (k ? 'L' : 'M') + ex(k).toFixed(1) + ' ' + lastY.toFixed(1); });
+      s += `<path class="${cl}" d="${d}"/>`;
+      s += `<text class="zh" x="${E1 + 2}" y="${(lastY + (imm ? 14 : -4)).toFixed(1)}" text-anchor="end">${lab}</text>`;
+    }
+  } else s += `<text class="zh" x="${(E0 + E1) / 2}" y="${(F0 + F1) / 2}" text-anchor="middle">有对角元为 0，两种迭代都要除以 aᵢᵢ，跑不了</text>`;
+  dy.innerHTML = s;
+  // 读数
+  const irr = irreducible(A), sp = spd(A), sing = Math.abs(det3(A)) < 1e-9;
+  const th = [];
+  if (kd.strict) th.push('严格对角占优 ⇒ 冻结旧态和即时回写都收敛');
+  if (!kd.strict && kd.weak && kd.some && irr) th.push('不可约 + 弱对角占优 + 至少一行严格 ⇒ 两种都收敛');
+  if (sp) th.push('对称正定 ⇒ 即时回写必收敛');
+  if (!th.length) th.push('三条充分条件都不满足，收不收敛只能看谱半径');
+  const [r, c] = sel, d = Math.abs(A[r][r]), rr = rad(A, r);
+  ro.innerHTML = `${kname}　ρ(B_J) = ${isNaN(rJ) ? '—' : rJ.toFixed(3)}（${verdict(rJ)}）　ρ(B_GS) = ${isNaN(rG) ? '—' : rG.toFixed(3)}（${verdict(rG)}）　det A = ${det3(A).toFixed(2)}` +
+    `<span>${th.join('；')}。${sing ? 'A 奇异：0 是特征值，圆盘碰到原点，只能解到相差一个常数。' : ''}</span>` +
+    `<span>选中 a${sub(r + 1)}${sub(c + 1)} = ${fmt(A[r][c])}　第 ${r + 1} 行：|a${sub(r + 1)}${sub(r + 1)}| = ${d.toFixed(1)}，半径 Σ|a${sub(r + 1)}ⱼ| = ${rr.toFixed(1)}，圆心到原点 ${d.toFixed(1)} ${d > rr + 1e-9 ? '>' : d < rr - 1e-9 ? '<' : '='} 半径${d > rr + 1e-9 ? '，这个圆盘不含原点' : d < rr - 1e-9 ? '，原点在圆盘里' : '，圆盘刚好碰到原点'}。　不可约：${irr ? '是' : '否'}　对称正定：${sp ? '是' : '否'}</span>`;
+}
+function preset(i) { A = PRE[i].map(r => r.slice()); root.querySelectorAll('[data-op^=p]').forEach(b => b.classList.toggle('on', b.dataset.op === 'p' + i)); draw(); }
+function setSel(v) { const [r, c] = sel; A[r][c] = Math.max(-9.9, Math.min(9.9, Math.round(v * 10) / 10)); root.querySelectorAll('[data-op^=p]').forEach(b => b.classList.remove('on')); draw(); }
+svg.addEventListener('pointerdown', e => {
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const r = t.getAttribute('data-r'), c = t.getAttribute('data-c'); if (r === null || c === null || r === undefined) return;
+  sel = [+r, +c]; drag = { y: e.clientY, v: A[+r][+c] };
+  if (svg.setPointerCapture && e.pointerId !== undefined) svg.setPointerCapture(e.pointerId);
+  e.preventDefault && e.preventDefault(); draw();
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const rc = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+  const dv = (e.clientY - drag.y) / (rc.height || 1) * vb.height;
+  setSel(drag.v - dv / 20);
+});
+svg.addEventListener('pointerup', () => { drag = null; });
+svg.addEventListener('pointercancel', () => { drag = null; });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op && op[0] === 'p') preset(+op.slice(1));
+  else if (op === 'up') setSel(A[sel[0]][sel[1]] + 0.5);
+  else if (op === 'dn') setSel(A[sel[0]][sel[1]] - 0.5);
+});
+staticLayer(); preset(0);
+}
+</script>
+</figure>
+<h2 id="行和圆盘把不等式画成图">行和圆盘：把不等式画成图</h2>
+<blockquote class="pend"><p><b>按建议先定</b>　行和圆盘（Gershgorin 圆）对照表还没收；这里先按分拣清单的建议名写，你要改就说。</p>
+</blockquote>
+<p>第 i 个行和圆盘是复平面上以 aᵢᵢ 为圆心、以这一行非对角元素绝对值之和为半径的圆：</p>
+<pre class="txt"><code>Dᵢ = { z ∈ ℂ : |z − aᵢᵢ| ≤ Σⱼ≠ᵢ |aᵢⱼ| }
+A 的所有特征值 λ 都落在这些圆盘的并集里：λ(A) ⊆ D₁ ∪ D₂ ∪ … ∪ Dₙ</code></pre>
+<p>对角占优的不等式 |aᵢᵢ| ≥ 半径，在图上就是”圆心到原点的距离不小于半径”。严格占优时每个圆盘都不含原点，0 不可能是特征值，矩阵一定可逆（原文几何意义一段写作”对角占优意味着所有圆都不包含原点”，这只对严格占优成立；弱占优时圆盘可以刚好碰到原点，和上面的表一致，这里改正）。</p>
+<p>原页还有一条推论链：“严格对角占优 ⇒ 每个圆盘远离零 ⇒ 最小特征值模值较大 ⇒ 条件数较小 ⇒ 数值稳定性高”。这条不成立，删掉：严格占优只说圆盘不含原点，圆盘可以离原点只差一点点（对角元只比半径大一丝），最小特征值就可以很接近 0；另一行的圆盘又可以离得很远，条件数照样可以很大。</p>
+<p>几何视角（原「对角占优矩阵的几何视角」）：圆心 aᵢᵢ 代表主轴的缩放比例，半径代表轴间的偏转（非对角元把向量往别的轴上推）。对角元沿着坐标轴拉伸向量，非对角元把向量偏转。“对角占优保证了缩放力量强于所有偏转力量之和，基向量变换后仍基本指向原方向。”</p>
+<p>原页末尾”锥体条件与不变性”一段（“对角占优矩阵通常将特定的锥体空间映射到自身内部……空间在度量下向中心收缩”）没有出处，说法也含糊，删掉；收敛的理由看上面”迭代为什么会收敛”那一节。原页开头的 mermaid 关系图换成了上面的圆盘图。</p>
+<blockquote class="src"><p>原笔记（1 篇）：对角占优矩阵与迭代法收敛性</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="local-iter.html"><span>← 18</span>局部迭代：信息传播距离与迭代次数</a><a class="n" href="decomp.html"><span>20 →</span>矩阵分解</a></nav>
+</main>
+</body>
+</html>

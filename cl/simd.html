@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIMD、SIMT 与 lane 空转 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="cpu-core.html" aria-label="上一篇">←</a><span class="dim mono">09 / 25</span><a href="memory.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>09</b>　硬件与底层 · CPU　·　引用 2 篇笔记</div><h1>SIMD、SIMT 与 lane 空转</h1></div>
+<article>
+<p>向量化是并行化的一种具体形式，但两者并不等同，也对应不同的硬件执行方式：CPU 上是 SIMD，一条向量指令推进一个寄存器里的几条 lane；GPU 上是 SIMT，32 个线程编成一个 warp 锁步执行。两种都怕同一件事：同组的 lane 走了不同的分支或工作量不均，先做完的只能空转等着，整组的耗时由最慢的那条决定。</p>
+<h2 id="并行化与向量化">并行化与向量化</h2>
+<p>并行化（Parallelization）是广义概念，指同时利用多个计算单元推进计算任务，常见形式包括多核多线程并行、分布式并行和数据级并行。</p>
+<p>向量化（Vectorization，常对应 SIMD）是数据级并行的一种方式：一条向量指令作用于多个数据元素，例如把多个浮点数或整数打包到 128 位、256 位或 512 位向量寄存器中处理。它让同一条指令覆盖多个数据 lane；实际吞吐和延迟取决于处理器与指令，不应简单理解为所有运算都在一个时钟周期内完成。</p>
+<pre class="txt"><code>并行化
+├── 任务级并行：多线程、分布式任务
+└── 数据级并行
+    ├── SIMD：向量指令同时处理多个数据 lane（常见于 CPU）
+    └── SIMT：大量线程以 Warp / Wavefront 为组执行（常见于 GPU）</code></pre>
+<p>放到 Houdini 里，一个 Point Wrangle 两层都占（补写）：TBB 把点按页切块分给各个核，是任务级的多线程；每个核里同一份代码扫过一块点，是数据级的 lane，见 <a href="compile.html">编译栈：VEX 表达式 → 执行</a> 的执行后端一节。</p>
+<figure class="f-cl-simd-2 box"><span class="tag">图 · 并行化的关系树</span>
+<style>
+.f-cl-simd-2{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-simd-2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-simd-2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-simd-2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-simd-2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-simd-2 button.main,.f-cl-simd-2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-simd-2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-simd-2 .ro span{display:block;color:var(--mute)}
+.f-cl-simd-2 .bx{fill:var(--plane);stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-cl-simd-2 .bx.act{stroke:var(--ink)}
+.f-cl-simd-2 .bx.cur{fill:var(--hov);stroke:var(--acc);stroke-width:1.4}
+.f-cl-simd-2 .bx.dim{opacity:.4}
+.f-cl-simd-2 .nm{font:12px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-simd-2 .nm.dim{fill:var(--faint)}
+.f-cl-simd-2 .sub{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-simd-2 .ed{stroke:var(--rule);stroke-width:1;fill:none}
+.f-cl-simd-2 .ed.act{stroke:var(--acc);stroke-width:1.3}
+.f-cl-simd-2 .ed.dim{stroke:var(--line)}
+.f-cl-simd-2 .dot{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+</style>
+<svg viewBox="0 0 540 256" role="img" aria-label="并行化分成任务级并行和数据级并行，数据级并行再分成 CPU 上的 SIMD 和 GPU 上的 SIMT。点一个节点高亮它的上下游">
+<g class="f-cl-simd-2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="next">下一个节点</button>
+<button type="button" data-op="all">全部</button>
+</div>
+<p class="ro" id="f-cl-simd-2-ro"></p>
+<figcaption>笔记里那棵关系树：向量化（SIMD）只是数据级并行的一支，数据级并行又只是并行化的一种。点任一节点（或按"下一个节点"），它的上游和下游亮起来，读数行写这一层是什么、在 Houdini 里落在哪里。</figcaption>
+<script>
+{
+/*CORE*/
+const NODES = [
+  { n: '并行化', s: 'Parallelization', x: 270, y: 34, p: -1, d: '广义概念：同时利用多个计算单元推进计算任务，常见形式有多核多线程并行、分布式并行和数据级并行。' },
+  { n: '任务级并行', s: '多线程 · 分布式', x: 150, y: 104, p: 0, d: '不同的核各跑各的指令流。Houdini 里 TBB 把点按页切块分给各个核，是这一层。' },
+  { n: '数据级并行', s: '同一操作 × 很多数据', x: 400, y: 104, p: 0, d: '同一个操作作用在一大批数据上。向量化是它的一种具体形式，所以"向量化是并行化的一种具体形式，两者不等同"。' },
+  { n: 'SIMD · CPU', s: '一条指令 × 多个 lane', x: 320, y: 174, p: 2, d: '程序或编译器把多个元素打包进 128 / 256 / 512 位向量寄存器，一条向量指令推进多个 lane；分支靠掩码，两条路都跑。不应理解为所有运算都在一个时钟周期内完成。' },
+  { n: 'SIMT · GPU', s: '线程按组锁步', x: 470, y: 174, p: 2, d: '程序员写"一个线程处理一个元素"的标量代码，硬件给每个线程独立状态和寻址，再按 Warp / Wavefront 成组推进；分歧时硬件自动加掩码，空着的 lane 就是空转。' },
+  { n: 'SSE · AVX · NEON', s: 'AVf-cl-simd-2-512 = 16 × float', x: 320, y: 228, p: 3, d: 'AVX2 是 256 位，一次 8 个单精度；AVf-cl-simd-2-512 是 512 位，一次 16 个单精度，另有 8 个掩码寄存器让 if-else 不用跳转。' },
+  { n: 'warp 32', s: 'wavefront 64', x: 470, y: 228, p: 4, d: 'NVIDIA 的 warp 是 32 个线程；AMD 的 wavefront 在 GCN 上是 64 个，RDNA 起也能按 32 跑（补写）。' }
+];
+function ancestors(i) { const a = []; while (i >= 0) { a.push(i); i = NODES[i].p; } return a; }
+function descendants(i) { const out = [i]; for (let k = 0; k < NODES.length; k++) if (NODES[k].p >= 0 && out.includes(NODES[k].p) && !out.includes(k)) out.push(k); return out; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-simd-2');
+const dy = root.querySelector('.f-cl-simd-2-dy'), ro = root.querySelector('#f-cl-simd-2-ro');
+let cur = 3;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 6.8; return w; }
+function draw() {
+  const lit = cur < 0 ? NODES.map((_, i) => i) : [...new Set([...ancestors(cur), ...descendants(cur)])];
+  let s = '';
+  for (let i = 1; i < NODES.length; i++) {
+    const a = NODES[NODES[i].p], b = NODES[i], on = lit.includes(i) && lit.includes(NODES[i].p);
+    const y1 = a.y + 16, y2 = b.y - 14, my = (y1 + y2) / 2;
+    s += `<path class="ed${on && cur >= 0 ? ' act' : on ? '' : ' dim'}" d="M${a.x} ${y1} V${my} H${b.x} V${y2}"/>`;
+  }
+  NODES.forEach((N, i) => {
+    const two = i > 0, w = Math.max(tw(N.n), two ? tw(N.s) : 0) + 18, h = two ? 30 : 28, y = N.y - 14;
+    const on = lit.includes(i), cls = i === cur ? 'cur' : on ? 'act' : 'dim';
+    s += `<rect class="bx ${cls}" data-i="${i}" x="${(N.x - w / 2).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${h}"/>`;
+    s += `<text class="nm${on ? '' : ' dim'}" x="${N.x}" y="${y + (two ? 13 : 18)}" text-anchor="middle">${N.n}</text>`;
+    if (two) s += `<text class="sub" x="${N.x}" y="${y + 26}" text-anchor="middle">${N.s}</text>`;
+  });
+  if (cur >= 0) s += `<circle class="dot" cx="${NODES[cur].x}" cy="${NODES[cur].y - 20}" r="4"/>`;
+  dy.innerHTML = s;
+  dy.querySelectorAll('.bx').forEach(r => r.addEventListener('click', () => { cur = +r.getAttribute('data-i'); draw(); }));
+  ro.innerHTML = cur < 0 ? '全部节点：并行化 → 任务级 / 数据级 → SIMD（CPU）/ SIMT（GPU）<span>点一个节点看它的上下游。</span>'
+    : `${NODES[cur].n}　上游：${ancestors(cur).slice(1).map(k => NODES[k].n).join(' ← ') || '无'}<span>${NODES[cur].d}</span>`;
+}
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.op === 'next') cur = (cur + 1) % NODES.length; else cur = -1;
+  draw();
+}));
+draw();
+}
+</script>
+</figure>
+<h2 id="simd-与-simt">SIMD 与 SIMT</h2>
+<p>SIMD（Single Instruction, Multiple Data）：编译器或硬件把多个数据元素放进向量寄存器，由一条向量指令统一推进多个 lane 的计算。常见于 CPU 向量扩展，如 SSE、AVX、NEON。</p>
+<p>SIMT（Single Instruction, Multiple Threads）：硬件为大量线程提供各自的状态与寻址能力，再按 Warp 或 Wavefront 等分组执行指令，常见于 GPU。线程看起来相对独立，但同组线程通常以批次方式推进；分支分化可能影响效率。</p>
+<p>SIMD 与 SIMT 都能实现数据并行，但线程状态、指令表达与调度方式不同。差别落在谁来写”一组”（补写）：SIMD 是程序（或编译器）明着把 8 个、16 个数塞进一个寄存器，写的是向量代码；SIMT 是程序员写”一个线程处理一个元素”的标量代码，硬件自己把 32 个线程拼成一组。GPU 编程框架（如 LuisaCompute）通常还会结合线程或任务调度来组织工作。</p>
+<p>组的大小：NVIDIA 的 warp 是 32 个线程，AMD 的 wavefront 在 GCN 上是 64 个（RDNA 起也能按 32 跑）（补写）。Gas Dynamics 稀疏与存储那页有”512 个线程一个 wavefront”的说法，按这里改正。</p>
+<h2 id="向量化的适用条件">向量化的适用条件</h2>
+<ul>
+<li>数据连续、访问规整：步长固定、访存模式规整时，向量加载与存储通常更容易充分利用各个 lane。</li>
+<li>控制流分支较少：大量不规则条件分支可能造成掩码 lane 空转，或在 SIMT 上引发路径分化，降低执行单元利用率。</li>
+<li>迭代间依赖较少：循环迭代之间缺乏强数据依赖时，更容易展开并向量化执行。</li>
+</ul>
+<p>三条其实是同一个要求的三面：同一组 lane 要在同一时刻做同一件事、读挨着的数据、互不等待（补写）。第二条在 CPU 和 GPU 上的样子不同：CPU 的 SIMD 用掩码把不该算的 lane 关掉，两条路都跑一遍；GPU 的 SIMT 是硬件自动给分歧的线程加掩码，效果一样，都是有一部分 lane 空着。</p>
+<h2 id="cpu-那一侧avx-512-有多宽">CPU 那一侧：AVX-512 有多宽</h2>
+<p>这张表原在编译栈笔记里，编译栈页只留了降频那两句，能力放在这里。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>寄存器类型</th>
+<th>宽度</th>
+<th>单精度</th>
+<th>双精度</th>
+<th>8 位整数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>AVX / AVX2</td>
+<td>256-bit</td>
+<td>8 个</td>
+<td>4 个</td>
+<td>32 个</td>
+</tr>
+<tr class="even">
+<td>AVX-512</td>
+<td>512-bit</td>
+<td>16 个</td>
+<td>8 个</td>
+<td>64 个</td>
+</tr>
+</tbody>
+</table></div>
+<p>（表中数字由寄存器宽度除以元素宽度得出。）</p>
+<ul>
+<li>基础算术与浮点：加、减、乘、除、平方根；融合乘加 FMA，一次完成 a × b + c，这对数值模拟和线性代数很重要；超越函数 ER，给出指数、对数、倒数、倒数平方根的高精度近似。</li>
+<li>整数与位运算：8 到 64 位的整数加减、移位、逻辑运算；三元逻辑运算，一条指令完成复杂的布尔组合；位计数，统计二进制位中 1 的个数。</li>
+<li>数据搬运与排列：Scatter / Gather，直接从不连续的地址读写向量，适合 Point Cloud、稀疏矩阵；Permute / Blend，在向量内部重排元素。</li>
+<li>掩码：8 个专门的掩码寄存器，几乎所有运算都可以条件执行，if-else 分支不需要跳转。</li>
+</ul>
+<p>理论吞吐：设频率 f、核心数 N、每核单周期并发浮点数 F，则 T_max = N · f · F。AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。宽度翻倍不等于快一倍：上面三个适用条件不满足时多出来的 lane 只是空着；Houdini 里还有降频的问题，“低层的能力提升，以高层的频率损失为代价”，见编译栈页。数据跟不上时也一样，体素这类访问不连续的场景，取数比 512 位的计算慢得多，16 宽的 ALU 只能空转，见 <a href="data-stack.html">数据栈：模拟状态 → 字节</a> 的内存墙一节。</p>
+<p>掩码和 Gather 让”有分支、地址不连续”的代码也能塞进向量指令，但不会让空着的 lane 干活（补写）：掩码关掉的 lane 照样占着那一拍，Gather 读不连续地址也比连续加载慢。这就是下面 GPU 那一侧的同一个问题。</p>
+<figure class="f-cl-simd box"><span class="tag">图 · warp 里的空转 lane</span>
+<style>
+.f-cl-simd{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-simd svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-simd .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-simd .ctl label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-cl-simd button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-simd button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-simd button.main,.f-cl-simd button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-simd input[type=range]{accent-color:var(--acc);width:120px}
+.f-cl-simd .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-simd .ro span{display:block;color:var(--mute)}
+.f-cl-simd .tg{fill:var(--accfill)}
+.f-cl-simd .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-simd .code{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-simd .wl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-simd .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-simd .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-simd .tk{stroke:var(--line);stroke-width:1}
+.f-cl-simd .ln{fill:none;stroke-width:1.2}
+.f-cl-simd .ln.h{stroke:var(--acc)}
+.f-cl-simd .ln.l{stroke:var(--hin)}
+.f-cl-simd .ln.on.h{fill:var(--acc);filter:drop-shadow(0 0 3px var(--glow))}
+.f-cl-simd .ln.on.l{fill:var(--hin)}
+.f-cl-simd .ln.idle{opacity:.35}
+.f-cl-simd .sg{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-simd .fl.pro{fill:var(--mute);opacity:.45}
+.f-cl-simd .fl.H{fill:var(--acc);opacity:.8}
+.f-cl-simd .fl.L{fill:var(--hin);opacity:.75}
+.f-cl-simd .cur{stroke:var(--acc);stroke-width:1.2}
+.f-cl-simd .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-simd .ld{stroke:var(--mute);stroke-width:.8}
+</style>
+<svg viewBox="0 0 540 348" role="img" aria-label="一个 SM 上四个 warp，每个 32 条 lane。上面是每条 lane 走哪一支，下面是每个 warp 的时间线，空着的面积就是空转的 lane">
+<g class="f-cl-simd-st"></g>
+<g class="f-cl-simd-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="step">单步</button>
+<label><span class="f-cl-simd-pl">走重分支的比例</span> <input type="range" class="f-cl-simd-p" min="0" max="100" step="5" value="25"> <span class="f-cl-simd-pv">25%</span></label>
+<label>重分支代价 <input type="range" class="f-cl-simd-h" min="1" max="8" step="1" value="4"> <span class="f-cl-simd-hv">4 拍</span></label>
+<button type="button" data-op="skip">另一支：轻着色 1 拍</button>
+<button type="button" data-op="sort">随机分布</button>
+</div>
+<p class="ro" id="f-cl-simd-ro"></p>
+<figcaption>一个 SM 上挂着 4 个 warp，每个 32 条 lane（上面每个圆是一条 lane，紫色走重的那一支，蓝色走轻的那一支）。下面是每个 warp 的时间线：公共部分大家都跑；之后只要 warp 里有一条 lane 走重分支，整个 warp 就得把重分支跑完，再跑轻分支。每段里实心的高度是真正在干活的 lane 占几成，空着的面积就是空转。拖比例和代价看利用率怎么掉；"跳过"模拟稀疏网格的边界 tile（不活跃的体素直接跳过，但还占着 lane）；"按分支排序后再分 warp"是 wavefront 和 SER 的思路：把走同一条路的线程凑进同一个 warp。播放时上面亮起来的圆是此刻在干活的 lane。</figcaption>
+<script>
+{
+/*CORE*/
+const NW = 4, NL = 32, PRO = 1;
+// 固定种子的伪随机数，让每次打开看到同一组线程
+function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+const U = (() => { const r = rng(7), a = []; for (let i = 0; i < NW * NL; i++) a.push(r()); return a; })();
+// 每个线程走哪一支：random 时按各自的随机数，sorted 时先按分支排好再 32 个一组切成 warp
+function assign(p, sorted) {
+  const heavy = U.map(u => u < p);
+  if (!sorted) return heavy;
+  const nH = heavy.filter(Boolean).length;
+  return U.map((_, i) => i < nH);
+}
+// 一个 warp 锁步：公共部分人人都跑；两支里只要有一条 lane 走，整个 warp 就得把那一支跑完
+function warpCost(heavy, w, h, l) {
+  let nH = 0;
+  for (let i = 0; i < NL; i++) if (heavy[w * NL + i]) nH++;
+  const nL = NL - nH;
+  const phases = [{ k: 'pro', len: PRO, act: NL }];
+  if (nH > 0) phases.push({ k: 'H', len: h, act: nH });
+  if (nL > 0 && l > 0) phases.push({ k: 'L', len: l, act: nL });
+  const time = phases.reduce((a, q) => a + q.len, 0);
+  const useful = phases.reduce((a, q) => a + q.len * q.act, 0);
+  return { nH, nL, phases, time, useful };
+}
+function stats(p, sorted, h, l) {
+  const heavy = assign(p, sorted), W = [];
+  let T = 0, Uu = 0;
+  for (let w = 0; w < NW; w++) { const c = warpCost(heavy, w, h, l); W.push(c); T += c.time; Uu += c.useful; }
+  return { heavy, W, util: Uu / (NL * T), T, slow: Math.max(...W.map(c => c.time)) };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-simd');
+const st = root.querySelector('.f-cl-simd-st'), dy = root.querySelector('.f-cl-simd-dy'), ro = root.querySelector('#f-cl-simd-ro');
+const pIn = root.querySelector('.f-cl-simd-p'), hIn = root.querySelector('.f-cl-simd-h');
+const pv = root.querySelector('.f-cl-simd-pv'), hv = root.querySelector('.f-cl-simd-hv'), pl = root.querySelector('.f-cl-simd-pl');
+const LX = 14, DX = 72, DS = 13.6, DY0 = 80, DRH = 28;
+const TX = 72, TY0 = 216, TRH = 22, TH = 16, TMAX = 10, TS = 30;
+let p = 0.25, h = 4, skip = false, sorted = false, tau = -1, timer = null;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = tag(LX, 10, '一个 SM · 4 个 warp × 32 lane');
+  for (let w = 0; w < NW; w++) {
+    s += `<text class="wl" x="${LX}" y="${DY0 + w * DRH + 4}">warp ${w}</text>`;
+    s += `<text class="wl" x="${LX}" y="${TY0 + w * TRH + 12}">warp ${w}</text>`;
+  }
+  s += tag(LX, TY0 - 34, '锁步时间线');
+  for (let c = 0; c <= TMAX; c += 1) {
+    const x = TX + c * TS;
+    s += `<line class="tk" x1="${x}" x2="${x}" y1="${TY0 - 6}" y2="${TY0 + NW * TRH}"/>`;
+    if (c % 2 === 0) s += `<text class="lt" x="${x}" y="${TY0 + NW * TRH + 12}" text-anchor="middle">${c}</text>`;
+  }
+  s += `<text class="mt" x="${TX + TMAX * TS + 6}" y="${TY0 + NW * TRH + 12}">t</text>`;
+  st.innerHTML = s;
+}
+
+function phaseAt(c, t) { let a = 0; for (const q of c.phases) { if (t >= a && t < a + q.len) return q.k; a += q.len; } return null; }
+
+function draw() {
+  const l = skip ? 0 : 1, S = stats(p, sorted, h, l);
+  let s = `<text class="code" x="${DX - 4}" y="50">if (heavy) shadeHeavy(); else ${skip ? 'skip;' : 'shadeLight();'}</text>`;
+  for (let w = 0; w < NW; w++) {
+    const c = S.W[w], ph = tau >= 0 ? phaseAt(c, tau) : null;
+    for (let i = 0; i < NL; i++) {
+      const hv_ = S.heavy[w * NL + i], kind = hv_ ? 'h' : 'l';
+      let on = false, idle = false;
+      if (ph === 'pro') on = true;
+      else if (ph === 'H') { on = hv_; idle = !hv_; }
+      else if (ph === 'L') { on = !hv_; idle = hv_; }
+      else if (tau >= 0 && ph === null && tau < S.slow) idle = true;
+      if (!hv_ && skip && ph !== 'pro') idle = tau >= 0;
+      s += `<circle class="ln ${kind}${on ? ' on' : ''}${idle ? ' idle' : ''}" cx="${(DX + i * DS).toFixed(1)}" cy="${DY0 + w * DRH}" r="4.4"/>`;
+    }
+    // 时间线：每段外框是整个 warp 占用的 lane·拍，实心高度是真正在干活的 lane
+    let a = 0;
+    const y = TY0 + w * TRH;
+    for (const q of c.phases) {
+      const x = TX + a * TS, wd = q.len * TS, fh = TH * q.act / NL;
+      s += `<rect class="fl ${q.k}" x="${x + 1}" y="${(y + TH - fh).toFixed(1)}" width="${wd - 2}" height="${fh.toFixed(1)}"/>`;
+      s += `<rect class="sg" x="${x + 1}" y="${y}" width="${wd - 2}" height="${TH}"/>`;
+      a += q.len;
+    }
+    s += `<text class="lt" x="${TX + a * TS + 6}" y="${y + 12}">${c.time} 拍 · 重 ${c.nH}/32</text>`;
+  }
+  if (tau >= 0) { const x = TX + tau * TS; s += `<line class="cur" x1="${x}" x2="${x}" y1="${TY0 - 10}" y2="${TY0 + NW * TRH}"/>`; }
+  // 引线标注一处空转
+  const w0 = S.W.findIndex(c => c.phases.some(q => q.k === 'H' && q.act < NL));
+  if (w0 >= 0) {
+    let a = 0; for (const q of S.W[w0].phases) { if (q.k === 'H') break; a += q.len; }
+    const x = TX + (a + h / 2) * TS, y = TY0 + w0 * TRH + 3;
+    s += `<line class="ld" x1="${x}" y1="${y}" x2="${x + 18}" y2="${TY0 - 22}"/><text class="zh" x="${x + 22}" y="${TY0 - 18}">空着 = 空转的 lane</text>`;
+  }
+  dy.innerHTML = s;
+  const ideal = S.W.reduce((a2, c) => a2 + c.useful, 0) / NL;
+  ro.innerHTML = `利用率 ${(S.util * 100).toFixed(1)}%　4 个 warp 共占 ${S.T} 拍，真正的活只够 ${ideal.toFixed(1)} 拍` +
+    `<span>${sorted ? '按分支排序后：大多数 warp 只走一支，只有夹在中间的那个 warp 还要两支都跑。' : '随机分布：几乎每个 warp 里都混着两种 lane，每个 warp 都得两支都跑，耗时由最慢的那条 lane 决定。'}</span>` +
+    `<span>${skip ? '跳过模式：不活跃的体素不算，但它的 lane 在重分支那段只能陪着空转（稀疏网格的边界 tile）。' : '比例到 0% 或 100% 时没有分歧，利用率回到 100%。'}</span>`;
+}
+
+function stop() { if (timer) { clearInterval(timer); timer = null; } root.querySelector('[data-op="play"]').textContent = '播放'; }
+function maxT() { return stats(p, sorted, h, skip ? 0 : 1).slow; }
+function step() { tau = tau < 0 ? 0 : tau + 0.5; if (tau >= maxT()) { tau = -1; stop(); } draw(); }
+function play() {
+  if (timer) { stop(); return; }
+  root.querySelector('[data-op="play"]').textContent = '暂停';
+  if (tau < 0) tau = 0;
+  timer = setInterval(step, 260);
+}
+pIn.addEventListener('input', () => { p = +pIn.value / 100; pv.textContent = pIn.value + '%'; draw(); });
+hIn.addEventListener('input', () => { h = +hIn.value; hv.textContent = h + ' 拍'; draw(); });
+root.querySelectorAll('button[data-op]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.op;
+  if (op === 'play') play();
+  else if (op === 'step') { stop(); step(); }
+  else if (op === 'skip') { skip = !skip; b.textContent = '另一支：' + (skip ? '跳过（稀疏 tile）' : '轻着色 1 拍'); b.classList.toggle('on', skip); pl.textContent = skip ? '活跃体素比例' : '走重分支的比例'; draw(); }
+  else if (op === 'sort') { sorted = !sorted; b.textContent = sorted ? '按分支排序后再分 warp' : '随机分布'; b.classList.toggle('on', sorted); draw(); }
+}));
+staticLayer();
+tau = 2.5; draw(); tau = -1;
+if (!reduce) play();
+}
+</script>
+</figure>
+<h2 id="gpu-那一侧warp-负载不均空转-lane">GPU 那一侧：warp 负载不均，空转 lane</h2>
+<p>一个 warp 有 32 个线程，锁步执行同一条指令。如果各线程的工作量不同，或者走了不同分支，先做完的 lane 只能等着，整个 warp 的耗时由最慢的那个线程决定。</p>
+<p>在稀疏网格解算里会放大这个问题。活跃区域形状不规则，边界 tile 里只有一部分体素是活跃的，邻居查找也要判断存不存在。于是同一个 warp 里有的线程在算、有的在跳过，访存也不连续（无法 coalesce）。</p>
+<p>这条和 Gas Dynamics 稀疏与存储那组的”GPU 不怕稀疏，GPU 怕的是指针追踪”是一对：稀疏本身可以用压平的数组和按 tile 分配解决，剩下的代价就是边界 tile 里的空 lane。Constraints Dynamics 送去 Bullet 4 调研的「PhysX 5 GPU 开源架构与 Warp 负载均衡机制」「bullet GPU化」讲的也是同一种代价，内容留在那边。</p>
+<p>路径追踪是最典型的例子：每次弹射打到的材质不同，一个 warp 里几种 BSDF 就要依次跑完，再加上按最重材质分配寄存器拖低 occupancy。GPU 的对策是把走同一条路的线程凑到一起：wavefront 先求交、再按材质排序分批着色，硬件的 SER 在 SM 内部把光线重新组进 warp。上面图里”按分支排序后再分 warp”就是这个思路的玩具版。完整的论证（为什么不让 CPU 去排序、CPU 渲染器真正占的便宜是什么）见 <a href="cpu-core.html">CPU 核：猜数据还是多算</a> 的渲染一节。</p>
+<p>分歧小、两条路径都便宜时，用谓词（掩码，全部算完按掩码选）反而比分支省；一边极贵或分歧粒度大，才值得分支或重排，见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a> 的”分支 × 谓词”一行。warp 在 SM 里怎么调度、寄存器预算怎么决定能同时挂几个 warp，见 <a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>。</p>
+<blockquote class="src"><p>原笔记（2 篇）：向量化的解释、示意、warp 负载不均 空转 lane、编译栈：VEX 表达式 → 执行（AVX-512 一节）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="cpu-core.html"><span>← 08</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>10 →</span>内存带宽</a></nav>
+</main>
+</body>
+</html>

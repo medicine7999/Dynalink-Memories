@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>断裂与阈值 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><span class="dim mono">08 / 12</span><a href="dop.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>08</b>　约束图与断裂　·　引用 4 篇笔记</div><h1>断裂与阈值</h1></div>
+<article>
+<p>断裂在速度层和位置层里是同一个模板：测一个量，越过阈值就对约束做一件事（断开、软化、塑性、切换状态），再决定什么时候判、看瞬时值还是累积值、要不要衰减和传播。Bullet Glue 和 Vellum 的断裂只是在这个模板里填了不同的格子：Bullet Glue 测速度层的冲量，并且累积、衰减、传播；Vellum 测位置层的形变或等效力，看瞬时值。</p>
+<h2 id="先看一步里断裂插在哪">先看一步里断裂插在哪</h2>
+<p>不管哪个求解器，断裂判定都可以写成同一段流水线。下面是示意，不是某个求解器的源码：</p>
+<pre class="txt"><code>for 每个判定时机:                      # 解算前，或每个子步 / 每轮迭代后
+    for 每条约束 c:
+        q = measure(c)                  # 距离 ℓ、伸长率 r、应力或等效力 σ、冲量
+        q = accumulate(q, c.history)    # 可选：瞬时值还是把历史叠加
+        q = decay(q, half_life)         # 可选：累积值随时间衰减
+        q = propagate(q, 邻居)          # 可选：一处受到的量沿约束网络分给邻居
+        if q 越过 c.threshold:
+            act(c)                      # 断开 / 软化 / 塑性 / 切换状态</code></pre>
+<p>Threshold 本身就是一个临界值：某个量超过或低于它时触发特定行为，用来控制约束的激活或失效。下面按这段流水线的四步展开。</p>
+<h2 id="测什么量">测什么量</h2>
+<p>距离：两点距离 ℓ 超过阈值 τℓ 就断开约束，模拟断裂。伸长率：用 r = (ℓ − ℓ₀) / ℓ₀ 和阈值 τr 比较决定状态。应力或等效力：应力 σ 超过阈值 τσ 时降低刚度或断裂。冲量：碰撞或约束冲量超过阈值。</p>
+<blockquote>
+<p>前三种是位置层的形变量，冲量是速度层的量；测哪一层取决于约束本身写在哪一层。</p>
+</blockquote>
+<p>这句话是整页的钥匙：Vellum 的约束写在位置层，所以它测形变；Bullet 的约束写在速度层，所以 Glue 测冲量（两层的区别见 <a href="layers.html">位置层与速度层</a>）。</p>
+<h2 id="越界后做什么">越界后做什么</h2>
+<p>断开：移除约束，模拟断裂。软化：降低刚度或提高阻尼比，可以按阈值分段进行，而不是一下子断掉。塑性：把静止长度 ℓ₀ 更新为当前形态，物体保留新形状。切换状态：激活或休眠约束，或者把它换成另一种约束类型。</p>
+<p>塑性在原来的 Threshold 页里写着”待补”，Vellum 断裂页里正好有：Vellum 的 Plasticity 有自己的 Threshold，越过之后静止状态向当前形态更新。也就是说塑性也是同一个模板，只是”做什么”那一格填的是”改 ℓ₀”而不是”删约束”。</p>
+<h2 id="何时判怎么判">何时判、怎么判</h2>
+<p>判定时机：解算前，或每轮迭代 / 每个子步后。越细响应越及时，开销越大。瞬时值还是累积值：只看当前这一步的量，还是把历史叠加。有没有衰减：累积值可以随时间衰减（例如半衰期），避免很久以前的小冲击一直叠在那里。有没有传播：一处受到的量是否沿约束网络分给邻居。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th></th>
+<th>Bullet Glue</th>
+<th>Vellum 约束断裂</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>层</td>
+<td>速度层</td>
+<td>位置层</td>
+</tr>
+<tr class="even">
+<td>测什么</td>
+<td>冲量</td>
+<td>形变（距离、比例、角度）或应力</td>
+</tr>
+<tr class="odd">
+<td>瞬时 / 累积</td>
+<td>累积，写到约束的 impact 上</td>
+<td>瞬时值</td>
+</tr>
+<tr class="even">
+<td>衰减</td>
+<td>有，half-life</td>
+<td>无</td>
+</tr>
+<tr class="odd">
+<td>传播</td>
+<td>有，Propagation Rate / Iterations</td>
+<td>无</td>
+</tr>
+<tr class="even">
+<td>越界后</td>
+<td>断开，进 broken 组</td>
+<td>删除约束图元或改 <span class="citation" data-cites="type">@type</span>；也可软化、塑性</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="f-breaking box"><span class="tag">图 · 断裂模板</span>
+<style>
+.f-breaking{margin:2.2em 0;padding:34px 20px 18px}
+.f-breaking svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;user-select:none;-webkit-user-select:none}
+.f-breaking .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-breaking button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-breaking button:hover{border-color:var(--acc);color:var(--acc)}
+.f-breaking button.main,.f-breaking button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-breaking input[type=range]{accent-color:var(--acc);width:110px}
+.f-breaking label{display:inline-flex;align-items:center;gap:6px;font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);min-height:36px}
+.f-breaking label b{font-weight:400;color:var(--ink);min-width:3.2em}
+.f-breaking .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-breaking .ro span{display:block;color:var(--mute)}
+.f-breaking [hidden]{display:none!important}
+.f-breaking .mono{font:11px ui-monospace,Menlo,Consolas,monospace}
+.f-breaking .zh{font-size:12px;fill:var(--mute)}
+.f-breaking .sym{font:italic 13px Georgia,serif;fill:var(--ink)}
+.f-breaking .tg rect{fill:var(--accfill)}
+.f-breaking .tg text{font:600 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;fill:var(--accink)}
+.f-breaking .ld{stroke:var(--mute);stroke-width:.8;fill:none}
+.f-breaking .hitpt{cursor:pointer}
+.f-breaking .drag{cursor:grab;touch-action:none}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="断裂模板交互图：Bullet Glue 冲量传播与 Vellum 伸长率断裂">
+<g id="f-breaking-tick"></g>
+<g id="f-breaking-net"></g>
+<g id="f-breaking-vel"></g>
+</svg>
+<div class="ctl">
+<button id="f-breaking-m-glue" class="on">Bullet Glue · 速度层冲量</button>
+<button id="f-breaking-m-vel">Vellum · 位置层伸长率</button>
+</div>
+<div class="ctl" id="f-breaking-c-glue">
+<button id="f-breaking-play" class="main">暂停时间</button>
+<button id="f-breaking-reset">重置网络</button>
+<label>Propagation Rate <input type="range" id="f-breaking-rate" min="0" max="1" step="0.05" value="0.6"><b id="f-breaking-rate-v"></b></label>
+<label>Propagation Iterations <input type="range" id="f-breaking-iter" min="0" max="8" step="1" value="4"><b id="f-breaking-iter-v"></b></label>
+<label>half-life <input type="range" id="f-breaking-half" min="0.5" max="12" step="0.5" value="3"><b id="f-breaking-half-v"></b></label>
+<label>strength <input type="range" id="f-breaking-str" min="40" max="600" step="10" value="160"><b id="f-breaking-str-v"></b></label>
+</div>
+<div class="ctl" id="f-breaking-c-vel" hidden>
+<button id="f-breaking-pull" class="main">自动拉开</button>
+<button id="f-breaking-vreset">复原约束</button>
+<label>@breakthreshold <input type="range" id="f-breaking-thr" min="0.05" max="0.6" step="0.01" value="0.3"><b id="f-breaking-thr-v"></b></label>
+</div>
+<p class="ro" id="f-breaking-ro"></p>
+<figcaption>Bullet Glue 模式：点任意一块就是一次撞击，冲量 1000 先记在这块上，再按 Propagation Rate 做加权平均、每轮只传一条键，然后转到键的 impact 上累积，并按 half-life 衰减，超过 strength 的键断开进 broken 组。蓝色那列键的 strength 只有强键的 1/10，打在左边时往往是远处这列先断；把 Propagation Rate 调到 0，冲量不再分出去，就是撞击点旁边的强键先断。切到 Vellum：拖右端的圆点把链拉长，测的是瞬时伸长率 r = (ℓ − ℓ₀)/ℓ₀，越界就删掉约束图元，不累积、不衰减、不传播。</figcaption>
+<script>
+{
+  const F = document.querySelector('.f-breaking');
+  const $ = id => F.querySelector('#f-breaking-' + id);
+  const svg = F.querySelector('svg');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const MONO = 'ui-monospace,Menlo,Consolas,monospace';
+  const tw = s => { let w = 0; for (const ch of s) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? 10.5 : 6.4; return w; };
+  const tag = (x, y, s) => { const w = tw(s) + 12; return '<g class="tg"><rect x="' + x + '" y="' + (y - 11) + '" width="' + w.toFixed(1) + '" height="16"/><text x="' + (x + 6) + '" y="' + (y + 1) + '">' + s + '</text></g>'; };
+  const f1 = v => (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1));
+
+  /* ---------- Bullet Glue：纯数值部分 ---------- */
+  const C = 8, R = 4, X0 = 60, DX = 54, Y0 = 92, DY = 46, SEAM = 3, HIT = 1000;
+  const pts = [], bonds = [];
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) pts.push({ x: X0 + c * DX, y: Y0 + r * DY, p: 0 });
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const i = r * C + c;
+    if (c < C - 1) bonds.push({ a: i, b: i + 1, weak: c === SEAM, imp: 0, broken: false });
+    if (r < R - 1) bonds.push({ a: i, b: i + C, weak: false, imp: 0, broken: false });
+  }
+  const P = { rate: 0.6, iter: 4, half: 3, str: 160 };
+  const strOf = b => (b.weak ? P.str / 10 : P.str);
+  function propagateOnce() {               // 冻结旧态：每轮只传一条键
+    const old = pts.map(q => q.p), sum = old.slice(), w = old.map(() => 1);
+    for (const b of bonds) if (!b.broken) {
+      sum[b.a] += P.rate * old[b.b]; w[b.a] += P.rate;
+      sum[b.b] += P.rate * old[b.a]; w[b.b] += P.rate;
+    }
+    pts.forEach((q, i) => { q.p = sum[i] / w[i]; });
+  }
+  function transfer() {                    // 点上的冲量转到相连键的 impact 上（累积）
+    for (const b of bonds) if (!b.broken) b.imp += (pts[b.a].p + pts[b.b].p) / 2;
+    pts.forEach(q => { q.p = 0; });
+  }
+  function check() {
+    let n = 0;
+    for (const b of bonds) if (!b.broken && b.imp > strOf(b)) { b.broken = true; n++; }
+    return n;
+  }
+  function decay(dt) { const k = Math.pow(0.5, dt / P.half); for (const b of bonds) b.imp *= k; }
+  function resetNet() { pts.forEach(q => { q.p = 0; }); bonds.forEach(b => { b.imp = 0; b.broken = false; }); }
+
+  /* ---------- 撞击的分阶段播放 ---------- */
+  let stage = 3, iterNow = 0, lastHit = -1, leftOnHit = 0, queue = [], timer = 0, playing = !reduce, t = 0;
+  function steps(i) {
+    const s = [() => { pts[i].p += HIT; lastHit = i; stage = 0; iterNow = 0; }];
+    for (let k = 0; k < P.iter; k++) s.push(() => { propagateOnce(); stage = 1; iterNow = k + 1; leftOnHit = pts[i].p; });
+    if (!P.iter) s.push(() => { leftOnHit = pts[i].p; });
+    s.push(() => { transfer(); stage = 2; });
+    s.push(() => { check(); stage = 4; });
+    s.push(() => { stage = 3; });
+    return s;
+  }
+  function flush() { clearTimeout(timer); while (queue.length) queue.shift()(); }
+  function hit(i, instant) {
+    flush();
+    queue = steps(i);
+    if (instant || reduce) { flush(); draw(); return; }
+    const run = () => { if (!queue.length) return; queue.shift()(); draw(); if (queue.length) timer = setTimeout(run, 260); };
+    run();
+  }
+
+  /* ---------- Vellum：位置层伸长率 ---------- */
+  const V = { p0x: 80, p0y: 180, L0: 72, n: 4, hx: 80 + 4 * 72 * 1.12, hy: 180, thr: 0.3, broken: -1, pulling: false };
+  const thrOf = k => (k === 2 ? V.thr * 0.6 : V.thr);
+  function velNodes() {
+    const out = [];
+    if (V.broken < 0) {
+      for (let i = 0; i <= V.n; i++) out.push([V.p0x + (V.hx - V.p0x) * i / V.n, V.p0y + (V.hy - V.p0y) * i / V.n]);
+      return out;
+    }
+    for (let i = 0; i <= V.broken; i++) out.push([V.p0x + i * V.L0, V.p0y]);
+    const e = out[V.broken]; let dx = e[0] - V.hx, dy = e[1] - V.hy; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    for (let i = V.broken + 1; i <= V.n; i++) out.push([V.hx + dx * (V.n - i) * V.L0, V.hy + dy * (V.n - i) * V.L0]);
+    return out;
+  }
+  function velStretch() {                  // 瞬时伸长率：只看当前形态
+    if (V.broken >= 0) return 0;
+    return (Math.hypot(V.hx - V.p0x, V.hy - V.p0y) / V.n - V.L0) / V.L0;
+  }
+  function velCheck() {
+    if (V.broken >= 0) return;
+    const r = velStretch(); let best = -1;
+    for (let k = 0; k < V.n; k++) if (r > thrOf(k) && (best < 0 || thrOf(k) < thrOf(best))) best = k;
+    if (best >= 0) { V.broken = best; V.pulling = false; }
+  }
+
+  /* ---------- 画图 ---------- */
+  let mode = 'glue';
+  const TICK = { glue: ['冲量记在块上', '传播 ×K', '转到键 impact', 'half-life 衰减', '超 strength 即断'],
+                 vel: ['predict', 'project ×N', '测伸长率 r', 'r 越界删图元', 'update_v'] };
+  function drawTick(cur) {
+    let x = 14, s = '';
+    TICK[mode].forEach((txt, k) => {
+      const w = tw(txt), on = k === cur;
+      s += '<text x="' + x + '" y="30" class="mono" style="font-size:11px;fill:' + (on ? 'var(--acc)' : 'var(--mute)') + '">' + txt + '</text>';
+      if (on) s += '<line x1="' + x + '" y1="36" x2="' + (x + w) + '" y2="36" style="stroke:var(--acc);stroke-width:1.5"/>';
+      x += w + 8;
+      if (k < 4) { s += '<text x="' + x + '" y="30" class="mono" style="font-size:11px;fill:var(--faint)">›</text>'; x += 14; }
+    });
+    s += '<line x1="14" y1="44" x2="526" y2="44" style="stroke:var(--line)"/>';
+    $('tick').innerHTML = s;
+  }
+  function drawNet() {
+    let s = '';
+    const sx = X0 + SEAM * DX + DX / 2;
+    s += '<line x1="' + sx + '" y1="' + (Y0 - 18) + '" x2="' + sx + '" y2="' + (Y0 + (R - 1) * DY + 14) + '" style="stroke:var(--hin);stroke-width:.6;stroke-dasharray:2 4"/>';
+    for (const b of bonds) {
+      const A = pts[b.a], B = pts[b.b];
+      const L = 'x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"';
+      if (b.broken) { s += '<line ' + L + ' style="stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3"/>'; continue; }
+      const f = Math.min(1, b.imp / strOf(b));
+      s += '<line ' + L + ' style="stroke:' + (b.weak ? 'var(--hin)' : 'var(--mute)') + ';stroke-width:' + (b.weak ? 1.6 : 1.1) + '"/>';
+      if (f > 0.02) s += '<line ' + L + ' style="stroke:var(--acc);stroke-opacity:' + (0.25 + 0.75 * f).toFixed(2) + ';stroke-width:' + (1 + 4 * f).toFixed(2) + ';stroke-linecap:round"/>';
+    }
+    pts.forEach((q, i) => {
+      if (q.p > 0.5) s += '<circle cx="' + q.x + '" cy="' + q.y + '" r="' + (6 + 16 * Math.sqrt(q.p / HIT)).toFixed(1) + '" style="fill:var(--acc);fill-opacity:.16"/>';
+      s += '<circle class="hitpt" data-pt="' + i + '" cx="' + q.x + '" cy="' + q.y + '" r="15" style="fill:transparent"/>';
+      s += '<circle cx="' + q.x + '" cy="' + q.y + '" r="5.5" style="pointer-events:none;fill:' + (i === lastHit ? 'var(--acc)' : 'var(--ink)') + '"/>';
+    });
+    // 标注
+    s += tag(sx + 12, 64, '弱键 strength ÷10');
+    s += '<path class="ld" d="M' + (sx + 12) + ' 61 H' + sx + ' V' + (Y0 - 18) + '"/>';
+    if (lastHit >= 0) {
+      const q = pts[lastHit];
+      s += '<text x="' + (q.x - 9) + '" y="' + (q.y - 10) + '" class="sym" text-anchor="end" style="fill:var(--acc)">P</text>';
+    }
+    // 图例
+    const ly = 268;
+    s += '<line x1="20" y1="' + ly + '" x2="44" y2="' + ly + '" style="stroke:var(--mute);stroke-width:1.1"/><text x="50" y="' + (ly + 4) + '" class="zh">强键</text>';
+    s += '<line x1="94" y1="' + ly + '" x2="118" y2="' + ly + '" style="stroke:var(--hin);stroke-width:1.6"/><text x="124" y="' + (ly + 4) + '" class="zh">弱键</text>';
+    s += '<line x1="168" y1="' + ly + '" x2="192" y2="' + ly + '" style="stroke:var(--acc);stroke-width:4;stroke-linecap:round"/><text x="198" y="' + (ly + 4) + '" class="zh">impact / strength 越粗越近</text>';
+    s += '<line x1="20" y1="' + (ly + 24) + '" x2="44" y2="' + (ly + 24) + '" style="stroke:var(--faint);stroke-dasharray:3 3"/><text x="50" y="' + (ly + 28) + '" class="zh">已断，进 broken 组</text>';
+    s += '<circle cx="200" cy="' + (ly + 24) + '" r="10" style="fill:var(--acc);fill-opacity:.16"/><text x="216" y="' + (ly + 28) + '" class="zh">块上暂存的冲量</text>';
+    s += '<text x="526" y="' + (ly + 28) + '" class="mono" text-anchor="end" style="fill:var(--faint)">t = ' + t.toFixed(1) + ' s</text>';
+    $('net').innerHTML = s;
+  }
+  function drawVel() {
+    const N = velNodes(), r = velStretch();
+    let s = '';
+    // 固定端
+    s += '<line x1="' + (V.p0x - 10) + '" y1="' + (V.p0y - 22) + '" x2="' + (V.p0x - 10) + '" y2="' + (V.p0y + 22) + '" style="stroke:var(--mute);stroke-width:1.2"/>';
+    for (let k = -2; k <= 2; k++) s += '<line x1="' + (V.p0x - 10) + '" y1="' + (V.p0y + k * 9) + '" x2="' + (V.p0x - 18) + '" y2="' + (V.p0y + k * 9 + 7) + '" style="stroke:var(--mute);stroke-width:.8"/>';
+    s += '<line x1="' + (V.p0x - 10) + '" y1="' + V.p0y + '" x2="' + V.p0x + '" y2="' + V.p0y + '" style="stroke:var(--mute)"/>';
+    // 静止长度刻度
+    const dy = 228;
+    for (let k = 0; k <= V.n; k++) s += '<line x1="' + (V.p0x + k * V.L0) + '" y1="' + (dy - 5) + '" x2="' + (V.p0x + k * V.L0) + '" y2="' + (dy + 5) + '" style="stroke:var(--faint)"/>';
+    s += '<line x1="' + V.p0x + '" y1="' + dy + '" x2="' + (V.p0x + V.n * V.L0) + '" y2="' + dy + '" style="stroke:var(--faint)"/>';
+    s += '<text x="' + (V.p0x + V.L0 / 2) + '" y="' + (dy + 18) + '" class="sym" text-anchor="middle">ℓ₀</text>';
+    s += '<text x="' + (V.p0x + V.n * V.L0 + 8) + '" y="' + (dy + 4) + '" class="zh" style="font-size:11px">静止长度</text>';
+    for (let k = 0; k < V.n; k++) {
+      const a = N[k], b = N[k + 1];
+      if (k === V.broken) {
+        const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+        s += '<text x="' + mx + '" y="' + (my - 12) + '" class="zh" text-anchor="middle" style="fill:var(--hbd)">约束图元已删</text>';
+        continue;
+      }
+      const f = V.broken >= 0 ? 0 : Math.max(0, Math.min(1, r / thrOf(k)));
+      const col = k === 2 ? 'var(--hin)' : 'var(--mute)';
+      s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" style="stroke:' + col + ';stroke-width:1.4"/>';
+      if (f > 0.02) s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" style="stroke:var(--acc);stroke-opacity:' + (0.25 + 0.75 * f).toFixed(2) + ';stroke-width:' + (1 + 4 * f).toFixed(2) + '"/>';
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      s += '<text x="' + mx + '" y="' + (my - 12) + '" class="mono" text-anchor="middle" style="fill:var(--mute)">r=' + (V.broken >= 0 ? '0.00' : r.toFixed(2)) + '</text>';
+    }
+    N.forEach((q, i) => {
+      if (i === V.n) {
+        s += '<circle class="drag" data-h="1" cx="' + q[0] + '" cy="' + q[1] + '" r="18" style="fill:transparent"/>';
+        s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="11" style="pointer-events:none;fill:none;stroke:var(--acc);stroke-dasharray:2 3"/>';
+      }
+      s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="5.5" style="pointer-events:none;fill:' + (i === V.n ? 'var(--acc)' : 'var(--ink)') + '"/>';
+    });
+    const h = N[V.n];
+    s += tag(Math.min(h[0] - 18, 480), h[1] - 30, '拖我');
+    s += '<path class="ld" d="M' + h[0] + ' ' + (h[1] - 25) + ' V' + (h[1] - 12) + '"/>';
+    const m2 = [(N[2][0] + N[3][0]) / 2, (N[2][1] + N[3][1]) / 2];
+    if (V.broken < 0) {
+      s += '<path class="ld" d="M' + m2[0] + ' ' + (m2[1] + 6) + ' L' + (m2[0] + 10) + ' ' + (m2[1] - 70) + ' H' + (m2[0] + 30) + '"/>';
+      s += '<text x="' + (m2[0] + 34) + '" y="' + (m2[1] - 66) + '" class="zh">这根阈值 ×0.6</text>';
+    }
+    s += '<text x="14" y="300" class="mono" style="fill:var(--faint)">C(x) = ‖xᵢ − xⱼ‖ − ℓ₀　　@breaktype = stretchratio</text>';
+    $('vel').innerHTML = s;
+  }
+  function readout() {
+    let h = '';
+    if (mode === 'glue') {
+      let mx = 0, mb = null, nb = 0;
+      for (const b of bonds) { if (b.broken) nb++; else if (b.imp / strOf(b) > (mb ? mb.imp / strOf(mb) : -1)) { mb = b; mx = b.imp; } }
+      h += '被点块：撞击 P = ' + (lastHit >= 0 ? HIT : 0) + '，传播 ' + iterNow + ' 轮后留在本块 ' + f1(leftOnHit);
+      h += '<span>最危险的键 impact = ' + f1(mx) + ' / strength ' + (mb ? f1(strOf(mb)) : '—') + (mb && mb.weak ? '（弱键）' : '（强键）') + '　已断 ' + nb + ' / ' + bonds.length + ' 根</span>';
+      h += '<span>half-life ' + P.half + ' s：累积的 impact 每过 ' + P.half + ' 秒减半，strength 本身不变</span>';
+    } else {
+      const N = velNodes(), l = V.broken >= 0 ? V.L0 : Math.hypot(V.hx - V.p0x, V.hy - V.p0y) / V.n, r = velStretch();
+      h += 'ℓ = ' + l.toFixed(1) + '　ℓ₀ = ' + V.L0 + '　r = (ℓ − ℓ₀)/ℓ₀ = ' + r.toFixed(3);
+      h += '<span>@breakthreshold = ' + V.thr.toFixed(2) + '（中间蓝色那根 ' + (V.thr * 0.6).toFixed(2) + '）　已删约束 ' + (V.broken >= 0 ? 1 : 0) + ' / ' + V.n + '</span>';
+      h += '<span>判据只看这一刻的 r：往回推 r 就回落，没有累积、衰减和传播</span>';
+    }
+    $('ro').innerHTML = h;
+  }
+  function draw() {
+    $('net').style.display = mode === 'glue' ? '' : 'none';
+    $('vel').style.display = mode === 'vel' ? '' : 'none';
+    if (mode === 'glue') { drawTick(stage); drawNet(); } else { drawTick(2); drawVel(); }
+    readout();
+  }
+
+  /* ---------- 交互 ---------- */
+  const bind = (id, key, fmt) => { const el = $(id), out = $(id + '-v'); const upd = () => { P[key] = +el.value; out.textContent = fmt(P[key]); draw(); }; el.addEventListener('input', upd); out.textContent = fmt(+el.value); P[key] = +el.value; };
+  bind('rate', 'rate', v => v.toFixed(2)); bind('iter', 'iter', v => String(v)); bind('half', 'half', v => v.toFixed(1) + ' s'); bind('str', 'str', v => String(v));
+  $('thr').addEventListener('input', () => { V.thr = +$('thr').value; $('thr-v').textContent = V.thr.toFixed(2); velCheck(); draw(); });
+  $('thr-v').textContent = V.thr.toFixed(2);
+  const setMode = m => { mode = m; $('m-glue').classList.toggle('on', m === 'glue'); $('m-vel').classList.toggle('on', m === 'vel'); $('c-glue').hidden = m !== 'glue'; $('c-vel').hidden = m !== 'vel'; draw(); };
+  $('m-glue').addEventListener('click', () => setMode('glue'));
+  $('m-vel').addEventListener('click', () => setMode('vel'));
+  const setPlay = on => { playing = on; $('play').textContent = on ? '暂停时间' : '播放时间'; $('play').classList.toggle('main', !on); };
+  $('play').addEventListener('click', () => setPlay(!playing));
+  $('reset').addEventListener('click', () => { flush(); resetNet(); lastHit = -1; leftOnHit = 0; iterNow = 0; stage = 3; t = 0; draw(); });
+  $('pull').addEventListener('click', () => { if (V.broken >= 0) { V.broken = -1; V.hx = V.p0x + V.n * V.L0; V.hy = V.p0y; } V.pulling = !V.pulling; if (reduce && V.pulling) { while (V.broken < 0 && V.hx < 530) { V.hx += 2; velCheck(); } V.pulling = false; } draw(); });
+  $('vreset').addEventListener('click', () => { V.broken = -1; V.hx = V.p0x + V.n * V.L0 * 1.12; V.hy = V.p0y; V.pulling = false; draw(); });
+  const toSvg = e => { const b = svg.getBoundingClientRect(); return [(e.clientX - b.left) * 540 / b.width, (e.clientY - b.top) * 320 / b.height]; };
+  let dragging = false;
+  svg.addEventListener('pointerdown', e => {
+    const tgt = e.target.closest ? e.target : null;
+    if (!tgt) return;
+    if (mode === 'glue' && tgt.dataset && tgt.dataset.pt !== undefined) { hit(+tgt.dataset.pt); }
+    if (mode === 'vel' && tgt.dataset && tgt.dataset.h) { dragging = true; V.pulling = false; if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); e.preventDefault(); }
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const [x, y] = toSvg(e); V.hx = Math.max(20, Math.min(530, x)); V.hy = Math.max(60, Math.min(300, y)); velCheck(); draw();
+  });
+  const end = () => { dragging = false; };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
+  let last = 0;
+  const loop = now => {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    let dirty = false;
+    if (mode === 'glue' && playing && dt > 0) { t += dt; decay(dt); dirty = true; }
+    if (mode === 'vel' && V.pulling) { V.hx += 40 * dt; if (V.hx > 530) V.pulling = false; velCheck(); dirty = true; }
+    if (dirty) draw();
+    requestAnimationFrame(loop);
+  };
+  setPlay(playing);
+  hit(1 * C + 1, true);                    // 初始状态：左边已经挨了一次撞击
+  draw();
+  requestAnimationFrame(loop);
+}
+</script>
+</figure>
+<h2 id="bullet-glue冲量累积衰减传播">Bullet Glue：冲量、累积、衰减、传播</h2>
+<p>Glue 的判定逻辑就是上面的模板：测冲量，超过阈值就断开。但先要理解它怎么”粘”：被 glue 粘住的碎块作为一个整体运动，相当于一个用复合碰撞形状表示的刚体，而不是每一步在速度层逐对求解约束。所以 Glue 的关键不在速度层求解，而在冲量判据（这也是为什么不能把 Glue 当成在速度层求解的硬约束）。</p>
+<p>一步里的示意（顺序和细节是按文档描述整理的示意，不是源码）：</p>
+<pre class="txt"><code>每个解算步:
+    碰撞产生的冲量先记在被撞物体上（约束网络的点）
+    repeat Propagation Iterations 次:
+        点上的冲量按 Propagation Rate 加权平均分给相邻物体（物体对自身权重固定为 1）
+    点上的冲量转到相连约束图元的 impact 上（累积）
+    impact 按 half-life 衰减
+    if strength != −1 且 impact &gt; strength:
+        断开约束，约束进入 broken 组</code></pre>
+<p>要点逐条：Glue 只能被碰撞产生的冲击打断，重力或拉扯不会让它断（待查）。粘住的物体每被击中一次就累积冲量，写到约束图元的 impact 上。传播时撞击先记在物体（约束网络的点）上，再按 Propagation Rate 加权平均分给相邻物体，最后转到约束的 impact 上；Propagation Rate 取值 0 到 1，物体对自身权重固定为 1；Propagation Iterations 是传播轮数，每个解算步冲量最多传这么多条键，设为负值时用全局的 propagate_iteration。传播的效果是：远处较弱的键可能比近处较强的键先断。累积冲量超过约束图元上的 strength 就断开，约束进入 broken 组；strength = −1 表示永不断。half-life 是累积冲量衰减一半所需的秒数，衰减的是累积冲量，不是 strength 本身。目前 Bullet 在解算步内只会自动打断 glue 约束。</p>
+<h2 id="vellum位置层的形变或等效力">Vellum：位置层的形变或等效力</h2>
+<p>Vellum 基于扩展的基于位置的动力学（XPBD）。它的断裂遵循同一个模板，只是测的量从速度层的冲量换成了位置层的形变或等效力。</p>
+<p>Vellum 的 Glue 约束直接作用于粒子位置：每个点搜索邻近的、不属于同一 piece 的点，建一条距离约束把两点拉住，C(x) = ‖xᵢ − xⱼ‖ − ℓ₀。</p>
+<p>位置层形变怎么换算成判据：Stretch Distance 是当前距离和目标距离之差（即 ℓ 与 ℓ₀ 之差）超过阈值。Stretch Ratio 是当前距离与静止距离之比超过阈值（具体是 ℓ/ℓ₀ 还是伸长率 r = (ℓ − ℓ₀)/ℓ₀：待核实）。Stretch Stress 是约束的 stress 属性超过阈值（XPBD 理论上约束力约等于 λ/Δt²，λ 是约束强度；Vellum 中 stress 具体怎么算：待核实）。Bend Angle 是当前角度与静止角度之差超过阈值，单位是度。Bend Stress 是弯曲应力超过阈值。</p>
+<p>属性层面：约束图元上维护 <span class="citation" data-cites="breakthreshold">@breakthreshold</span>（float）和 <span class="citation" data-cites="breaktype">@breaktype</span>（string）。<span class="citation" data-cites="breaktype">@breaktype</span> 取值有 stretchstress、bendstress、stretchdistance、stretchratio、bendangle；SOP 界面另有 None（不做自动检测）。<span class="citation" data-cites="breakthreshold">@breakthreshold</span> 小于 0 时不会断裂。点上也有同名属性，用于 weld 和 branch weld 的断裂。</p>
+<pre class="txt"><code>predict → repeat N 次 { project(所有约束) } → 检测 @breakthreshold → 移除约束图元或更新 @type → update_v
+# 检测放在解算前还是每轮迭代后、每个子步还是每帧：待核实</code></pre>
+<p>也可以在解算过程中手动删除约束图元，完全控制断裂时机。要软化而不是断裂，可以按阈值分段降低 <span class="citation" data-cites="stiffness">@stiffness</span> 或提高 <span class="citation" data-cites="dampingratio">@dampingratio</span>。官方做法之一：Stretch 的 Dropoff 设为 Decreasing，让刚度随拉伸降到 0；再在同一距离设 Stretch Distance 断裂，两者同时发生。塑性见上一节。</p>
+<p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质都是距离型约束，可以用 Stretch 类判据（pin 是长度为 0 的距离约束）。bend 用 Bend 类判据。weld、hair 五种判据都能用。pressure、tet volume 等其他类型能不能断、用哪种判据：待核实。</p>
+<p>雪地簇块那个工程就是用 Vellum Glue 的 breaking 调出”沿簇边界成块断开”的效果，见 <a href="build-graph.html">约束图怎么建</a>。</p>
+<h2 id="例子自己删约束地震破坏工程">例子：自己删约束（地震破坏工程）</h2>
+<p>Bullet 只自动断 Glue，别的约束（Hard、Cone Twist 等）不会自己断，要断就得自己删。一个村屋地震破坏工程里正是这么做的：工程有两个自定义 HDA，My_Constraint_Between.hda 和 My_Constraint_Conetwist.hda（节点里对应 my_constraint_between、my_constraint_conetwist），约束分三类。</p>
+<p>第一类是 Glue，用在主墙体和瓦片上，例如 GLUE_MAIN_WALLS、GLUE_CONSTRAINTS_Slate；glue strength 示例：主墙 250<em>1.1，slate 10</em>3/2.4。第二类是 Hard / between 连接，例如 BETWEEN_CONSTRAINTS_Slate_To_Rafter_System、BETWEEN_CONSTRAINTS_Windows_To_Stucco、BETWEEN_CONSTRAINTS_Outbuilding_To_Stucco、BETWEEN_CONSTRAINTS_Ridge_TO_Slate，还有一个 Spring_Rainwater_TO_Rafter_TEST。第三类是 Cone Twist 旋转约束，例如 CONE-TWIST_CONSTRAINTS_Rafter_System、CONE-TWIST_CONSTRAINTS_Windows、CONE-TWIST_CONSTRAINTS_Outbuilding、CONE-TWIST_Rainwater。</p>
+<p>Glue 由 Bullet 按冲量自己断；另外两类每类连接带自己的 breakAngle / breakTorque，在 DOP 里接一个 SOP Solver，逐条检查约束图元属性然后删掉：</p>
+<pre class="c"><code>// SOP Solver 里的 Primitive Wrangle，跑在约束图元上
+if (@angle &gt; @breakAngle || @torque &gt; @breakTorque)
+    removeprim(0, @primnum, 0);</code></pre>
+<p>或只看力矩：</p>
+<pre class="c"><code>if (@torque &gt; @breakTorque)
+    removeprim(0, @primnum, 0);</code></pre>
+<p>放回模板里看：测的是角度和力矩，越界后做的是断开，判定时机是 SOP Solver 每次执行时，瞬时值，不衰减不传播。这说明这个工程的约束不是 glue 一断到底，而是每类连接各有自己的强度和断裂判据。也正因为这样，说 Cone Twist “不会断”只对一半：Bullet 不会自动断它，但可以这样按角度或力矩删掉（Cone Twist 等约束的参数见 <a href="bullet-types.html">Bullet 约束种类与参数</a>）。</p>
+<blockquote class="src"><p>原笔记（4 篇）：Threshold、Bullet Glue、Vellum 约束断裂、地震破坏</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="build-graph.html"><span>← 07</span>约束图怎么建</a><a class="n" href="dop.html"><span>09 →</span>DOP 数据树</a></nav>
+</main>
+</body>
+</html>

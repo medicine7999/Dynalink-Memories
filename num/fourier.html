@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>频率分解与球谐函数 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="products.html" aria-label="上一篇">←</a><span class="dim mono">06 / 22</span><a href="derivative.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>06</b>　底座：线性代数　·　引用 1 篇笔记</div><h1>频率分解与球谐函数</h1></div>
+<article>
+<p>频率分解（Fourier）和球谐函数是”同一种思想在不同拓扑流形上的体现”：都用一组正交基，把复杂的信号拆成不同频率分量的叠加；这组基都是所在流形上邻域不平衡算子的特征函数，在直线和圆环上是 sin / cos，在球面上是球谐。离散的时候，它就是一次矩阵乘法 y = F x，也就是换一个基。</p>
+<h2 id="先看离散一次换基">先看离散：一次换基</h2>
+<p>把 n 个等距采样看成一个 n 维向量，频率分解就是下面这串函数（补写）：</p>
+<pre class="txt"><code>x  = sample(f, n)              # n 个等距采样，一个 n 维向量
+y  = F x                       # F[j][k] = ω^(j·k)，ω = e^(−2πi/n)：换到频率基，y[k] 是第 k 个频率的系数
+y&#39; = keep(y, 前 k 个频率)       # 高频系数置零：低通、压缩、去噪都是这一步
+x&#39; = F⁻¹ y&#39; = (1/n) · conj(F) y&#39;   # 换回原来的基，得到只含低频的重建</code></pre>
+<p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵（Vandermonde）：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵不用解方程，取共轭再除以 n 就是（补写）。这正是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身没变，只是从”每个采样点的值”这组基，换成了”每个频率的振幅”这组基。每个系数 y[k] 也就是信号和第 k 个基波的点积，一次投影（见<a href="products.html">向量的积</a>）。</p>
+<p>快速频率分解（FFT）是计算同一个结果的快速算法，直接做矩阵乘法要 n² 次乘加，它利用单位根的周期性把计算对半拆，降到约 n log n 次（补写）。Houdini 里的节点是 Volume FFT，海面那条线在 Gas Dynamics 的海面求值组里。用处：快速多项式乘法、信号处理、偏微分方程的数值解。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　对照表还没收 Vandermonde 矩阵；这里先按分拣建议写成”单位根排成的矩阵”（一般情形的描述名是幂次排列矩阵），你要改就说。</p>
+</blockquote>
+<figure class="f-na-fourier box"><span class="tag">图 · 只留前 k 个频率</span>
+<style>
+.f-na-fourier{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-fourier svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-fourier .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-fourier button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-fourier button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-fourier button.main,.f-na-fourier button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-fourier input[type=range]{accent-color:var(--acc);width:170px}
+.f-na-fourier label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);display:flex;align-items:center;gap:8px}
+.f-na-fourier .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-fourier .ro span{display:block;color:var(--mute)}
+.f-na-fourier .tg{fill:var(--accfill)}
+.f-na-fourier .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-fourier .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-fourier .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-fourier .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-fourier .ax{stroke:var(--rule);stroke-width:1}
+.f-na-fourier .sep{stroke:var(--line);stroke-width:1}
+.f-na-fourier .sm{fill:var(--faint)}
+.f-na-fourier .rc{fill:none;stroke:var(--acc);stroke-width:2;filter:drop-shadow(0 0 3px var(--glow))}
+.f-na-fourier .er{stroke:var(--hbd);stroke-width:1;opacity:.7}
+.f-na-fourier .bk{fill:var(--acc)}
+.f-na-fourier .bd{fill:var(--faint);opacity:.55}
+.f-na-fourier .bhit{fill:transparent;cursor:pointer}
+.f-na-fourier .cut{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3}
+.f-na-fourier .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="上面是一条 64 个采样点的信号和只用前 k 个频率重建出的曲线，下面是每个频率的振幅条形，紫色是保留的，灰色是被置零的">
+<g class="f-na-fourier-st"></g>
+<g class="f-na-fourier-dy"></g>
+</svg>
+<div class="ctl">
+<label>保留到频率 k <input type="range" min="0" max="32" step="1" value="3" id="f-na-fourier-k"><b id="f-na-fourier-kv">3</b></label>
+<button type="button" class="main" data-op="play">从 0 往上加</button>
+<button type="button" class="on" data-sig="square">方波</button>
+<button type="button" data-sig="tri">三角波</button>
+<button type="button" data-sig="noisy">平滑 + 噪声</button>
+<button type="button" data-sig="pulse">窄脉冲</button>
+</div>
+<p class="ro" id="f-na-fourier-ro"></p>
+<figcaption>上面的灰点是 64 个采样（一个 64 维向量 x），紫线是 y = F x 之后只留频率 0 到 k、其余置零、再乘 F⁻¹ 换回来的结果；下面每根条是一个频率的振幅，紫色保留、灰色丢掉，点条形也能直接选 k。三角波很快就贴上了，方波在跳变处一直有过冲，窄脉冲的能量摊在所有频率上、要留很多才像；"平滑 + 噪声"留 k = 3 左右正好把噪声当高频滤掉。</figcaption>
+<script>
+{
+/*CORE*/
+const N = 64, H = N / 2;
+function makeSignal(kind) {
+  const x = new Array(N);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (let n = 0; n < N; n++) {
+    const t = n / N;
+    if (kind === 'square') x[n] = t < 0.5 ? 1 : -1;
+    else if (kind === 'tri') x[n] = 1 - 4 * Math.abs(t - 0.5);
+    else if (kind === 'pulse') x[n] = (n >= 28 && n < 32) ? 1.6 : -0.1;
+    else x[n] = 0.8 * Math.sin(2 * Math.PI * t) + 0.35 * Math.sin(2 * Math.PI * 3 * t) + 0.55 * rnd();
+  }
+  return x;
+}
+function dft(x) {                         // y = F x，F[k][n] = e^(−2πi·k·n/N)，直接按矩阵乘法算
+  const re = new Array(N).fill(0), im = new Array(N).fill(0);
+  for (let k = 0; k < N; k++) for (let n = 0; n < N; n++) {
+    const a = -2 * Math.PI * k * n / N; re[k] += x[n] * Math.cos(a); im[k] += x[n] * Math.sin(a);
+  }
+  return { re, im };
+}
+function recon(Y, K, t) {                 // 只留频率 0..K（连同共轭的负频率），在连续位置 t∈[0,1) 求值：F⁻¹ 的连续版本
+  let v = Y.re[0] / N;
+  for (let k = 1; k <= Math.min(K, H - 1); k++) {
+    const a = 2 * Math.PI * k * t;
+    v += 2 * (Y.re[k] * Math.cos(a) - Y.im[k] * Math.sin(a)) / N;
+  }
+  if (K >= H) v += Y.re[H] * Math.cos(2 * Math.PI * H * t) / N;
+  return v;
+}
+function amp(Y, k) { const m = Math.hypot(Y.re[k], Y.im[k]) / N; return (k === 0 || k === H) ? m : 2 * m; }
+function energy(Y, K) {                   // 频域能量（和时域平方和相等）：保留部分占比
+  let all = 0, kept = 0;
+  for (let k = 0; k < N; k++) {
+    const e = Y.re[k] * Y.re[k] + Y.im[k] * Y.im[k], f = Math.min(k, N - k);
+    all += e; if (f <= K) kept += e;
+  }
+  return kept / all;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-fourier');
+const st = root.querySelector('.f-na-fourier-st'), dy = root.querySelector('.f-na-fourier-dy');
+const ro = root.querySelector('#f-na-fourier-ro');
+const slider = root.querySelector('#f-na-fourier-k'), kv = root.querySelector('#f-na-fourier-kv');
+const X0 = 44, X1 = 524, YM = 112, YS = 52, BY = 312, BH = 70;
+const BW = (X1 - X0) / (H + 1);
+const NAME = { square: '方波', tri: '三角波', noisy: '平滑 + 噪声', pulse: '窄脉冲' };
+let sig = 'square', x, Y, K = 3, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(px, py, s) { const w = tw(s) + 12; return `<rect class="tg" x="${px}" y="${py}" width="${w}" height="18"/><text class="tt" x="${px + 6}" y="${py + 13}">${s}</text>`; }
+function tx(t) { return X0 + t * (X1 - X0); }
+function ty(v) { return YM - v * YS; }
+
+function staticLayer() {
+  let s = '';
+  s += tag(10, 8, '信号 x · 64 个采样');
+  s += `<line class="ax" x1="${X0}" x2="${X1}" y1="${YM}" y2="${YM}"/><line class="ax" x1="${X0}" x2="${X0}" y1="${ty(1.55)}" y2="${ty(-1.55)}"/>`;
+  [1, -1].forEach(v => { s += `<line class="ax" x1="${X0 - 3}" x2="${X0 + 3}" y1="${ty(v)}" y2="${ty(v)}"/><text class="lt" x="${X0 - 6}" y="${ty(v) + 4}" text-anchor="end">${v}</text>`; });
+  s += `<line class="sep" x1="10" x2="530" y1="200" y2="200"/>`;
+  s += tag(10, 208, '频谱 y = F x · 每个频率的振幅');
+  s += `<line class="ax" x1="${X0}" x2="${X1}" y1="${BY}" y2="${BY}"/>`;
+  for (let k = 0; k <= H; k += 8) s += `<text class="lt" x="${X0 + (k + 0.5) * BW}" y="${BY + 16}" text-anchor="middle">${k}</text>`;
+  s += `<text class="mt" x="${X0 - 8}" y="${BY + 16}" text-anchor="end">频率</text>`;
+  st.innerHTML = s;
+}
+function load() { x = makeSignal(sig); Y = dft(x); }
+function draw() {
+  let s = '', maxErr = 0;
+  for (let n = 0; n < N; n++) {
+    const t = n / N, r = recon(Y, K, t); maxErr = Math.max(maxErr, Math.abs(r - x[n]));
+    if (Math.abs(r - x[n]) > 0.03) s += `<line class="er" x1="${tx(t).toFixed(1)}" x2="${tx(t).toFixed(1)}" y1="${ty(x[n]).toFixed(1)}" y2="${ty(Math.max(-1.7, Math.min(1.7, r))).toFixed(1)}"/>`;
+    s += `<circle class="sm" cx="${tx(t).toFixed(1)}" cy="${ty(x[n]).toFixed(1)}" r="2.3"/>`;
+  }
+  let d = '';
+  for (let i = 0; i <= 320; i++) {
+    const t = i / 320 * (N - 1) / N, v = Math.max(-1.7, Math.min(1.7, recon(Y, K, t)));
+    d += (i ? 'L' : 'M') + tx(t).toFixed(1) + ' ' + ty(v).toFixed(1);
+  }
+  s += `<path class="rc" d="${d}"/>`;
+  let am = 0; for (let k = 0; k <= H; k++) am = Math.max(am, amp(Y, k));
+  for (let k = 0; k <= H; k++) {
+    const h = Math.max(1, amp(Y, k) / am * BH), bx = X0 + k * BW + BW * 0.18;
+    s += `<rect class="${k <= K ? 'bk' : 'bd'}" x="${bx.toFixed(1)}" y="${(BY - h).toFixed(1)}" width="${(BW * 0.64).toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    s += `<rect class="bhit" data-k="${k}" x="${(X0 + k * BW).toFixed(1)}" y="${BY - BH - 6}" width="${BW.toFixed(1)}" height="${BH + 6}"/>`;
+  }
+  const cx = X0 + (K + 1) * BW;
+  s += `<line class="cut" x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${BY - BH - 8}" y2="${BY}"/>`;
+  const lab = `k = ${K}`, lx = Math.min(cx + 6, X1 - 40);
+  s += `<text class="mt" x="${lx.toFixed(1)}" y="${BY - BH - 10}">${lab}</text>`;
+  dy.innerHTML = s;
+  const E = energy(Y, K);
+  ro.innerHTML = `${NAME[sig]}　保留频率 0..${K}（直流 + ${Math.min(K, H)} 个正弦余弦对）　能量占比 ${(E * 100).toFixed(1)}%　采样点上最大误差 ${maxErr.toFixed(3)}` +
+    `<span>y = F x 直接按矩阵乘：N² = ${N * N} 次乘加；快速频率分解约 N·log₂N = ${N * Math.log2(N)} 次。红竖线 = 重建和采样的差。</span>`;
+}
+function setK(v) { K = Math.max(0, Math.min(H, v | 0)); slider.value = String(K); kv.textContent = String(K); draw(); }
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.textContent = '从 0 往上加'; }
+slider.addEventListener('input', () => { stop(); setK(+slider.value); });
+dy.addEventListener('click', e => { const t = e.target; if (t && t.dataset && t.dataset.k !== undefined) { stop(); setK(+t.dataset.k); } });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sig) {
+    sig = b.dataset.sig; stop();
+    root.querySelectorAll('[data-sig]').forEach(z => z.classList.toggle('on', z.dataset.sig === sig));
+    load(); draw();
+  } else if (b.dataset.op === 'play') {
+    if (timer) { stop(); return; }
+    b.textContent = '暂停'; setK(0);
+    timer = setInterval(() => { if (K >= H) { stop(); return; } setK(K + 1); }, 420);
+  }
+});
+staticLayer(); load(); setK(3);
+}
+</script>
+</figure>
+<h2 id="为什么偏偏是-sincos">为什么偏偏是 sin、cos</h2>
+<p>连续的情形，在一维或平坦周期域（圆环，或二维平面）上，频率分解用 sin、cos（或复指数 e^(inx)）作正交基：</p>
+<pre class="txt"><code>f(x) = Σ cₙ e^(inx)，n 从 −∞ 到 ∞，n 是频率</code></pre>
+<p>这些基函数是一维邻域不平衡算子（拉普拉斯 ∇²）∂²/∂x² 的特征函数：∂²/∂x² e^(inx) = −n² e^(inx)。把算子作用在一个频率分量上，形状不变，只乘上 −n²（补写）。几何上读：频率越高，每个点和邻居平均的差越大，不平衡越厉害，而且不平衡的样子和它自己一模一样（补写）。所以”拿邻域不平衡算子的特征函数当正交基”就是频率分解的本体，算子本身见<a href="laplacian.html">邻域不平衡算子</a>；Geometry Context 的扩散页在 mesh 上用的也是这个视角。一个直接的后果：扩散对每个频率分量各自独立地按 e^(−n²t) 衰减，高频先死，所以扩散会抹平细节（补写）。</p>
+<p>这类平直信号（音频、图像这些建立在直角坐标上的数据）用频率分解最顺手。另一个经验事实决定了它好用：真实信号展开后，高频系数一般很快趋于零，所以只留前面一小截就够把形状重建出来（原文”关键认知”那段的意思）。</p>
+<h2 id="球面上球谐函数">球面上：球谐函数</h2>
+<p>要处理方向性数据，或者围绕某一点的球面信号，平坦空间的频率分解就不行了：如果硬在球坐标的 θ、φ 上做二维频率分解，球的南北两极会出现严重的几何奇异（失真和不连续），因为整条 θ = 0 的边在球面上只是一个点（补写）。</p>
+<p>球谐函数 Yₗᵐ(θ, φ) 就是原生定义在球面 S² 上的那组”频率分解正交基”，它是球面上曲面不平衡算子（Laplace–Beltrami）的特征函数，特征值是 −l(l+1)（补写）。任意一个球面上的函数都可以展开成：</p>
+<pre class="txt"><code>f(θ, φ) = Σ Σ cₗᵐ Yₗᵐ(θ, φ)，l 从 0 到 ∞，m 从 −l 到 l</code></pre>
+<p>频率在球面上被拆成两个数。阶数（degree）l 相当于一维里的主频率，决定纬度方向有多少个波带，l 越大细节越丰富、频率越高（l ≥ 0）。次数（order）m 决定经度方向的波纹分割，范围是 −l ≤ m ≤ l。说得更准一点：Yₗᵐ 值为 0 的节线一共 l 条，其中 |m| 条是经线、l − |m| 条是纬线圈；m = 0 时全是纬线圈，|m| = l 时全是经线，像切西瓜（补写）。每一阶 l 有 2l + 1 个函数，前 L 阶加起来一共 L² 个系数（补写）。</p>
+<figure class="f-na-fourier2 box"><span class="tag">图 · 球谐的 l 与 m</span>
+<style>
+.f-na-fourier2{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-fourier2 svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-fourier2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-fourier2 button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-fourier2 button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-fourier2 button.main,.f-na-fourier2 button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-fourier2 input[type=range]{accent-color:var(--acc);width:150px}
+.f-na-fourier2 label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--ink);display:flex;align-items:center;gap:8px}
+.f-na-fourier2 .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-fourier2 .ro span{display:block;color:var(--mute)}
+.f-na-fourier2 .tg{fill:var(--accfill)}
+.f-na-fourier2 .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-fourier2 .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-fourier2 .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-fourier2 .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-fourier2 .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-fourier2 .sph{fill:none;stroke:var(--rule);stroke-width:1.2}
+.f-na-fourier2 .eq{fill:none;stroke:var(--line);stroke-width:1}
+.f-na-fourier2 .ax{stroke:var(--faint);stroke-width:1;stroke-dasharray:2 3}
+.f-na-fourier2 .pos{fill:var(--acc)}
+.f-na-fourier2 .neg{fill:var(--hin)}
+.f-na-fourier2 .nl{fill:none;stroke:var(--ink);stroke-width:1.8}
+.f-na-fourier2 .nlb{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+.f-na-fourier2 .pd{fill:none;stroke:var(--rule);stroke-width:1;cursor:pointer}
+.f-na-fourier2 .pdk{fill:var(--hov);stroke:var(--acc);stroke-width:1;cursor:pointer}
+.f-na-fourier2 .pds{fill:var(--acc);stroke:var(--acc);stroke-width:1;cursor:pointer;filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-fourier2 .brk{fill:none;stroke:var(--acc);stroke-width:1}
+.f-na-fourier2 .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="左边是一个球，表面的圆点按球谐函数的正负着色，黑线是值为 0 的节线；右边是按 l 排成的金字塔，每一行 2l+1 个圆点，点一个选中对应的 l、m">
+<g class="f-na-fourier2-st"></g>
+<g class="f-na-fourier2-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="lm">l −</button>
+<button type="button" data-op="lp">l +</button>
+<button type="button" data-op="mm">m −</button>
+<button type="button" data-op="mp">m +</button>
+<label>转动 <input type="range" min="0" max="360" step="1" value="20" id="f-na-fourier2-rot"></label>
+<button type="button" class="main" data-op="play">自动转</button>
+</div>
+<p class="ro" id="f-na-fourier2-ro"></p>
+<figcaption>左边的球上，紫点是这个球谐函数为正的地方、蓝点为负，点越大绝对值越大；黑线是值为 0 的节线，虚线是转到背面的部分。右边金字塔第 l 行有 2l + 1 个点，点哪个就看哪个 Yₗᵐ。数一数节线：一共 l 条，|m| 条是穿过两极的经线，l − |m| 条是纬线圈；前三行（l ≤ 2）正好 9 个，就是球谐光照用的那 9 个系数。</figcaption>
+<script>
+{
+/*CORE*/
+function legendre(l, m, x) {               // 关联多项式 P_l^m(x)，m ≥ 0，标准递推
+  let pmm = 1; const s = Math.sqrt(Math.max(0, 1 - x * x));
+  for (let i = 1; i <= m; i++) pmm *= -(2 * i - 1) * s;
+  if (l === m) return pmm;
+  let p1 = x * (2 * m + 1) * pmm; if (l === m + 1) return p1;
+  let p0 = pmm;
+  for (let ll = m + 2; ll <= l; ll++) { const p2 = ((2 * ll - 1) * x * p1 - (ll + m - 1) * p0) / (ll - m); p0 = p1; p1 = p2; }
+  return p1;
+}
+function shReal(l, m, th, ph) {             // 实球谐（不归一化）：纬度方向 P_l^|m|(cos θ)，经度方向 cos(mφ) 或 sin(|m|φ)
+  const am = Math.abs(m), P = legendre(l, am, Math.cos(th));
+  return P * (m > 0 ? Math.cos(m * ph) : m < 0 ? Math.sin(am * ph) : 1);
+}
+function latNodes(l, m) {                   // 纬线节线：P_l^|m|(cos θ) 在 0 < θ < π 内的根
+  const am = Math.abs(m), r = [], S = 3000; let prev = legendre(l, am, Math.cos(1e-6));
+  for (let i = 1; i < S; i++) {
+    const th = i / S * Math.PI, v = legendre(l, am, Math.cos(th));
+    if (prev !== 0 && v * prev < 0) r.push(th - 0.5 / S * Math.PI);
+    prev = v;
+  }
+  return r;
+}
+function lonNodes(m) {                      // 经线节线：半条经线（极到极）所在的 φ
+  const am = Math.abs(m), r = [];
+  for (let k = 0; k < 2 * am; k++) r.push(m > 0 ? (Math.PI / 2 + k * Math.PI) / am : k * Math.PI / am);
+  return r;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-fourier2');
+const st = root.querySelector('.f-na-fourier2-st'), dy = root.querySelector('.f-na-fourier2-dy');
+const ro = root.querySelector('#f-na-fourier2-ro'), rotIn = root.querySelector('#f-na-fourier2-rot');
+const CX = 160, CY = 168, R = 122, TILT = 0.38, LMAX = 4;
+const PX = 425, PY0 = 120, PDY = 34, PDX = 22;
+let l = 3, m = 1, rot = 20 * Math.PI / 180, raf = 0, playing = false, last = 0;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function proj(th, ph) {                     // 球面点 → 屏幕；y 轴是极轴，先绕极轴转 rot，再向观察者倾 TILT
+  const x = Math.sin(th) * Math.cos(ph + rot), y = Math.cos(th), z = Math.sin(th) * Math.sin(ph + rot);
+  const y2 = y * Math.cos(TILT) - z * Math.sin(TILT), z2 = z * Math.cos(TILT) + y * Math.sin(TILT);
+  return [CX + R * x, CY - R * y2, z2];
+}
+function curve(pts) {                       // 把一串投影点按前后分成实线段 / 虚线段
+  let front = '', back = '', pf = false, pb = false;
+  for (const [x, y, z] of pts) {
+    if (z >= 0) { front += (pf ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pf = true; pb = false; }
+    else { back += (pb ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pb = true; pf = false; }
+  }
+  return `<path class="nlb" d="${back}"/><path class="nl" d="${front}"/>`;
+}
+function px(ll, mm) { return PX + mm * PDX; } function py(ll) { return PY0 + ll * PDY * 0.75; }
+
+function staticLayer() {
+  let s = tag(10, 8, '球面 · 正负与节线');
+  s += `<line class="sep" x1="318" x2="318" y1="10" y2="310"/>`;
+  s += tag(330, 8, '金字塔 · 第 l 行 2l+1 个');
+  st.innerHTML = s;
+}
+function draw() {
+  let s = '';
+  s += `<circle class="sph" cx="${CX}" cy="${CY}" r="${R}"/>`;
+  const np = proj(0, 0), sp = proj(Math.PI, 0);
+  s += `<line class="ax" x1="${np[0].toFixed(1)}" y1="${(np[1] - 16).toFixed(1)}" x2="${np[0].toFixed(1)}" y2="${np[1].toFixed(1)}"/><text class="mt" x="${(np[0] + 6).toFixed(1)}" y="${(np[1] - 6).toFixed(1)}">北极</text>`;
+  let eq = []; for (let i = 0; i <= 96; i++) eq.push(proj(Math.PI / 2, i / 96 * 2 * Math.PI));
+  s += curve(eq).replace(/class="nl"/, 'class="eq"').replace(/class="nlb"/, 'class="eq" opacity=".4"');
+  // 表面圆点：按纬度一圈圈撒，数量随 sin θ
+  let mx = 1e-9; const dots = [];
+  for (let i = 1; i < 18; i++) {
+    const th = i / 18 * Math.PI, n = Math.max(4, Math.round(36 * Math.sin(th)));
+    for (let j = 0; j < n; j++) {
+      const ph = (j + (i % 2) * 0.5) / n * 2 * Math.PI, v = shReal(l, m, th, ph);
+      mx = Math.max(mx, Math.abs(v)); dots.push([th, ph, v]);
+    }
+  }
+  for (const [th, ph, v] of dots) {
+    const p = proj(th, ph); if (p[2] < 0.02) continue;
+    const r = 0.6 + 3.4 * Math.abs(v) / mx;
+    s += `<circle class="${v >= 0 ? 'pos' : 'neg'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(2)}" opacity="${(0.45 + 0.55 * p[2]).toFixed(2)}"/>`;
+  }
+  // 节线
+  const lats = latNodes(l, m), lons = lonNodes(m);
+  for (const th of lats) { const pts = []; for (let i = 0; i <= 96; i++) pts.push(proj(th, i / 96 * 2 * Math.PI)); s += curve(pts); }
+  for (const ph of lons) { const pts = []; for (let i = 0; i <= 48; i++) pts.push(proj(i / 48 * Math.PI, ph)); s += curve(pts); }
+  // 金字塔
+  for (let ll = 0; ll <= LMAX; ll++) {
+    s += `<text class="mt" x="330" y="${(py(ll) + 4).toFixed(1)}">l=${ll}</text>`;
+    for (let mm = -ll; mm <= ll; mm++) {
+      const cls = (ll === l && mm === m) ? 'pds' : (ll <= 2 ? 'pdk' : 'pd');
+      s += `<circle class="${cls}" data-l="${ll}" data-m="${mm}" cx="${px(ll, mm)}" cy="${py(ll).toFixed(1)}" r="7.5"/>`;
+    }
+  }
+  s += `<path class="brk" d="M${PX + 2 * PDX + 16} ${py(0) - 8}h6V${py(2) + 8}h-6"/>`;
+  s += `<text class="zh" x="${PX + 2 * PDX + 28}" y="${py(1) - 2}">9 个</text><text class="zh" x="${PX + 2 * PDX + 28}" y="${py(1) + 14}">球谐光照</text>`;
+  for (const mm of [-4, 0, 4]) s += `<text class="lt" x="${px(4, mm)}" y="${(py(4) + 24).toFixed(1)}" text-anchor="middle">m=${mm}</text>`;
+  s += tag(330, 244, `Y${l}^${m}`);
+  s += `<text class="nm" x="330" y="282">节线 ${l} 条 = 经线 ${Math.abs(m)} + 纬线圈 ${l - Math.abs(m)}</text>`;
+  s += `<text class="zh" x="330" y="302">这一阶 ${2 * l + 1} 个，前 ${l + 1} 阶共 ${(l + 1) * (l + 1)} 个</text>`;
+  dy.innerHTML = s;
+  ro.innerHTML = `l = ${l}　m = ${m}　纬线节线 ${lats.length} 条　经线节线 ${lons.length / 2 || 0} 条（${lons.length} 条半经线）` +
+    `<span>纬度方向 P_l^|m|(cos θ) 有 l − |m| 个零点，经度方向 ${m > 0 ? 'cos(' + m + 'φ)' : m < 0 ? 'sin(' + (-m) + 'φ)' : '常数'} 有 2|m| 个零点；曲面不平衡算子作用在它上面只乘 −l(l+1) = ${-l * (l + 1)}。</span>`;
+}
+function setLM(nl, nm) { l = Math.max(0, Math.min(LMAX, nl)); m = Math.max(-l, Math.min(l, nm)); draw(); }
+function tick(t) {
+  if (!playing) return;
+  if (last) rot += (t - last) * 0.0006;
+  last = t; rotIn.value = String(Math.round((rot * 180 / Math.PI) % 360)); draw();
+  raf = requestAnimationFrame(tick);
+}
+function stop() { playing = false; last = 0; if (raf) cancelAnimationFrame(raf); raf = 0; const b = root.querySelector('[data-op=play]'); b.textContent = '自动转'; b.classList.add('main'); }
+rotIn.addEventListener('input', () => { stop(); rot = +rotIn.value * Math.PI / 180; draw(); });
+dy.addEventListener('click', e => { const t = e.target; if (t && t.dataset && t.dataset.l !== undefined) setLM(+t.dataset.l, +t.dataset.m); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'lm') setLM(l - 1, m); else if (op === 'lp') setLM(l + 1, m);
+  else if (op === 'mm') setLM(l, m - 1); else if (op === 'mp') setLM(l, m + 1);
+  else if (op === 'play') {
+    if (playing) { stop(); return; }
+    playing = true; b.textContent = '暂停'; raf = requestAnimationFrame(tick);
+  }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="球谐光照">球谐光照</h2>
+<p>漫反射光照是一种很平滑、低频的球面信号。只用球谐的前 3 阶（l = 0、1、2），一共 1 + 3 + 5 = 9 个系数，就能把环境光对漫反射的贡献近似得很好。原文写”研究表明……就能捕获环境光照中超过 99% 的能量”，没有出处，而且说的是环境光本身的能量，这里改正：常被引用的结论是，对漫反射表面的辐照度，9 个系数的平均误差在百分之几（待查）。原因是漫反射那个余弦核本身就极其低频，l &gt; 2 的系数很小，它把环境光的高频部分滤掉了（补写）。</p>
+<p>工程上的用法：不需要在每个着色点或体素上对几百万像素的 HDR 贴图做半球积分采样，只要把环境光预先投影到这 9 个球谐基函数上得到 9 个系数；着色时按法线方向求出 9 个基函数的值，做 9 次乘加，就重建出这一点的环境漫反射光照。这就是球谐光照，Scene Graph 的渲染页链到这里。</p>
+<p>原文说这样能重建”高度逼真的软阴影”，这里改正：9 个系数的球谐光照只描述从各个方向来的光有多亮，不知道这一点被什么挡住，本身不产生阴影；要遮挡，得给每个点再预计算一份把遮挡算进去的传递系数（补写）。</p>
+<blockquote class="src"><p>原笔记（1 篇）：傅里叶展开与球谐函数</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="products.html"><span>← 05</span>向量的积：点积、外积、叉积</a><a class="n" href="derivative.html"><span>07 →</span>导数、微分与积分</a></nav>
+</main>
+</body>
+</html>

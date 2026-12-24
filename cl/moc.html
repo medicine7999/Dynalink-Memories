@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一行 VEX 一路走到晶体管（入口页） · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><span class="dim mono">01 / 25</span><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>01</b>　硬件与底层 · 入口　·　引用 1 篇笔记</div><h1>一行 VEX 一路走到晶体管（入口页）</h1></div>
+<article>
+<p>这个库的技术线是同一行 VEX 从上往下走：先决定要不要写成 VEX，再经过编译栈和数据栈，把名字降级成地址、把索引降级成字节，然后落到 CPU、内存、GPU 和晶体管。整条线只靠两句话串起来：“每一层都在做同一件事，把上一层的名字降级成下一层的地址”（上半段），“所有性能设计都在对抗数据搬运，而不是算力”（下半段）。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　这个库要不要拆成「硬件与底层」和「方法论」两个库；这里先按同一个站里的两大组写（目录页分开列，本页只当「硬件与底层」的入口，方法论那组在页尾列一次），不另建库，你要改就说。</p>
+</blockquote>
+<h2 id="一行-vex-往下走">一行 VEX 往下走</h2>
+<p>下面这串是整条线的骨架，每行后面的注释是这一层在做什么，“页”是对应的讲解页（slug）：</p>
+<pre class="txt"><code>一行 VEX：density = mask * noise(position) + falloff
+ │
+ ├─ 要不要写成 VEX      节点 vs VEX：按&quot;理解一个意图要看几个地方&quot;划边界           页：node-vs-vex
+ ├─ 编译栈  名字→地址   DSO 注册 → 签名查表 → vcc 出字节码 → LLVM JIT 出本机码    页：compile
+ │                      → 按代码内容缓存
+ ├─ 数据栈  名字→字节   属性字典 → GA_Index → GA_Offset → 页号 + 页内偏移         页：data-stack
+ │                      （1024 元素一页，写时复制）
+ ├─ 库与求解器          SideFX 自己的代码 + TBB + OpenCL；MKL 只在 PARDISO、LAPACK  页：mathlib
+ ├─ 调度               TBB 多线程 × SIMD lane；点模式是隐式并行循环，            页：compile · data-stack
+ │                      Detail 模式退成单线程
+ │      ──── 接缝：数据栈第 12 节&quot;内存墙&quot;：瓶颈是搬运，不是算力 ────
+ ├─ CPU 核             乱序执行、分支预测、寄存器、向量化；为什么编译都在 CPU 上  页：cpu-core · simd
+ ├─ 内存               带宽 ≈ 每秒传输次数 × 位宽 ÷ 8 × 通道数；双通道、2DPC、    页：memory
+ │                      LPDDR5X vs GDDR7、SSD 映射表
+ ├─ GPU                SM / warp / 寄存器预算 → lane 空转 → Tiling → Prefix Sum   页：gpu-arch · simd · tiling
+ │                      → 矩阵乘加 → FFT 算子
+ │                     VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 两个数组接起来  页：vex-opencl · cop-terrain
+ └─ 晶体管与能耗        P ≈ C·V²·f + 单管漏电 × 晶体管数；V-f 曲线、阈值电压       页：power</code></pre>
+<p>同一条线按层摊开，最后一列是在 Houdini 里摸得到它的地方：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>一层</th>
+<th>讲解页</th>
+<th>在 Houdini 里摸得到的地方</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>入口与总纲</td>
+<td>本页；<a href="node-vs-vex.html">节点 vs VEX：什么时候该收进 wrangle</a></td>
+<td>整理一百多个节点的乱工程</td>
+</tr>
+<tr class="even">
+<td>编译栈</td>
+<td><a href="compile.html">编译栈：VEX 表达式 → 执行</a>（吸收编程范式）</td>
+<td>wrangle 第一次 cook 60 ms、改一句 13 ms、换帧 0.3 ms</td>
+</tr>
+<tr class="odd">
+<td>数据栈</td>
+<td><a href="data-stack.html">数据栈：模拟状态 → 字节</a></td>
+<td>Attribute Wrangle 和 Geometry Wrangle 的区别，用 id 不用 point number</td>
+</tr>
+<tr class="even">
+<td>库与求解器</td>
+<td><a href="mathlib.html">Houdini 数学库架构</a></td>
+<td>Laplacian SOP 用点属性存稀疏矩阵，Linear Solver SOP 的菜单</td>
+</tr>
+<tr class="odd">
+<td>VEX 与 OpenCL 分工</td>
+<td><a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>（吸收 context和kernel、Prefix Sum）；<a href="cop-terrain.html">COP 地形性能实测</a></td>
+<td>COP 地形在 GPU 上轻量节点都在 1 ms 以下</td>
+</tr>
+<tr class="even">
+<td>CPU 核</td>
+<td><a href="cpu-core.html">CPU 核：猜数据还是多算</a>（Cell 架构，吸收乱序执行、CPU 编译优势、异构运算、CPU 渲染器的材质负载不均）；<a href="simd.html">SIMD、SIMT 与 lane 空转</a>（向量化，吸收 warp 负载不均）</td>
+<td>Houdini OpenCL 手动搬进 local memory = SPE 的做法</td>
+</tr>
+<tr class="odd">
+<td>内存</td>
+<td><a href="memory.html">内存带宽</a>（吸收双通道、Prefill Decode、SSD）</td>
+<td>核显和 Ryzen AI Max+ 395 为什么吃带宽</td>
+</tr>
+<tr class="even">
+<td>GPU</td>
+<td><a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>（依照真实硬件绘制的架构图，吸收 SM、寄存器、寄存器编程）；<a href="tiling.html">分块与矩阵单元</a>（Tiling，吸收矩阵乘加器、FFT 算子）</td>
+<td>RTX 5070 / GB203 的 SM、寄存器堆、L2</td>
+</tr>
+<tr class="odd">
+<td>晶体管与能耗</td>
+<td><a href="power.html">晶体管与能耗：电压–频率曲线</a>（吸收 FinFET）</td>
+<td>9950X 限 PPT 135 W、5070 锁 2700 MHz</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="f-cl-moc box"><span class="tag">图 · 一行 VEX 往下走</span>
+<style>
+.f-cl-moc{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-moc svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-moc .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-moc button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-moc button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-moc button.main,.f-cl-moc button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-moc .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:8.6em}
+.f-cl-moc .ro span{display:block;color:var(--mute)}
+.f-cl-moc .ro a{color:var(--acc)}
+.f-cl-moc .rw{fill:var(--plane);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-cl-moc .rw.on{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-moc .rn{font:12px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-moc .rd{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-moc .rn.on,.f-cl-moc .rd.on{fill:var(--accink)}
+.f-cl-moc .rail{stroke:var(--line);stroke-width:1}
+.f-cl-moc .dt{fill:var(--mute)}
+.f-cl-moc .dt.on{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-moc .ring{fill:none;stroke:var(--acc);stroke-width:1}
+.f-cl-moc .pk{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-cl-moc .seam{stroke:var(--acc);stroke-width:1;stroke-dasharray:4 4;opacity:.7}
+.f-cl-moc .br{fill:none;stroke:var(--faint);stroke-width:1}
+.f-cl-moc .br.on{stroke:var(--acc)}
+.f-cl-moc .bt{font:12px sans-serif;fill:var(--faint)}
+.f-cl-moc .bt.on{fill:var(--mute)}
+.f-cl-moc .tg{fill:var(--accfill)}
+.f-cl-moc .tg.dim{fill:var(--line)}
+.f-cl-moc .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-moc .tt.dim{fill:var(--mute)}
+.f-cl-moc .cap{font:13px sans-serif;fill:var(--mute)}
+.f-cl-moc .ma{font:italic 13px Georgia,serif;fill:var(--mute)}
+.f-cl-moc .hz{fill:transparent;cursor:pointer}
+</style>
+<svg viewBox="0 0 540 410" role="img" aria-label="层级栈：从一行 VEX 往下，经过节点 vs VEX、编译栈、数据栈、库与求解器、调度，越过内存墙接缝，再到 CPU 核、内存、GPU、晶体管与能耗；点一层看它把什么降级成什么">
+<g class="f-cl-moc-st"></g>
+<g class="f-cl-moc-dy"></g>
+<g class="f-cl-moc-hit"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="up">↑ 上一层</button>
+<button type="button" class="main" data-op="down">↓ 下一层</button>
+<button type="button" data-op="play">▶ 一路走下去</button>
+</div>
+<p class="ro" id="f-cl-moc-ro"></p>
+<figcaption>竖着排的是同一行 VEX 往下经过的十层，虚线是数据栈第 12 节的"内存墙"接缝：上面几层由元规律 I（把名字降级成地址）串起来，下面几层由元规律 III（对抗搬运，不是算力）串起来。点一层，读数行写这一层把什么降级成什么、在 Houdini 里哪儿摸得到，以及对应的讲解页；"一路走下去"让一个点从代码一直落到晶体管。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-moc');
+const st = root.querySelector('.f-cl-moc-st'), dy = root.querySelector('.f-cl-moc-dy'), hit = root.querySelector('.f-cl-moc-hit');
+const ro = root.querySelector('#f-cl-moc-ro');
+const RX = 40, RW = 304, RH = 28, Y0 = 40, SEAM = 6;
+const L = [
+  { n: '一行 VEX', d: 'density = mask*noise+falloff', rule: '',
+    down: '一个意图 → 一行代码：density = mask * noise(position) + falloff', h: '一个 wrangle 里三四行', p: [] },
+  { n: '节点 vs VEX', d: '散落的意图 → 一个 wrangle', rule: '',
+    down: '把"一件事拆散在七八个节点里"收成"一个 wrangle 里三四行"；标准是理解一个意图要看几个地方', h: '整理一百多个节点的乱工程', p: ['node-vs-vex'] },
+  { n: '编译栈', d: '函数名 → 签名 → 函数指针', rule: 'I',
+    down: '函数名 → 签名 → 函数指针；VEX 代码 → vcc 字节码 → LLVM JIT 本机码 → 按代码内容缓存', h: 'wrangle 第一次 cook 60 ms、改一句 13 ms、换帧 0.3 ms', p: ['compile'] },
+  { n: '数据栈', d: 'GA_Index → GA_Offset → 页', rule: 'I',
+    down: '属性名 → GA_Index → GA_Offset → 页号 + 页内偏移（1024 元素一页，写时复制）', h: '用 id 不用 point number；Attribute Wrangle 和 Geometry Wrangle 的区别', p: ['data-stack'] },
+  { n: '库与求解器', d: '求解器 → SideFX/TBB/OpenCL', rule: 'I',
+    down: '求解器的名字 → 真正链接的库：SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上', h: 'Laplacian SOP 用点属性存稀疏矩阵；Linear Solver SOP 的菜单', p: ['mathlib'] },
+  { n: '调度', d: '一个内核 → 线程 × lane', rule: 'I',
+    down: '一个纯内核 → TBB 多线程 × SIMD lane；点模式是隐式并行循环，Detail 模式退成单线程', h: 'Point Wrangle 和 Detail Wrangle 的差别', p: ['compile', 'data-stack'] },
+  { n: 'CPU 核', d: '晶体管 → 猜（乱序、预测）', rule: 'III',
+    down: '晶体管预算花在"猜"：乱序执行、分支预测、大缓存；编译这种控制流密集的活只能给会猜的核', h: 'Houdini OpenCL 手动搬进 local memory = Cell 的 SPE 做法', p: ['cpu-core', 'simd'] },
+  { n: '内存', d: '字节 → 通道 × 位宽 × 速率', rule: 'III',
+    down: '一次取数 → 带宽 ≈ 每秒传输次数 × 位宽 ÷ 8 × 通道数；通道数不是插槽数', h: '核显和 Ryzen AI Max+ 395 为什么吃带宽', p: ['memory'] },
+  { n: 'GPU', d: '晶体管 → 算（lane × warp）', rule: 'III',
+    down: '晶体管预算花在"算"：更多 lane，靠海量线程轮换藏延迟，寄存器是预算；VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 接', h: 'RTX 5070 / GB203 的 SM、寄存器堆、L2；COP 在 GPU 上轻量节点都在 1 ms 以下', p: ['gpu-arch', 'simd', 'tiling', 'vex-opencl', 'cop-terrain'] },
+  { n: '晶体管与能耗', d: '开关 → P ≈ C·V²·f + 漏电', rule: 'III',
+    down: '开关一次 → 能量：P ≈ C·V²·f + 单管漏电 × 晶体管数；CPU 关键路径低阈值冲频率，GPU 大面积高阈值压漏电', h: '9950X 限 PPT 135 W、5070 锁 2700 MHz', p: ['power'] },
+];
+const T = { 'node-vs-vex': '节点 vs VEX', compile: '编译栈', 'data-stack': '数据栈', mathlib: 'Houdini 数学库架构', 'cpu-core': 'CPU 核', simd: 'SIMD、SIMT 与 lane 空转', memory: '内存带宽', 'gpu-arch': 'GPU 结构', tiling: '分块与矩阵单元', 'vex-opencl': 'VEX 与 OpenCL 的分工', 'cop-terrain': 'COP 地形性能实测', power: '晶体管与能耗' };
+const RULE = { I: '元规律 I · 解析：每一层都把上一层的名字降级成下一层的地址', III: '元规律 III · 局部性：所有性能设计都在对抗数据搬运，而不是算力' };
+const yOf = i => Y0 + i * 34 + (i >= SEAM ? 20 : 0);
+const cy = i => yOf(i) + RH / 2;
+const seamY = yOf(SEAM - 1) + RH + 13;
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s, dim) { const w = tw(s) + 12; return `<rect class="tg${dim ? ' dim' : ''}" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt${dim ? ' dim' : ''}" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+let sel = 2, timer = null, anim = null, pk = null;
+
+function staticLayer() {
+  let s = `<text class="cap" x="${RX}" y="24">从一行代码往下，每层把上一层的东西换成下一层的东西</text>`;
+  s += `<line class="rail" x1="22" x2="22" y1="${cy(0)}" y2="${cy(L.length - 1)}"/>`;
+  s += `<line class="seam" x1="14" x2="352" y1="${seamY}" y2="${seamY}"/>`;
+  s += `<text class="ma" x="6" y="${cy(0) - 18}">名字</text>`;
+  st.innerHTML = s;
+  let h = '';
+  L.forEach((_, i) => { h += `<rect class="hz" data-i="${i}" x="10" y="${yOf(i) - 2}" width="${RW + RX - 8}" height="${RH + 4}"/>`; });
+  hit.innerHTML = h;
+}
+
+function bracket(i0, i1, key, label, sub, on) {
+  const y0 = yOf(i0), y1 = yOf(i1) + RH, x = 358, mid = (y0 + y1) / 2;
+  let s = `<path class="br${on ? ' on' : ''}" d="M${x - 6} ${y0}H${x}V${y1}H${x - 6}M${x} ${mid}H${x + 6}"/>`;
+  s += tag(x + 10, mid - 26, label, !on);
+  s += `<text class="bt${on ? ' on' : ''}" x="${x + 10}" y="${mid + 10}">${sub}</text>`;
+  return s;
+}
+
+function draw() {
+  let s = '';
+  L.forEach((r, i) => {
+    const on = i === sel, y = yOf(i);
+    s += `<rect class="rw${on ? ' on' : ''}" x="${RX}" y="${y}" width="${RW}" height="${RH}"/>`;
+    s += `<text class="rn${on ? ' on' : ''}" x="${RX + 10}" y="${y + 18}">${r.n}</text>`;
+    s += `<text class="rd${on ? ' on' : ''}" x="${RX + 92}" y="${y + 18}">${r.d}</text>`;
+    s += `<circle class="dt${on ? ' on' : ''}" cx="22" cy="${cy(i)}" r="${on ? 5 : 3.5}"/>`;
+    if (on) s += `<circle class="ring" cx="22" cy="${cy(i)}" r="9"/>`;
+  });
+  const rr = L[sel].rule;
+  s += bracket(2, SEAM - 1, 'I', '元规律 I · 解析', '名字降级成地址', rr === 'I');
+  s += bracket(SEAM, L.length - 1, 'III', '元规律 III · 局部性', '对抗搬运，不是算力', rr === 'III');
+  s += tag(368, seamY - 9, '接缝 · 内存墙', !(sel === SEAM - 1 || sel === SEAM));
+  if (pk !== null) s += `<circle class="pk" cx="22" cy="${pk.toFixed(1)}" r="4.5"/>`;
+  dy.innerHTML = s;
+  readout();
+}
+
+function link(p) { return `<a href="${p}.html">${T[p]}</a>`; }
+function readout() {
+  const r = L[sel];
+  ro.innerHTML = `第 ${sel + 1} 层 / ${L.length}　${r.n}` +
+    `<span>降级：${r.down}</span>` +
+    `<span>Houdini 里：${r.h}</span>` +
+    (r.rule ? `<span>${RULE[r.rule]}</span>` : `<span>还没进栈：这一层决定要不要写成 VEX</span>`) +
+    `<span>页：${r.p.length ? r.p.map(link).join(' · ') : '本页'}</span>`;
+}
+
+function stop() {
+  if (timer) { clearInterval(timer); timer = null; }
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  pk = null;
+  const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '▶ 一路走下去';
+}
+function go(i) { sel = Math.max(0, Math.min(L.length - 1, i)); draw(); }
+
+function play() {
+  const b = root.querySelector('[data-op=play]');
+  b.classList.add('on'); b.textContent = '❚❚ 暂停';
+  const per = 1100, t0 = performance.now();
+  sel = 0;
+  const frame = now => {
+    const k = (now - t0) / per;
+    if (k >= L.length - 1) { pk = null; anim = null; sel = L.length - 1; draw(); b.classList.remove('on'); b.textContent = '▶ 一路走下去'; return; }
+    const i = Math.floor(k), f = k - i;
+    const e = f < 0.35 ? 0 : (f - 0.35) / 0.65;
+    pk = cy(i) + (cy(i + 1) - cy(i)) * e;
+    sel = e > 0.98 ? i + 1 : i;
+    draw();
+    anim = requestAnimationFrame(frame);
+  };
+  anim = requestAnimationFrame(frame);
+}
+
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target.closest('[data-i]'); if (!t || t.dataset.i === undefined) return;
+  stop(); go(+t.dataset.i);
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'up') { stop(); go(sel - 1); }
+  else if (op === 'down') { stop(); go(sel + 1); }
+  else if (op === 'play') { if (anim) { stop(); draw(); return; } stop(); play(); }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="三个判断">三个判断</h2>
+<p>下面三条是分拣时把各页串起来得出的判断（补写），引号里是各页的原文。</p>
+<p>第一，整条线只靠两句话串起来，两句都已经在原页里。上半段（编译栈、数据栈）是下面的元规律 I：“每一层都在做同一件事，把上一层的名字降级成下一层的地址”；下半段（CPU、内存、GPU）是元规律 III：“所有性能设计都在对抗数据搬运，而不是算力”，Cell 页说的是同一件事：“计算便宜，搬数据才贵”。两段的接缝就是<a href="data-stack.html">数据栈</a>第 12 节”内存墙”，所以硬件那些页不是另一个话题，是数据栈往下的续集。这也是本页当整条线入口的原因。</p>
+<p>第二，CPU 和 GPU 的所有差别都是同一个取舍：晶体管花在”猜”（乱序、分支预测、大缓存）还是花在”算”（更多 lane，靠海量线程轮换藏延迟）。Cell 是把”猜”全砍掉、把搬运交给程序员的极端；架构图页的面积估算说”干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑却占了将近三分之一”；到晶体管这一层，同一个取舍变成 CPU 关键路径用低阈值电压冲频率、GPU 大面积用高阈值电压压漏电，能耗页的 V-f 曲线就是它的结果。所以 <a href="cpu-core.html">CPU 核</a>、<a href="gpu-arch.html">GPU 结构</a>、<a href="power.html">晶体管与能耗</a> 是一根线，不是几个话题。</p>
+<p>第三，VEX 和 OpenCL 之争不是语言之争，是数据结构之争。opencl和vex 页的结论：“真正拦住它的不是编译速度，而是数据结构”。拓扑编辑结果数量不定，留给 VEX；规整的数值迭代上 OpenCL；两者之间用 CSR（偏移数组 + 索引数组）和 Prefix Sum（先算数量、再分配、再填充）接起来，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。COP 实测给了数字：GPU 上轻量节点都在 1 ms 以下，CPU 上坡度遮罩反而慢 35 倍。<a href="node-vs-vex.html">节点 vs VEX</a> 是同一类判断在节点图这一层的版本：边界划在哪里，看的是局部性，不是数量。</p>
+<h2 id="为什么拿-hdk-和-vex-当标本">为什么拿 HDK 和 VEX 当标本</h2>
+<p>想搞明白一个成熟的语言和编译器是怎么搭起来的。</p>
+<p>获得一个 VEX 并行运算的心智模型。</p>
+<p>借 HDK 这个复杂系统当标本柜，把抽象的计算机知识挂载到一个摸得着的东西上。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>页</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="compile.html">编译栈：VEX 表达式 → 执行</a></td>
+<td>DSO 注册 · 签名语法 · VexOp 回调与纯度声明 · vcc 前端与 AST · 上下文裁剪 · 纯函数约束 · 运行时与 LLVM JIT · 并行与 SIMD 后端</td>
+</tr>
+<tr class="even">
+<td><a href="data-stack.html">数据栈：模拟状态 → 字节</a></td>
+<td>纵链 SIM_Geometry → 页 · 属性与 ATI · 内存布局 · 分页与写时复制 · 索引映射与命名陷阱 · 并行调度 · 访问档位与间接层代价 · 几何遍历 · 状态与上下文绑定 · 内核与调度分离 · 查询结构 · 内存墙 · CS 标本柜</td>
+</tr>
+</tbody>
+</table></div>
+<p>两条栈和它们之间的接缝（原页框图）：</p>
+<pre class="txt"><code>编译栈（符号 → 地址）
+  DSO + newVEXOp ──弹出──▶ 函数表（签名 → 函数指针）
+  VEX 代码 → vcc（词法 · AST · 语义查表）→ 字节码 → 运行时（指针；可选 LLVM 4.0.1 JIT）→ TBB 多线程 · SIMD
+                         ▲
+              接缝一：函数表（函数名 ↔ C++ 代码）
+              接缝二：属性绑定（变量名 ↔ 页数据）
+                         ▼
+数据栈（索引 → 字节）
+  SIM_Geometry → GU_DetailHandle → GEO_Detail → GA_Detail → AttributeDict → GA_ATINumeric → GA_PageArray
+  GA_Index → GA_Offset → 页号 + 页内偏移（1024 元素 / 页，tuple 交错，写时复制，常量页）
+  SplittableRange 不跨页 → UTparallelFor / GAparallelForEachPage
+  查询结构：点 BVH · 图元 BVH · R-tree · 点云缓存（KD-tree） · VDB 树 · 分 tile 稠密网格 · 空间哈希</code></pre>
+<p>这张框图停在”TBB 多线程 · SIMD”和”页数据”，再往下就是页首骨架里 CPU、内存、GPU、晶体管那几层，接缝是下面的元规律 III（补写）。</p>
+<p>I. 解析：每一层都在做同一件事，把上一层的名字降级成下一层的地址。编译栈是”函数名 → 签名 → 函数指针”，数据栈是”GA_Index → GA_Offset → 页 + 页内偏移”，两条栈是这个模式的两次实例化。推论是解析的时刻可以移动：存储层把决定往后拖到写入时才定，换来增删的灵活；访问层再把决定往前挪，数据栈第 7 节的六个访问档位就是同一个”提前承诺换速度”动作的六档。</p>
+<ol start="2" type="I">
+<li><p>注册：一切扩展点都是”构建一次 → 登记进表 → 按名查询”，如 <code>newVEXOp</code>、<code>newSopOperator</code>、<code>GA_AttributeDict</code>。两条栈之间的接缝有两处：函数表把函数名接到 C++ 代码上，属性绑定把变量名接到页数据上。空间加速结构是”首次查询时构建、之后缓存”，属于缓存，而不是注册。</p></li>
+<li><p>局部性：所有性能设计都在对抗数据搬运，而不是算力。分页、不跨页切分、按页批读写、tuple 交错、写时复制、VDB 固定深度块、内存墙下的宽向量空转，都是一个原因的不同表现。</p></li>
+<li><p>内核与调度分离：同一个纯内核，可以放进不同尺度的调度里。VEX 内核只读快照、只写自己；SOP 计算一次，DOP 放进子步循环，PDG 把整个计算当作一个任务。SOP 与 Gas 共用容器和运算原语，调度外壳各写各的。纯函数是这条规律成立的前提：VEX 禁止闭包与全局访问，不是语言缺陷，而是并行能力的前提。</p></li>
+</ol>
+<h2 id="切问题的方法先找出被混在一起的两个成本">切问题的方法：先找出被混在一起的两个成本</h2>
+<p>遇到为什么 A 比 B 快这类问题，单轴只能排序，得到的是一条要死记的经验；</p>
+<p>找出被混在一起的两个成本，就能定位它落在哪个象限，进而推出它在什么情况下会输。每组轴的两端都不能同时最优，所以判断不是”选哪个更好”，而是”这次落在哪边”。</p>
+<p>数据搬运、稳定与紧凑、表达与可分析，是元规律 I（解析）的切面。</p>
+<p>一次与每次、共享与隔离，是元规律 II（注册）的代价侧。</p>
+<p>搬运、空间时间、算术访存、分支谓词，是元规律 III（局部性）的展开。</p>
+<p>表达与可分析同时是元规律 IV 的前提。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>两个成本</th>
+<th>判断规则</th>
+<th>落点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>数据搬运 × 间接寻址</td>
+<td>顺序访问时两者一起降，<code>GA_PageHandle</code> 全占；随机访问只能降间接寻址，此时 <code>GA_Handle</code> 更好（依据：HDK GA Users Guide）</td>
+<td><a href="data-stack.html">数据栈</a> §7</td>
+</tr>
+<tr class="even">
+<td>一次成本 × 每次成本</td>
+<td>查询次数 × 单次节省 &gt; 构建成本，建索引、建缓存、切并行才划算，否则是负优化；<code>GA_SplittableRange</code> 的构造本身有成本，范围太小就别切（依据：同上）</td>
+<td><a href="data-stack.html">数据栈</a> §6、§11</td>
+</tr>
+<tr class="odd">
+<td>稳定标识 × 紧凑存储</td>
+<td>要跨帧、跨操作追踪同一元素，用稳定标识（<code>@id</code>）；只关心当前遍历，用紧凑序号（<code>@ptnum</code>、<code>GA_Index</code>）。两者不可兼得，所以必须有一张表来翻译，<code>GA_IndexMap</code> 就是这张表。<code>GA_Offset</code> 只在不整理碎片时稳定，defragment 会改变 vertex 的 offset（依据：同上）</td>
+<td><a href="data-stack.html">数据栈</a> §5、§9</td>
+</tr>
+<tr class="even">
+<td>表达力 × 可分析性</td>
+<td>语言每给一份自由，就夺走一份编译器能做的优化：纯函数 → 无副作用 → 无共享状态 → 能无锁按页切块 → 能批量执行</td>
+<td><a href="compile.html">编译栈</a> §6</td>
+</tr>
+<tr class="odd">
+<td>空间换时间 × 时间换空间</td>
+<td>稀疏场的两个流派：SPGrid 向系统申请巨大连续虚拟地址（<code>mmap</code> / <code>VirtualAlloc</code>），换来近乎稠密数组的固定步长对齐加载，能吃满 AVX-512 的 512 位带宽，代价是依赖 OS 特性、难以跨平台和上 GPU；OpenVDB 用分层树按需分配，省内存、跨平台、拓扑可变，代价是沿树解引用指针、向量化密度低</td>
+<td><a href="data-stack.html">数据栈</a> §11、§12；Geometry Context 的 SPGrid与openVDB 页</td>
+</tr>
+<tr class="even">
+<td>算术强度 × 访存强度</td>
+<td>算术强度低时加宽向量没有用，ALU 空转；算术强度高（矩阵迭代、光线求交）才有接近线性的加速。宽指令还可能拉低整颗 CPU 的频率许可等级，拖累同进程里的标量代码</td>
+<td><a href="compile.html">编译栈</a> §8；<a href="data-stack.html">数据栈</a> §12</td>
+</tr>
+<tr class="odd">
+<td>分支 × 谓词</td>
+<td>分歧粒度小、两条路径都便宜，用谓词（掩码，全部算完按掩码选）反而更省；一边极贵或分歧粒度大，用分支。AVX-512 的 8 个掩码寄存器让几乎所有运算都能条件执行</td>
+<td><a href="compile.html">编译栈</a> §8</td>
+</tr>
+<tr class="even">
+<td>共享 × 隔离</td>
+<td>读多写少就共享，写频繁就隔离，或者用写时复制把隔离推迟到真正写入时</td>
+<td><a href="data-stack.html">数据栈</a> §4；<code>GU_DetailHandle</code>、sim data 被多个 sim object 引用</td>
+</tr>
+</tbody>
+</table></div>
+<p>表里的”§“是原页的节号，合并成讲解页后节号可能对不上，按标题找（补写）。</p>
+<h2 id="另一组方法论">另一组：方法论</h2>
+<p>方法论那组和这条线没有交点，是整理所有笔记时用的原则和背景：<a href="compression.html">压缩与塌缩</a>（主文）、<a href="intuition.html">直觉</a>、<a href="structure.html">结构与解构</a>、<a href="perspective.html">视角主义</a>、<a href="semantic.html">语义元</a>、<a href="category.html">范畴论</a>、<a href="physics.html">物理理论层级</a>、<a href="lean4.html">Lean 4</a>、<a href="transformer.html">Transformer 与还原论</a>、<a href="ai-essence.html">AI 的本质</a>、<a href="mental.html">心理模型</a>、<a href="hegel.html">黑格尔</a>。</p>
+<blockquote class="src"><p>原笔记（1 篇）：MOC · HDK 与 VEX</p>
+</blockquote>
+</article>
+<nav class="pn"><div></div><a class="n" href="node-vs-vex.html"><span>02 →</span>节点 vs VEX：什么时候该收进 wrangle</a></nav>
+</main>
+</body>
+</html>

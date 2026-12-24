@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU 结构：SM、warp 与寄存器预算 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="memory.html" aria-label="上一篇">←</a><span class="dim mono">11 / 25</span><a href="tiling.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>11</b>　硬件与底层 · GPU　·　引用 4 篇笔记</div><h1>GPU 结构：SM、warp 与寄存器预算</h1></div>
+<article>
+<p>CPU 把晶体管花在控制逻辑和大缓存上，追求单线程延迟最低；GPU 把晶体管花在海量简单的执行通道上，靠成千上万个线程轮流执行来藏住访存延迟。这样做的代价落在寄存器上：每个线程的寄存器都要常驻芯片，所以一个 SM 的寄存器堆有 256 KB，比 L1 的 128 KB 还大，而且它是一份预算，每个线程用得越多，同时能驻留的 warp 就越少。</p>
+<h2 id="图例和总体思路">图例和总体思路</h2>
+<p>画架构图时用的图例：“橙色是控制，绿色是执行，紫色 SRAM（缓存 / 寄存器），黄色 Tensor 乘加单元，粉色 RT Core，灰色 I/O / 内存。”“控制 执行 寄存器是通用的”：不管 CPU 还是 GPU，拆开都是这三样，差别只在三样各占多少。</p>
+<p>原页带两张照真实硬件画的交互图，GB203-GPU-interactive.html 和 Morpheus-Core-CPU-LPDDR6-LPCAMM2-native-blocks.html，是附件，在原页里，这里看不到。下面那张图只重画了其中寄存器预算这一块。</p>
+<ul>
+<li>CPU：少量强大的核心，追求单线程延迟最低。大量晶体管花在控制逻辑（分支预测、乱序执行）和大缓存上。</li>
+<li>GPU：海量简单的执行通道，追求总吞吐最高。靠成千上万个线程轮流执行来隐藏访存延迟，而不是靠大缓存。</li>
+</ul>
+<p>这个取舍一直往下延伸到晶体管：CPU 关键路径用偏低阈值电压的晶体管冲频率，GPU 大面积用偏高阈值电压的晶体管压漏电，原因是总功耗 ≈ C·V²·f + 单管漏电 × 晶体管数，GPU 晶体管数量太大，必须压住漏电这一项。器件层的细节挪到了 <a href="power.html">晶体管与能耗</a>。CPU 这一侧”猜还是算”的完整讨论见 <a href="cpu-core.html">CPU 核</a>。</p>
+<h2 id="sm控制-计算-存储">SM：控制 + 计算 + 存储</h2>
+<p>Streaming Multiprocessor（SM）的本质，就是把控制电路（调度器）、计算电路（流处理器）和存储电路（寄存器等）封装在一起的完整物理计算单元：</p>
+<pre class="txt"><code>SM = 控制（Warp 调度器）+ 计算（流处理器 + Tensor Core）+ 存储（寄存器文件 + Shared Memory）</code></pre>
+<p>控制单元是 Warp 调度器：监控哪些 warp（32 个线程的集合）的数据已经准备好，每个时钟周期把指令派发给计算单元。计算单元里，流处理器（CUDA Core）做基础的 FP32 浮点和 INT32 整数运算，Tensor Core 做矩阵乘加，RT Core 做光线求交。一个 SM 里通常有 128 个 CUDA Core、4 个 Tensor Core，这是 Ampere 以后消费级卡的数字，别的代际和数据中心卡不一样。存储单元里，寄存器离计算单元最近、最快，给每个线程存计算中的临时变量；共享内存（Shared Memory / L1）是同一个 SM 里所有线程都能读写的片上存储。GPU 芯片就是把几十上百个这样的 SM 拼在同一块硅片上，再接上片外显存。</p>
+<h2 id="gb203-的数字rtx-5080">GB203 的数字（RTX 5080）</h2>
+<p>整体规格：84 个 SM（7 GPC × 12 SM），每个 SM 128 个 CUDA Core，共 10,752 个；336 个第五代 Tensor Core（每 SM 4 个），84 个第四代 RT Core；L2 共 64 MB；显存是 8 颗 GDDR7（每颗 2 GB / 32-bit），共 256-bit，带宽 960 GB/s。</p>
+<p>L2 是分片的，不是一整块。物理上分成 8 片、每片 8 MB，中间由交叉开关（XBAR）把所有 GPC 连到所有 L2 片。数量是一一对应的：8 颗 GDDR7 → 8 个 32-bit 显存控制器 → 8 片 L2。地址交错分布在各片上，对程序来说仍是一个统一的 64 MB L2。</p>
+<p>单个 SM 分成 4 个分区。每个分区有 1 个 Warp 调度器，一次调度 32 个线程（1 个 warp），对应分区里的 32 个 CUDA Core，所以每个 SM 共 4 × 32 = 128 个。寄存器堆每分区 64 KB，整个 SM 256 KB，“比 L1 的 128 KB 还大。这是’用海量线程隐藏延迟’的代价：每个线程的寄存器都要常驻在芯片上”。L1 / 共享内存 128 KB、4 个纹理单元、1 个 RT Core 由整个 SM 共享。</p>
+<p>两个常见误解。第一，CUDA Core 不是独立的小核心：所谓”32 个 CUDA Core”，其实是一个 32 路宽的 SIMD 执行单元里的 32 条通道，共用一个 Warp 调度器，同一时刻执行同一条指令。“GPU 的核心和 CPU 的核心是两回事。”一个 warp 里分支走向不同时有的 lane 只能空等，见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>。第二，Tensor Core 不是一个实心大块：内部是一片乘加单元（MAC）阵列，一条矩阵指令由整个 warp 协同发出，一次算完一个小矩阵块的 D = A × B + C。阵列的具体规模 NVIDIA 没有公开。这个块的形状怎样反过来约束软件的分块，见 <a href="tiling.html">分块与矩阵单元</a>。</p>
+<h2 id="寄存器跟芯片在一块">寄存器：跟芯片在一块</h2>
+<p>寄存器和显存在物理位置、制造工艺、容量和访问速度上都不一样。“跟芯片在一块”在芯片设计里叫片上存储（On-Chip Memory）；显存（GDDR6X、GDDR7、HBM3）绝大多数是片外存储（Off-Chip Memory）。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>寄存器</th>
+<th>显存（VRAM / GDDR / HBM）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>物理位置</td>
+<td>芯片内部，直接集成在 SM 和 ALU 旁边</td>
+<td>芯片外部，通过 PCB 走线或中介层接在 GPU 核心周围</td>
+</tr>
+<tr class="even">
+<td>存储介质</td>
+<td>SRAM，直接由晶体管构成</td>
+<td>DRAM，靠电容存电荷，需要刷新</td>
+</tr>
+<tr class="odd">
+<td>访问延迟</td>
+<td>约 0 ~ 1 个时钟周期</td>
+<td>约 200 ~ 800 个时钟周期（量级，待查具体型号）</td>
+</tr>
+<tr class="even">
+<td>容量</td>
+<td>整块 GPU 加起来几十 MB 量级（GB203 是 256 KB × 84 ≈ 21 MB）</td>
+<td>通常 12 GB ~ 96 GB 甚至更高</td>
+</tr>
+<tr class="odd">
+<td>分工</td>
+<td>存当前指令涉及的几个变量</td>
+<td>存模型参数、纹理、帧缓冲</td>
+</tr>
+</tbody>
+</table></div>
+<p>CUDA Core 一秒钟运算几万亿次，如果每次加法或乘法都去片外显存取数，它大部分时间都在停工等数据。所以存储做成了几级：</p>
+<ol type="1">
+<li>显存（片外）是大型仓库：容量大，但离工厂远，运货要时间。</li>
+<li>L2 / 共享内存（片上）是车间的配货架：小一些，但离流水线近。</li>
+<li>寄存器（片上最核心的区域）是工人（CUDA Core）手里的工具盘：单线程只有几十到几百字节的配额，但拿起就能用。</li>
+</ol>
+<p>数据的流向：</p>
+<pre class="txt"><code>显存 (VRAM) ──显存位宽总线──▶ L2 ──片内网络──▶ SM 寄存器 ──▶ CUDA Core / Tensor Core</code></pre>
+<p>只有进了寄存器才能算：数据加载进寄存器之后，CUDA Core 和 Tensor Core 才能对它做加减乘除或矩阵乘加；算完写回寄存器，再逐步刷回显存。</p>
+<blockquote>
+<p>你的评论：“总位宽256bit由显存构成，也就是tile lang的基础”。256 bit 就是上面 GB203 的显存总线（8 颗 × 32 bit），它为什么是 TileLang 的基础，评论里没写，你当时想的是什么还要你补一句（待查）。Tile 的意思见 <a href="tiling.html">分块与矩阵单元</a>。</p>
+</blockquote>
+<p>32 位、64 位程序说的是寄存器的位宽，准确地说，是通用寄存器的位宽以及与之绑定的虚拟地址 / 指针位宽，不是 CPU 里所有寄存器的位宽。它决定 ALU 单次能直接对多宽的整数做原生算术或逻辑运算。通用寄存器是 32 位时，存地址的指针寄存器（指令指针 EIP、栈指针 ESP）也是 32 位，一个进程理论上最多寻址 2³² 字节 = 4 GB 的虚拟地址空间（原文这里的公式转义坏了，这里改正）。64 位系统用 64 位寄存器存指针，突破了 4 GB，目前硬件通常实现 48 到 57 位的虚拟寻址，够支持 TB 乃至 PB 级内存。（这一段你也贴在了页面评论里，内容相同，已解决。）</p>
+<h2 id="寄存器是一种预算">寄存器是一种预算</h2>
+<p>你的提问：“编程的 register 是不是就是在调用硬件的寄存器？”</p>
+<p>答案分两半。CPU 这一半：C/C++ 的 <code>register</code> 关键字只是给编译器的建议，意思是”这个变量用得很频繁，建议放在寄存器里，别放内存”，不是直接操作硬件寄存器。现代编译器自己做寄存器分配，比人判断得准，所以这个关键字基本没用了，C++17 已经删除这个用法，关键字只是保留着。真正点名某个硬件寄存器的写法是 GCC 扩展或内联汇编，平时写代码几乎碰不到。原页”比如：“后面的例子丢了，这里补一个 GCC 的显式寄存器变量（补写）：</p>
+<pre class="c"><code>// GCC 扩展：把局部变量绑到 x86-64 的 r12 寄存器（只保证在内联汇编的操作数里生效）
+register long counter asm(&quot;r12&quot;);</code></pre>
+<p>GPU 这一半：写 OpenCL / CUDA kernel 时，寄存器是一种预算，靠减少同时活跃的变量来间接控制，而不是用关键字直接调用。kernel 里的普通局部变量（<code>private</code>）默认就放在寄存器里，由编译器分配。每个线程用的寄存器越多，一个 SM / CU 上能同时跑的线程就越少（occupancy 下降）。寄存器不够用时，编译器把变量溢出（spill）到很慢的显存里，性能会明显掉。</p>
+<p>把这份预算按 GB203 的数字算一遍（补写）：每个分区 64 KB 寄存器堆 = 16384 个 32 位寄存器。一个 warp 32 个线程，每线程用 r 个寄存器，就占 32 × r 个；硬件按每线程 8 个一档向上取整分配，每线程最多 255 个（待查，按 CUDA 文档对这一代消费级卡的说明）。所以每个分区能驻留的 warp 数是 16384 ÷ (32 × r 取整)，同时不超过每分区 12 个（每 SM 48 个 warp 的上限，同样待查）。每线程 32 个寄存器时一个分区装得下 16 个 warp，被 12 的上限卡住，occupancy 100%；64 个时只装 8 个，67%；128 个时 4 个，33%；用满 255 个时只剩 2 个，17%。warp 少了，调度器在某个 warp 等显存的几百个周期里就找不到别的 warp 可以切，执行通道只能空转。这就是”用海量线程隐藏延迟”的另一面：线程要多，每个线程就只能分到很小的工具盘。</p>
+<figure class="f-cl-gpu-arch box"><span class="tag">图 · 寄存器预算与驻留 warp</span>
+<style>
+.f-cl-gpu-arch{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-gpu-arch svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-gpu-arch .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-gpu-arch button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-gpu-arch button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-gpu-arch button.main,.f-cl-gpu-arch button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-gpu-arch input[type=range]{accent-color:var(--acc);width:150px}
+.f-cl-gpu-arch label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-cl-gpu-arch .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-gpu-arch .ro span{display:block;color:var(--mute)}
+.f-cl-gpu-arch .tg{fill:var(--accfill)}
+.f-cl-gpu-arch .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-gpu-arch .pl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-gpu-arch .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-gpu-arch .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-gpu-arch .fr{fill:none;stroke:var(--line);stroke-width:.6}
+.f-cl-gpu-arch .w0{fill:var(--acc);opacity:.85}
+.f-cl-gpu-arch .w1{fill:var(--acc);opacity:.45}
+.f-cl-gpu-arch .wb{fill:none;stroke:var(--ink);stroke-width:.6}
+.f-cl-gpu-arch .frame{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-gpu-arch .l1{fill:var(--plane);stroke:var(--rule);stroke-width:1}
+.f-cl-gpu-arch .is{fill:var(--acc)}
+.f-cl-gpu-arch .id{fill:none;stroke:var(--line);stroke-width:.8}
+.f-cl-gpu-arch .tk{stroke:var(--rule);stroke-width:1}
+.f-cl-gpu-arch .ld{stroke:var(--mute);stroke-width:.7;fill:none}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="一个 SM 的四个分区，每个分区 64 KB 寄存器堆画成 128 个格子，驻留的 warp 按每线程寄存器数占格；下面是分区 0 的调度器最近 44 个周期（一个"算 4 拍 + 等 40 拍"的周期）是发射还是空等">
+<g class="f-cl-gpu-arch-st"></g>
+<g class="f-cl-gpu-arch-dy"></g>
+</svg>
+<div class="ctl">
+<label>每线程寄存器 <i style="font:italic 13px Georgia,serif">r</i> <input type="range" min="8" max="255" step="1" value="64" id="f-cl-gpu-arch-r"> <span id="f-cl-gpu-arch-rv">64</span></label>
+<button type="button" data-r="32">32</button>
+<button type="button" data-r="64">64</button>
+<button type="button" data-r="128">128</button>
+<button type="button" data-r="255">255</button>
+<button type="button" class="main" data-op="play">播放</button>
+<button type="button" data-op="step">单步 1 周期</button>
+</div>
+<p class="ro" id="f-cl-gpu-arch-ro"></p>
+<figcaption>上面是 GB203 一个 SM 的四个分区，每个分区的 64 KB 寄存器堆画成 128 格（一格 512 B = 128 个 32 位寄存器）；深浅相间的紫块是驻留的 warp，每个 warp 占 32 × r 个寄存器。拖滑块看 r 变大时一个分区装得下的 warp 变少。下面是分区 0 的调度器最近 44 个周期（一个"算 4 拍 + 等 40 拍"的周期）：按播放或单步，看 warp 少时调度器找不到可切的 warp 而空等。延迟数字是玩具（算 4 拍、等显存 40 拍），每线程 8 个一档取整和每 SM 48 个 warp 的上限按 CUDA 文档，待查。</figcaption>
+<script>
+{
+/*CORE*/
+const REG = 16384, MAXW = 12, K = 4, L = 40, HIST = 44;           // 每分区 16384 个 32 位寄存器；每分区最多 12 个 warp
+function rounded(r) { return Math.min(256, Math.ceil(r / 8) * 8); }  // 每线程按 8 个一档分配，255 → 256
+function fit(r) { return Math.floor(REG / (32 * rounded(r))); }      // 寄存器够放几个 warp
+function warps(r) { return Math.min(MAXW, fit(r)); }
+function theory(n) { return Math.min(1, n * K / (K + L)); }          // 玩具：每个 warp 算 K 拍、等 L 拍
+function makeSim(n) {
+  const ws = []; for (let i = 0; i < n; i++) ws.push({ c: K, w: 0 });
+  return { ws, ptr: 0, hist: [] };
+}
+function tick(s) {
+  for (const w of s.ws) if (w.w > 0 && --w.w === 0) w.c = K;
+  let hit = -1; const n = s.ws.length;
+  // 先让上一拍的 warp 接着发（它还没卡住），卡住了再按顺序找下一个就绪的 warp
+  for (let j = 0; j < n; j++) { const i = (s.ptr + j) % n; if (s.ws[i].w === 0 && s.ws[i].c > 0) { hit = i; break; } }
+  if (hit >= 0) { const w = s.ws[hit]; if (--w.c === 0) { w.w = L; s.ptr = (hit + 1) % n; } else s.ptr = hit; }
+  s.hist.push(hit >= 0 ? hit : -1); if (s.hist.length > HIST) s.hist.shift();
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-gpu-arch');
+const st = root.querySelector('.f-cl-gpu-arch-st'), dy = root.querySelector('.f-cl-gpu-arch-dy');
+const ro = root.querySelector('#f-cl-gpu-arch-ro'), sl = root.querySelector('#f-cl-gpu-arch-r'), rv = root.querySelector('#f-cl-gpu-arch-rv');
+const PX = 22, PW = 128, CW = 14, CH = 8, GY = 56, SX = 30, SY = 252, SC = 11;
+let r = 64, sim = null, timer = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function staticLayer() {
+  let s = tag(14, 8, '一个 SM · 4 分区 × 64 KB 寄存器堆');
+  s += `<text class="mt" x="330" y="21">warp</text><text class="pl" x="368" y="21">= 32 × </text><text class="mt" x="420" y="21">r</text><text class="pl" x="430" y="21"> × 4 B</text>`;
+  for (let p = 0; p < 4; p++) {
+    const x = PX + p * PW;
+    s += `<text class="pl" x="${x}" y="${GY - 8}">分区 ${p} · 64 KB</text>`;
+    s += `<rect class="frame" x="${x - 2}" y="${GY - 2}" width="${8 * CW + 4}" height="${16 * CH + 4}"/>`;
+  }
+  // L1 和寄存器堆的大小对比：L1 128 KB 画成寄存器总宽的一半
+  const l1w = (4 * PW - 16) / 2;
+  s += `<rect class="l1" x="${PX - 2}" y="196" width="${l1w}" height="22"/><text class="pl" x="${PX + 6}" y="211">L1 / 共享内存 128 KB · 全 SM 共享</text>`;
+  s += `<path class="ld" d="M${PX + l1w + 4} 207 H${PX + l1w + 18}"/><text class="zh" x="${PX + l1w + 22}" y="211">寄存器堆合计 256 KB，比 L1 还大</text>`;
+  s += tag(14, 228, '分区 0 的调度器 · 每周期发射还是空等');
+  for (let k = 0; k <= HIST; k += 11) {
+    const x = SX + k * SC;
+    s += `<line class="tk" x1="${x}" x2="${x}" y1="${SY + 16}" y2="${SY + 20}"/>`;
+    s += `<text class="pl" x="${x}" y="${SY + 32}" text-anchor="middle">${k === HIST ? '现在' : '−' + (HIST - k)}</text>`;
+  }
+  s += `<rect class="is" x="${SX}" y="294" width="10" height="10"/><text class="pl" x="${SX + 14}" y="303">发射</text>`;
+  s += `<rect class="id" x="${SX + 60}" y="294" width="10" height="10"/><text class="pl" x="${SX + 74}" y="303">空等</text>`;
+  s += `<text class="zh" x="${SX + 130}" y="303">玩具延迟：每个 warp 算 4 拍，就要等显存 40 拍</text>`;
+  st.innerHTML = s;
+}
+
+function reset() {
+  sim = makeSim(warps(r));
+  for (let i = 0; i < 200; i++) tick(sim);   // 先跑到稳态，打开时就有一段有意义的时间线
+}
+
+function draw() {
+  const rr = rounded(r), n = warps(r), f = fit(r), cells = rr / 4;   // 一个 warp 占几格（一格 128 个寄存器）
+  let s = '';
+  for (let p = 0; p < 4; p++) {
+    const x0 = PX + p * PW;
+    for (let c = 0; c < 128; c++) {
+      const col = c % 8, row = Math.floor(c / 8), k = Math.floor(c / cells);
+      const cls = k < n ? 'w' + (k % 2) : 'fr';
+      s += `<rect class="${cls}" x="${x0 + col * CW + .5}" y="${GY + row * CH + .5}" width="${CW - 1}" height="${CH - 1}"/>`;
+    }
+  }
+  const busy = sim.hist.filter(h => h >= 0).length;
+  for (let i = 0; i < sim.hist.length; i++) {
+    const x = SX + (HIST - sim.hist.length + i) * SC;
+    s += `<rect class="${sim.hist[i] >= 0 ? 'is' : 'id'}" x="${x + .5}" y="${SY}" width="${SC - 1}" height="14"/>`;
+  }
+  dy.innerHTML = s;
+  const occ = Math.round(4 * n / 48 * 100), th = Math.round(theory(n) * 100);
+  ro.innerHTML = `每线程 r = ${r}（按 8 取整 ${rr}）　每 warp ${32 * rr} 个寄存器 = ${32 * rr * 4 / 1024} KB` +
+    `<span>每分区驻留 ${n} 个 warp（寄存器够放 ${f}，上限 12）→ 整个 SM ${4 * n} / 48 个，occupancy ${occ}%${f > MAXW ? '；剩下的寄存器空着，卡住的是 warp 上限' : ''}</span>` +
+    `<span>调度器最近 ${sim.hist.length} 周期发射 ${busy} 次 = ${Math.round(busy / Math.max(1, sim.hist.length) * 100)}%（玩具估算 min(1, ${n} × 4 ÷ 44) = ${th}%）</span>` +
+    `<span>${n * K >= K + L ? 'warp 够多：一个 warp 去等显存，调度器就切到另一个，空等被藏住。' : 'warp 太少：所有 warp 都在等显存时，调度器没有可切的，32 条 lane 一起空转。每线程少用几个寄存器，就能多驻留几个 warp。'}</span>`;
+}
+
+function setR(v) { r = Math.max(8, Math.min(255, v | 0)); sl.value = String(r); rv.textContent = String(r); reset(); draw(); }
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); if (b) b.textContent = '播放'; }
+sl.addEventListener('input', () => setR(+sl.value));
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b) return;
+  if (b.dataset.r !== undefined) { setR(+b.dataset.r); return; }
+  const op = b.dataset.op;
+  if (op === 'step') { stop(); tick(sim); draw(); }
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.textContent = '暂停';
+    timer = setInterval(() => { tick(sim); draw(); }, 120);
+  }
+});
+staticLayer(); setR(64);
+}
+</script>
+</figure>
+<h2 id="cpu-这一侧morpheus-core">CPU 这一侧：Morpheus Core</h2>
+<p>拿 CPU 对照看”少量强大的核心”在硅片上长什么样。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>项目</th>
+<th>内容</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>每个 CCD</td>
+<td>12 核，共享 48 MB L3，TSMC N2</td>
+<td>未确认（泄露信息）</td>
+</tr>
+<tr class="even">
+<td>晶体管</td>
+<td>N2 是 GAA 纳米片，已经不是 FinFET；GB203 用 TSMC 4N，仍是 FinFET</td>
+<td>工艺代号未确认</td>
+</tr>
+<tr class="odd">
+<td>内存</td>
+<td>据称可能在 2027 年末用 LPDDR6 / LPCAMM2</td>
+<td>未确认</td>
+</tr>
+</tbody>
+</table></div>
+<p>LPDDR6 是内存技术，LPCAMM2 是模块形态。JEDEC 2024 年的材料把 LPDDR6 CAMM2 列作后续方向，Micron 现有的 LPCAMM2 产品用的是 LPDDR5X，图里的 LPDDR6 版本不是已发布的产品规格（两处出处链接在原页）。</p>
+<p>L3 也是分片的：物理上每个核心旁边一片，12 片 × 4 MB，逻辑上 12 个核心共享整个 L3。L3 区域里有几排 TSV（硅通孔），是给 3D V-Cache 叠层用的接口。图里各 CCD 经 IFoP / Infinity Fabric 连到 I/O Die，CCD 之间不直接连，通信经 I/O Die 中转。</p>
+<p>单个核心的物理排布参照 Zen 5 的 die shot，从芯片边缘往中心依次是：FPU（浮点 / 向量执行单元）→ 前端、调度、整数单元、L1 → L2 → L3。FPU 放在最外侧，因为它最热；L2 放在最内侧，朝向共享的 L3。</p>
+<p>单个核心的近似面积比例（含 L2，按 Zen 5 die shot 估算，误差可能有几个百分点）：FPU 约 28%，是最大的逻辑块；L2 1 MB 约 24%；前端（含 L1I）约 18%；乱序引擎约 13%；L1D / 读写单元约 8%；整数 ALU 只有约 7%。整个 CCD 里核心约占一半，L3 约占四分之一多，其余是 IFoP、SMU 等。</p>
+<p>“最反直觉的一点：干大部分日常计算的整数 ALU 反而是核心里最小的一块，控制逻辑（前端 + 乱序引擎）却占了将近三分之一。”这就是”少量强大的核心”在硅片上的真实样子。Zen 6 换到 N2 后，逻辑缩得比 SRAM 多，缓存占比大概率还会更高。FPU 是执行器，算浮点和 SIMD 向量，不是存储，它旁边的向量寄存器才是存数据的地方；ALU 是整数执行单元，算整数、地址和逻辑判断。</p>
+<h2 id="显微镜下的三种纹理">显微镜下的三种纹理</h2>
+<p>SRAM（缓存、寄存器堆、微操作缓存）是很多小阵列拼成的规则格子；控制区内部也嵌着大块 SRAM，比如微操作缓存和乱序引擎的物理寄存器堆。随机逻辑（前端、调度等控制电路）由 EDA 工具自动布局成成千上万个标准单元，看起来是没有规律的颗粒。数据通路（浮点 / 向量单元）是很多条并排重复的 lane，呈现规则的条纹。</p>
+<blockquote class="src"><p>原笔记（4 篇）：依照真实硬件绘制的架构图、Streaming Multiprocessor、寄存器、寄存器编程</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="memory.html"><span>← 10</span>内存带宽</a><a class="n" href="tiling.html"><span>12 →</span>分块与矩阵单元</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>连通分量与分岛 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="sdf-boolean.html" aria-label="上一篇">←</a><span class="dim mono">27 / 36</span><a href="particles-to-volume.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>27</b>　运算</div><h1>连通分量与分岛</h1></div>
+<article>
+<p>用户的原话：“判断几何的拓扑连通性，本质上就是把几何看作一个图，然后在这个图里做连通分量搜索。”Houdini 里 Connectivity SOP 生成 class 属性再按它着色，和物理求解器里的分岛，在底层是同一个图论模型、同一套算法：建图，遍历，每遍历到的一组节点就是一个连通分量。</p>
+<p>做法分三步。建图：从几何数据结构里抽出邻接关系。遍历：用广度优先（BFS）或深度优先（DFS）从未访问过的节点出发走一遍。划分：每次走到的一整组节点就是一个连通分量，给它一个编号。</p>
+<p>“相邻”怎么定义决定了结果，Connectivity SOP 有两种。Point 连通：两个面（Primitive）只要共享同一个点，就算相邻。Primitive 连通：两个面要共享一条完整的边，不只是一个点，才算相邻。差别在只碰一个角的情况：两个四边形只在一个角点相接，按 Point 连通是一块，按 Primitive 连通是两块。mesh 的点、边、面之间怎么互相查，见 <a href="mesh-halfedge.html">mesh 的半边与邻接</a>；把几何当成图和数组来看，见 <a href="graph.html">图与数组</a>。</p>
+<h2 id="并查集按面元合并">并查集：按面元合并</h2>
+<p>这是处理静态拓扑分岛或大规模约束合并时最省事的办法，不需要先建好点到点的邻接表。准备一个长度为点数的数组 P，初始时每个点的根指向自己，P[i] = i。然后遍历所有面元（或约束线段）：对每个面元拿到它的所有点 v₁, v₂, …, vₙ，以 v₁ 为基准，依次和 v₂ 到 vₙ 做合并。查找 Find(x)：如果 P[x] = x，x 就是根；否则沿 P 一路往上找到根，并在返回时把沿途各点的 P 直接改成根（路径压缩），这样均摊下来每次查找接近常数时间。合并 Union(x, y)：P[Find(x)] = Find(y)。最后对每个点算 Find(i)，根相同的点属于同一个连通分量。按面元的点做合并，得到的正是 Point 连通的结果。</p>
+<pre class="c"><code>// Detail Wrangle：用并查集按 Point 连通给点分岛
+int find(int parent[]; int x) {
+    int r = x;
+    while (parent[r] != r) r = parent[r];
+    while (parent[x] != r) { int nx = parent[x]; parent[x] = r; x = nx; }   // 路径压缩
+    return r;
+}
+
+int np = npoints(0);
+int parent[];
+resize(parent, np);
+for (int i = 0; i &lt; np; i++) parent[i] = i;
+
+for (int pr = 0; pr &lt; nprimitives(0); pr++) {
+    int pts[] = primpoints(0, pr);
+    for (int k = 1; k &lt; len(pts); k++) {
+        int a = find(parent, pts[0]);
+        int b = find(parent, pts[k]);
+        if (a != b) parent[a] = b;
+    }
+}
+for (int i = 0; i &lt; np; i++)
+    setpointattrib(0, &quot;island&quot;, i, find(parent, i));</code></pre>
+<p>这样得到的岛编号是根点的序号，不是从 0 连续排的，需要连续编号时再按出现顺序重映射一次。要做 Primitive 连通，就把”面元”换成节点、把”共享边”当作合并条件。</p>
+<h2 id="bfs从一个点向外扩">BFS：从一个点向外扩</h2>
+<p>需要局部查询、或者想一边走一边记录走了几步时，用 BFS。它依赖底层维护”点 → 包含它的面元”的反查表（HDK 的 GA_Topology 默认维护）。步骤：选一个未标记的起点，推入队列，记下它的分量编号；队列不空时取出一个点，查出包含它的所有面元，再收集这些面元上的点并去重，得到它的直接邻居；把其中未标记的点赋同一个编号、打上标记、推入队列；重复直到队列为空，就提取出一个完整的岛。然后从下一个未标记的点开始下一个岛。</p>
+<p>（原文说 VEX 的 neighbours() 封装了这个 BFS 逻辑，这里改正：neighbours() 只返回一个点通过边直接相连的邻居，相当于 BFS 里”查直接邻居”那一步，整个遍历要自己写循环。原文还说 BFS 用来算测地距离，这里改正：BFS 给的是走了几步（跳数），不是沿表面的真实长度；按边长算最短路要用按距离逐个确定的最短路径，真正的测地距离见 <a href="diffusion.html">扩散与拉普拉斯</a> 里的热方法。）</p>
+<h2 id="分岛与矩阵分块">分岛与矩阵分块</h2>
+<p>在物理求解器里，图的顶点是物理实体（粒子、刚体、软体顶点），边是实体之间的约束或碰撞接触。历史顺序是先有图论里无向图连通分量的概念，后来被引入刚体动力学，定名为约束岛（Constraint Islands），也叫碰撞岛。不同岛之间没有共享的顶点和边，所以它们的方程互不相干。</p>
+<p>在线性代数里，分岛等价于矩阵重排。求出每个顶点的岛编号后，按编号重新排序全局索引，相当于构造一个置换矩阵 P 做基变换：P·A·Pᵀ = diag(A₁, A₂, …, A_k)，Aₖ 是第 k 个岛内部的非零子矩阵，对角块以外全是 0。这说明各岛的子方程组完全独立，可以并发求解。（原文写作”全局求解矩阵（例如雅可比矩阵）会呈现严格的块对角结构”，这里改正：约束的局部拉伸矩阵 J 是”约束数 × 自由度数”的长方形矩阵，按岛重排行和列后是长方形的分块对角；严格方形块对角的是求解用的系统矩阵 A = J·M⁻¹·Jᵀ。）</p>
+<h2 id="volume-上的连通">Volume 上的连通</h2>
+<p>这一格原笔记缺。Volume 没有面元，邻接关系来自体素索引：一个激活体素（或 SDF 里 φ &lt; 0 的内部体素）和它的 6 个面邻居（或 18、26 个邻居）相连，在这张图上做同样的连通分量搜索，就把一个 Volume 拆成互不相连的几块。Houdini 里对应的是 VDB Segment by Connectivity，它把每一块输出成单独的 VDB，常用来把一团 SDF 拆成独立的碎块再分别处理（VDB 一览页把它列在 Clip / Activate / Segment 一类里，见 <a href="vdb-nodes.html">VDB 节点一览</a>）。Point Cloud 同样没有现成的拓扑，要先用半径查询把近邻连起来，才谈得上连通。</p>
+</article>
+<nav class="pn"><a href="sdf-boolean.html"><span>← 26</span>SDF 与布尔</a><a class="n" href="particles-to-volume.html"><span>28 →</span>粒子转 Volume</a></nav>
+</main>
+</body>
+</html>

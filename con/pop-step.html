@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POP 一步的流程 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">11 / 12</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>11</b>　POP　·　引用 6 篇笔记</div><h1>POP 一步的流程</h1></div>
+<article>
+<p>POP Solver 的一步是”解力”那一列的典型：先把所有力和阻力折算成新的速度 v 和角速度 w，再试走一步看会不会撞，决定滑、粘还是弹，最后才用改好的 v 推位置 P，然后长年龄、冻结、清理死粒子。Source、Drag、Spin、Reap 这些节点都只是挂在这条流水线某一段上的操作。</p>
+<h2 id="先看地图pop-节点按数学分五类">先看地图：POP 节点按数学分五类</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类</th>
+<th>做什么</th>
+<th>代表节点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>A. 速度积分</td>
+<td>把力、阻尼、力矩积分进 v、w，注意步长稳定</td>
+<td>POP Drag、POP Spin</td>
+</tr>
+<tr class="even">
+<td>B. 约束与接触投影</td>
+<td>碰撞后在速度或位置上做修正；粘附 / 滑动切换</td>
+<td>Collision Behavior、Sticking、Sliding</td>
+</tr>
+<tr class="odd">
+<td>C. 源与生命周期</td>
+<td>采样出生、按条件删除</td>
+<td>POP Source、Reap Particle</td>
+</tr>
+<tr class="even">
+<td>D. 场采样与检测</td>
+<td>采样 Volume / SDF / 速度场，邻域搜索（半径 / 最近 k 个）</td>
+<td>Gas Collision Detect</td>
+</tr>
+<tr class="odd">
+<td>E. 群体统计</td>
+<td>邻居加权平均 + 积分</td>
+<td>POP Flock</td>
+</tr>
+</tbody>
+</table></div>
+<p>原目录里各节点的代表方程，用纯文本重写：POP Drag 线性 dv/dt = −k·v，二次 dv/dt = −c·|v|·v，显式步进在 k、c 大时不稳，做成”按比例缩放速度”的半隐式写法更稳。POP Spin 是 dw/dt = τ/I，朝向四元数按 dq/dt = ½·(0, w)·q 推进，累积误差靠每步把 q 归一。POP Flock 的力 f = w_s·分离 + w_a·对齐 + w_c·聚合，邻域平均可看作稀疏邻接矩阵乘速度，权重要和 dt 协调否则振荡。Collision Behavior 法向反弹 v_n’ = −e·v_n，切向做摩擦。Sticking 是速度约束 v_t = 0 且 v_n ≤ 0。Sliding 把切向速度投影进摩擦锥 |f_t| ≤ μ·f_n。Gas Collision Detect 采样 SDF φ(x)，看 φ 的符号变化判断穿越，只检测不响应，插值方式影响精度。POP Source 从几何 / 图像 / 体素采样初始 x、v 和属性，随机种子决定结果可复现。Reap 是条件删除，如 t &gt; t_max 或 φ(x) &gt; 0。（原目录里”Sliding 与 XPBD 思路等价”“Flock 是拉普拉斯平滑的变体”这类类比未核实，删去。）</p>
+<figure class="f-pop-step box"><span class="tag">图 · POP 一步</span>
+<style>
+.f-pop-step{margin:2.2em 0;padding:34px 20px 18px}
+.f-pop-step svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;cursor:crosshair}
+.f-pop-step .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-pop-step button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-pop-step button:hover{border-color:var(--acc);color:var(--acc)}
+.f-pop-step button.main,.f-pop-step button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-pop-step input[type=range]{accent-color:var(--acc)}
+.f-pop-step label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-pop-step .ps-gap{width:10px}
+.f-pop-step .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-pop-step .ro span{display:block;color:var(--mute)}
+.f-pop-step .ps-box{fill:none;stroke:var(--rule);stroke-width:1}
+.f-pop-step .ps-st.on .ps-box{fill:var(--accfill);stroke:var(--accfill)}
+.f-pop-step .ps-l1{font:12px sans-serif;fill:var(--ink);text-anchor:middle}
+.f-pop-step .ps-l2{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);text-anchor:middle}
+.f-pop-step .ps-st.on .ps-l1,.f-pop-step .ps-st.on .ps-l2{fill:var(--accink)}
+.f-pop-step .ps-num{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-pop-step .ps-gd{stroke:var(--rule);stroke-width:1}
+.f-pop-step .ps-ht{stroke:var(--line);stroke-width:1}
+.f-pop-step .ps-p{fill:var(--ink)}
+.f-pop-step .ps-p.sel{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-pop-step .ps-tg{fill:var(--accfill)}
+.f-pop-step .ps-tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-pop-step .ps-it{font:italic 13px Georgia,serif;fill:var(--ink)}
+.f-pop-step .ps-zh{font:12px sans-serif;fill:var(--mute)}
+.f-pop-step .ps-ld{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="POP Solver 一步的六段流水线，粒子从发射源出生，受重力和阻力下落，撞地面，到寿命被收走">
+<g id="f-pop-step-rib"></g>
+<g id="f-pop-step-bg"></g>
+<g id="f-pop-step-pts"></g>
+<g id="f-pop-step-ann"></g>
+</svg>
+<div class="ctl">
+<button id="f-pop-step-play" class="main">播放</button>
+<button id="f-pop-step-one">单段 ▸</button>
+<button id="f-pop-step-full">整步 ▸▸</button>
+<button id="f-pop-step-reset">重置</button>
+<span class="ps-gap"></span>
+<button id="f-pop-step-d1" class="on">线性</button>
+<button id="f-pop-step-d2">二次</button>
+<button id="f-pop-step-d3">混合</button>
+<label>airresist <input type="range" id="f-pop-step-air" min="0" max="3" step="0.1" value="0.6"> <b id="f-pop-step-airv" style="font-weight:400;color:var(--ink)">0.6</b></label>
+</div>
+<p class="ro" id="f-pop-step-ro"></p>
+<figcaption>上面一条是 POP Solver 一步的六段，下面是粒子：从发射源（Source，其实就是 scatter 撒点）出生，受重力和阻力下落，撞地面后反弹。按"单段"一段一段走，紫色那颗粒子身上画出这一段改了什么：积分段改 v，碰撞预测只试走一步再把 P 恢复，响应段又改 v，直到位置积分才动 P；最后长年龄，age 超过 life 的被收走（Reap）。点任意一颗粒子可以换着看。切换线性、二次、混合三种阻力，读数里看 scale；混合档按 airresist·tinc 推进，这一点笔记里标了待查。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-pop-step');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => root.querySelector('#f-pop-step-' + id);
+const svg = root.querySelector('svg');
+const gRib = $('rib'), gBg = $('bg'), gPts = $('pts'), gAnn = $('ann'), ro = $('ro');
+function el(tag, at, par, txt) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in at) e.setAttribute(k, at[k]);
+  if (txt != null) e.textContent = txt;
+  if (par) par.appendChild(e);
+  return e;
+}
+function clear(g) { while (g.firstChild) g.removeChild(g.firstChild); }
+
+// ---------- 数值核心（不依赖 DOM） ----------
+const DT = 1 / 24, G = -9.8, M = 1, E = 0.45, RATE = 30, VMAX = 20;
+const STAGES = [
+  ['外力', 'Σf', '没改：只收集 Σf'],
+  ['力/力矩积分', '改 v w', 'v（v += dt·Σf/m，再乘阻力 scale）'],
+  ['碰撞预测', '试走·恢复 P', '没改：试走 P_old + v·dt 只为检测，P 恢复'],
+  ['碰撞响应', '改 v', 'v（撞到的反弹：v_n\' = −e·v_n）'],
+  ['位置积分', '改 P', 'P（P = P_old + v·dt）'],
+  ['Aging & Freeze', 'age · dead', 'age（age > life → dead，本步末尾收走）']];
+function dragScale(mode, k, tinc, sp) {
+  if (mode === 'lin') return Math.exp(-k * tinc);
+  if (mode === 'quad') return 1 / (1 + k * tinc * sp);
+  // 混合：dragexp = 1.5，dv/dt = −(a·v + b·v²) 的解析解往前推一个 airresist·tinc
+  const a = 2 - 1.5, b = 1.5 - 1, v0 = sp;
+  if (v0 < 1e-6) return 1;
+  const t0 = Math.log(a / (b * v0) + 1) / a;
+  const vn = a / (b * (Math.exp(a * (t0 + k * tinc)) - 1));
+  return vn / v0;
+}
+function makeRng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function newSim(seed) { return { ps: [], k: 0, last: -1, step: 0, acc: 0, reaped: 0, reapedNow: [], born: [], nid: 0, rnd: makeRng(seed), mode: 'lin', air: 0.6 }; }
+function runStage(S) {
+  const k = S.k, ps = S.ps;
+  if (k === 0) {            // presolve：kill_dead_at_start；Source 撒点出生；收集外力
+    S.reapedNow = []; S.born = [];
+    S.acc += RATE * DT;
+    while (S.acc >= 1) {
+      S.acc -= 1; const r = S.rnd;
+      const p = { id: S.nid++, P: [0.4 + r() * 1.4, 3.4], v: [2.0 + (r() - 0.5) * 1.2, 0.8 + (r() - 0.5) * 1.2],
+        age: 0, life: 2.4 + (r() - 0.5) * 1.2, dead: false };
+      ps.push(p); S.born.push(p.id);
+    }
+    for (const p of ps) p.F = [0, M * G];
+  } else if (k === 1) {     // v += dt·Σf/m；airresist 折算进 v；clamp
+    for (const p of ps) {
+      p.v0 = p.v.slice();
+      p.v[0] += DT * p.F[0] / M; p.v[1] += DT * p.F[1] / M;
+      const sp = Math.hypot(p.v[0], p.v[1]);           // targetv = 0，相对速度就是 v
+      const sc = dragScale(S.mode, S.air, DT, sp);
+      p.sc = sc; p.v[0] *= sc; p.v[1] *= sc;
+      const s2 = Math.hypot(p.v[0], p.v[1]);
+      if (s2 > VMAX) { p.v[0] *= VMAX / s2; p.v[1] *= VMAX / s2; }
+      p.v1 = p.v.slice();
+    }
+  } else if (k === 2) {     // 存 P_old，试走一步检测，P 恢复
+    for (const p of ps) {
+      p.Pold = p.P.slice();
+      p.Ptry = [p.P[0] + p.v[0] * DT, p.P[1] + p.v[1] * DT];
+      p.hit = p.Ptry[1] < 0;
+    }
+  } else if (k === 3) {     // 按检测结果改 v
+    for (const p of ps) {
+      p.vpre = p.v.slice();
+      if (p.hit && p.v[1] < 0) {
+        p.v[1] = -E * p.v[1]; p.v[0] *= 0.85;
+        if (p.v[1] < 0.4) p.v[1] = 0;
+      }
+    }
+  } else if (k === 4) {     // P = P_old + v_new·dt
+    for (const p of ps) { p.P = [p.Pold[0] + p.v[0] * DT, Math.max(0, p.Pold[1] + p.v[1] * DT)]; }
+  } else {                  // age += dt；age > life → dead；kill_dead_at_end
+    for (const p of ps) { p.age += DT; if (p.age > p.life) p.dead = true; }
+    S.reapedNow = ps.filter(p => p.dead);
+    S.reaped += S.reapedNow.length;
+    S.ps = ps.filter(p => !p.dead);
+    S.step++;
+  }
+  S.last = k; S.k = (k + 1) % 6;
+}
+function fullStep(S) { do runStage(S); while (S.k !== 0); }
+
+// ---------- 画面 ----------
+const X = x => 30 + x * 62, Y = y => 315 - y * 62, GY = 318, VS = 7.5;
+let S, sel = null, playing = false;
+function reset() {
+  const mode = S ? S.mode : 'lin', air = S ? S.air : 0.6;
+  S = newSim(7); S.mode = mode; S.air = air;
+  for (let i = 0; i < 40; i++) fullStep(S);
+  runStage(S); runStage(S);
+  sel = null; autoSel();
+}
+function autoSel() {
+  let best = null, bs = -1;
+  for (const p of S.ps) { if (p.age > 0.12 && p.age < 0.8 && p.P[1] > bs) { bs = p.P[1]; best = p; } }
+  sel = best || S.ps[S.ps.length - 1] || null;
+}
+function arrow(par, x1, y1, x2, y2, col, dash) {
+  const L = Math.hypot(x2 - x1, y2 - y1);
+  el('line', { x1: x1, y1: y1, x2: x2, y2: y2, style: 'stroke:' + col + ';stroke-width:1.4' + (dash ? ';stroke-dasharray:3 3;opacity:.7' : '') }, par);
+  if (L < 4) return;
+  const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = 6;
+  el('polygon', { points: [x2, y2, x2 - ux * h - uy * h * 0.5, y2 - uy * h + ux * h * 0.5, x2 - ux * h + uy * h * 0.5, y2 - uy * h - ux * h * 0.5].join(','),
+    style: 'fill:' + col + (dash ? ';opacity:.7' : '') }, par);
+}
+function tagAt(par, x, y, s) {
+  let w = 10; for (const c of s) w += c.charCodeAt(0) > 0x2e80 ? 11.5 : 7.2;
+  el('rect', { x: x, y: y - 11, width: w, height: 15, class: 'ps-tg' }, par);
+  el('text', { x: x + 5, y: y, class: 'ps-tt' }, par, s);
+}
+const RIB = [];
+function drawStatic() {
+  clear(gRib);
+  const w = 86, gap = 1.6;
+  STAGES.forEach((s, i) => {
+    const x = 8 + i * (w + gap);
+    const g = el('g', { class: 'ps-st' }, gRib); RIB[i] = g;
+    el('rect', { x: x, y: 12, width: w, height: 42, class: 'ps-box' }, g);
+    el('text', { x: x + w / 2, y: 30, class: 'ps-l1', style: i === 5 ? 'font-size:11px' : '' }, g, s[0]);
+    el('text', { x: x + w / 2, y: 46, class: 'ps-l2' }, g, s[1]);
+    el('text', { x: x + 3, y: 66, class: 'ps-num' }, gRib, String(i + 1));
+  });
+  clear(gBg);
+  el('line', { x1: 10, y1: GY, x2: 530, y2: GY, class: 'ps-gd' }, gBg);
+  for (let x = 14; x < 530; x += 12) el('line', { x1: x, y1: GY + 1, x2: x - 6, y2: GY + 8, class: 'ps-ht' }, gBg);
+  el('text', { x: 528, y: GY - 6, class: 'ps-zh', style: 'text-anchor:end' }, gBg, '地面 · 碰撞体');
+  el('line', { x1: X(0.4), y1: Y(3.4) + 3, x2: X(1.8), y2: Y(3.4) + 3, style: 'stroke:var(--acc);stroke-width:1.4' }, gBg);
+  for (let i = 0; i <= 7; i++) { const x = X(0.4 + i * 0.2); el('line', { x1: x, y1: Y(3.4) + 3, x2: x, y2: Y(3.4) + 7, class: 'ps-ld' }, gBg); }
+  tagAt(gBg, X(0.4), Y(3.4) - 14, 'POP SOURCE · SCATTER');
+  arrow(gBg, 512, 100, 512, 132, 'var(--mute)', false);
+  el('text', { x: 500, y: 122, class: 'ps-it', style: 'text-anchor:end' }, gBg, 'g');
+}
+function draw() {
+  for (let i = 0; i < 6; i++) RIB[i].classList.toggle('on', !playing && S.last === i);
+  clear(gPts); clear(gAnn);
+  for (const p of S.ps) {
+    if (p === sel) continue;
+    el('circle', { cx: X(p.P[0]), cy: Y(p.P[1]), r: 3, class: 'ps-p', style: 'opacity:' + (1 - 0.6 * Math.min(1, p.age / p.life)).toFixed(2) }, gPts);
+  }
+  const L = playing ? -1 : S.last;
+  if (L === 0) for (const p of S.ps) if (S.born.indexOf(p.id) >= 0) el('circle', { cx: X(p.P[0]), cy: Y(p.P[1]), r: 7, style: 'fill:none;stroke:var(--acc);stroke-dasharray:2 2' }, gAnn);
+  if (L === 5) for (const p of S.reapedNow) {
+    el('circle', { cx: X(p.P[0]), cy: Y(p.P[1]), r: 6, style: 'fill:none;stroke:var(--hbd);stroke-dasharray:2 2' }, gAnn);
+  }
+  if (L === 5 && S.reapedNow.length) { const p = S.reapedNow[0]; el('text', { x: X(p.P[0]) + 9, y: Y(p.P[1]) - 8, class: 'ps-zh', style: 'fill:var(--hbd)' }, gAnn, 'Reap'); }
+  if (sel && S.ps.indexOf(sel) >= 0) {
+    const p = sel, px = X(p.P[0]), py = Y(p.P[1]), C = '#8fe3f5';
+    if (playing) arrow(gAnn, px, py, px + p.v[0] * VS, py - p.v[1] * VS, C, false);
+    else if (L === 0) {
+      arrow(gAnn, px, py, px, py + 34, 'var(--hbd)', false);
+      el('text', { x: px + 8, y: py + 32, class: 'ps-it', style: 'fill:var(--hbd)' }, gAnn, 'Σf = m·g');
+    } else if (L === 1) {
+      arrow(gAnn, px, py, px + p.v0[0] * VS, py - p.v0[1] * VS, 'var(--mute)', true);
+      arrow(gAnn, px, py, px + p.v1[0] * VS, py - p.v1[1] * VS, C, false);
+      el('text', { x: px + p.v1[0] * VS + 6, y: py - p.v1[1] * VS + 4, class: 'ps-it', style: 'fill:' + C }, gAnn, 'v');
+      el('text', { x: px + p.v0[0] * VS + 6, y: py - p.v0[1] * VS - 4, class: 'ps-it', style: 'fill:var(--mute)' }, gAnn, 'v₀');
+    } else if (L === 2) {
+      const tx = X(p.Ptry[0]), ty = Y(p.Ptry[1]);
+      el('line', { x1: px, y1: py, x2: tx, y2: ty, style: 'stroke:var(--acc);stroke-dasharray:3 3' }, gAnn);
+      el('circle', { cx: tx, cy: ty, r: 4, style: 'fill:none;stroke:var(--acc);stroke-dasharray:2 2' }, gAnn);
+      if (p.hit) { el('path', { d: 'M' + (tx - 4) + ',' + (ty - 4) + 'l8,8m0,-8l-8,8', style: 'stroke:var(--hbd);stroke-width:1.4' }, gAnn);
+        el('text', { x: tx + 8, y: ty + 14, class: 'ps-zh', style: 'fill:var(--hbd)' }, gAnn, '会撞'); }
+      el('text', { x: tx + 8, y: ty - 6, class: 'ps-it' }, gAnn, 'P_old + v·dt');
+    } else if (L === 3) {
+      if (p.hit) {
+        arrow(gAnn, px, py, px + p.vpre[0] * VS, py - p.vpre[1] * VS, 'var(--mute)', true);
+        arrow(gAnn, px, py, px + p.v[0] * VS, py - p.v[1] * VS, C, false);
+        el('text', { x: px + 10, y: py - 14, class: 'ps-it', style: 'fill:' + C }, gAnn, 'v_n\' = −e·v_n');
+      } else {
+        arrow(gAnn, px, py, px + p.v[0] * VS, py - p.v[1] * VS, C, false);
+        el('text', { x: px + 10, y: py + 18, class: 'ps-zh' }, gAnn, '没撞：v 不变');
+      }
+    } else if (L === 4) {
+      el('line', { x1: X(p.Pold[0]), y1: Y(p.Pold[1]), x2: px, y2: py, style: 'stroke:var(--acc);stroke-width:1.6' }, gAnn);
+      el('circle', { cx: X(p.Pold[0]), cy: Y(p.Pold[1]), r: 2.5, style: 'fill:none;stroke:var(--mute)' }, gAnn);
+      el('text', { x: px + 9, y: py - 8, class: 'ps-it' }, gAnn, 'P = P_old + v·dt');
+    } else if (L === 5) {
+      el('text', { x: px + 9, y: py - 8, class: 'ps-it' }, gAnn, 'age += dt');
+    }
+    el('circle', { cx: px, cy: py, r: 4.5, class: 'ps-p sel' }, gAnn);
+  }
+  const st = playing ? '播放中：每一帧跑完整的 6 段' : (S.last < 0 ? '—' : '阶段 ' + (S.last + 1) + '/6 ' + STAGES[S.last][0] + ' · 这一段改了：' + STAGES[S.last][2]);
+  const dn = { lin: '线性 dragexp=1 · scale = exp(−airresist·tinc)', quad: '二次 dragexp=2 · scale = 1/(1 + airresist·tinc·|v|)', mix: '混合 dragexp=1.5 · scale = v(t0 + airresist·tinc)/v0' }[S.mode];
+  const lines = [st, '第 ' + S.step + ' 步 · 粒子 ' + S.ps.length + ' 个 · 本步出生 ' + S.born.length + ' · 本步收走 ' + S.reapedNow.length + ' · Reap 累计 ' + S.reaped];
+  if (sel && S.ps.indexOf(sel) >= 0) {
+    const f = x => (x >= 0 ? ' ' : '') + x.toFixed(2);
+    lines.push('选中粒子 v = (' + f(sel.v[0]) + ',' + f(sel.v[1]) + ')  |v| = ' + Math.hypot(sel.v[0], sel.v[1]).toFixed(2) + ' · age ' + sel.age.toFixed(2) + ' / life ' + sel.life.toFixed(2));
+    lines.push('阻力 ' + dn + ' = ' + (sel.sc == null ? 1 : sel.sc).toFixed(4));
+  } else lines.push('选中粒子 age > life，已被收走（Reap）；点一颗粒子换着看');
+  ro.innerHTML = '';
+  lines.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (!i) s.style.color = 'var(--ink)'; ro.appendChild(s); });
+  $('play').textContent = playing ? '暂停' : '播放';
+}
+function step1() {
+  playing = false;
+  if (S.k === 0 && (!sel || S.ps.indexOf(sel) < 0)) { runStage(S); autoSel(); } else runStage(S);
+  draw();
+}
+function stepFull() {
+  playing = false;
+  if (!sel || S.ps.indexOf(sel) < 0) autoSel();
+  fullStep(S); draw();
+}
+let lastT = 0, accT = 0;
+function loop(t) {
+  if (!playing) return;
+  if (!lastT) lastT = t;
+  accT += Math.min(200, t - lastT); lastT = t;
+  let n = 0;
+  while (accT >= DT * 1000 && n < 4) { fullStep(S); accT -= DT * 1000; n++; }
+  if (!sel || S.ps.indexOf(sel) < 0) autoSel();
+  draw();
+  requestAnimationFrame(loop);
+}
+function play(on) { playing = on; lastT = 0; accT = 0; if (on) requestAnimationFrame(loop); draw(); }
+$('play').addEventListener('click', () => play(!playing));
+$('one').addEventListener('click', step1);
+$('full').addEventListener('click', stepFull);
+$('reset').addEventListener('click', () => { reset(); draw(); });
+const DM = { d1: 'lin', d2: 'quad', d3: 'mix' };
+for (const id in DM) $(id).addEventListener('click', () => { S.mode = DM[id]; for (const j in DM) $(j).classList.toggle('on', j === id); draw(); });
+$('air').addEventListener('input', () => { S.air = parseFloat($('air').value) || 0; $('airv').textContent = S.air.toFixed(1); draw(); });
+svg.addEventListener('click', e => {
+  const m = svg.getScreenCTM(); if (!m) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const q = pt.matrixTransform(m.inverse());
+  let best = null, bd = 400;
+  for (const p of S.ps) { const d = (X(p.P[0]) - q.x) ** 2 + (Y(p.P[1]) - q.y) ** 2; if (d < bd) { bd = d; best = p; } }
+  if (best) { sel = best; draw(); }
+});
+drawStatic(); reset(); draw();
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce && 'IntersectionObserver' in window) {
+  let started = false;
+  new IntersectionObserver(es => { if (!started && es[0].isIntersecting) { started = true; play(true); } }, { threshold: 0.4 }).observe(svg);
+}
+}
+</script>
+</figure>
+<h2 id="一步的流水线">一步的流水线</h2>
+<p>POP Solver 内部的六段：PreSolve &amp; ExternalForces → Force/Torque Integration → Collision Predict → Collision Response → Position Integration → Aging &amp; Freeze，最后再加一个 Final Cleanup。写成函数式流水线：</p>
+<pre class="txt"><code>step(particles, dt):
+    presolve        : kill_dead_at_start; 收集外力 (gasexternalforces1)
+    integrate_v     : v += dt · Σf / m;  airresist/targetv 折算进 v;  clamp 速度
+    integrate_w     : w += dt · I_world⁻¹ · τ;  角阻尼;  clamp 角速度
+    predict_collide : 存 P_old → 试走 P_old + v·dt → 检测碰撞 → 恢复 P
+    respond         : 按碰撞结果: 弹 / 滑 (v 去掉法向分量) / 粘
+    integrate_P     : P = P_old + v_new · dt
+    age_freeze      : age += dt; age &gt; life → dead;  慢粒子自动冻结
+    cleanup         : kill_dead_at_end</code></pre>
+<p>注意顺序：v、w 全部更新完、所有临时的 force / torque / 阻力参数都清空之后，P 还没动；碰撞阶段改的也是 v（和滑、粘状态），最后才用改好的 v 推 P。这就是”先更新速度再用新速度推位置”。</p>
+<p>Pre-Solve 在真正模拟前清理不参与本轮的粒子、准备 force 槽位：kill_dead_at_start 删掉 life 已结束或被标 dead 的粒子；gasexternalforces1 收集外部力场（重力、风、风场 VDB、POP Force 等）。</p>
+<p>力的预处理与线速度积分：project_forces_for_sliding 提前把力投影到碰撞表面的切空间，让后面的滑动判断更合理。粒子有 dragcenter（类似阻力中心或旋转中心）时走 enable_if_dragcenter / integrate_forces，这套积分会产生力矩；没有时走 enable_if_not_dragcenter / integrate_forces_without_adding_torque，只更新线速度。merge1 逻辑上就是 F_total = Σ Fᵢ。积分 m·dv/dt = F 一步：v_new = v_old + (F_total / m)·Δt。wipe_force / wipe_airresist / wipe_targetv 只是清数据：force 本步已用完，airresist、targetv 的作用已经折算进 v（所以阻力是在积分阶段被消费的，见下面 Drag 一节）。clamp_particle_speeds 为数值稳定和艺术可控对速度做上限截断。</p>
+<p>角速度与力矩积分：先从力矩到角速度 dw/dt = I⁻¹·τ，再对 w 施加旋转阻尼 dw/dt = −a·w − b·|w|·w。integrate_torques 前半段构造局部转动惯量 I_local，转到世界空间 I_world = R·I_local·Rᵀ（R 是朝向的旋转矩阵），算 I_world⁻¹·τ；后半段用这个阻尼方程的解（有隐式、显式两套）对 w 做阻力积分。（原文这一行的公式是乱码，这里重写。）wipe_spinresist / wipe_targetw / wipe_torque 清掉本步用掉的数据，clamp_particle_spin / spinlimit 限制角速度上限。w 和朝向 orient 的对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<p>碰撞预测：不立刻把 P 移过去，而是先”试着走一步”，看会不会撞到碰撞体，为滑 / 粘的选择提供信息。stash_current_pos 缓存 P_old；preroll_velocity 用当前 v 预测一次位移；predetect_collisions 在预测位置上检测是否与碰撞物相交（SDF、几何等）；restore_position 把 P 恢复（预测只是为了检测，不是真正移动）；project_hit_uvs 如果会撞，记录撞到的表面 UV / 图元编号；enable_collision_attributes1 把”会不会撞”、碰撞法线、深度写到粒子属性上。物理上这一步是在建立碰撞约束的候选集合。</p>
+<p>碰撞响应：根据上一步的碰撞信息，决定粒子这一帧是继续飞（反弹或穿过）、在面上滑动，还是粘在面上。compute_total / update_total 整合多个碰撞体的贡献；start_sliding_particles 决定哪些粒子从普通运动切到滑动模式，switchtoslide 是标志位切换；project_velocity_for_sliding 把 v 投影到切平面、去掉法向速度，只沿切线走；do_sliding 更新滑动粒子的位置和状态；do_sticking 把粒子锁在碰撞点附近，对 Bullet / 布料这类情况维持粘附（原文写作”子弹”，应为 Bullet，这里改正）。可以理解为对位置积分加了一层约束，决定粒子是否受碰撞约束。五种碰撞行为和粘、滑的 VEX 细节见 <a href="pop-collide.html">POP 碰撞后的行为</a>。</p>
+<p>位置积分：dP/dt = v，P_new = P_old + v_new·Δt。integrate_positions（Gas Integrator）用刚刚改完的 v（含碰撞后的调整）更新 P，enable_integrate_positions 是这一段的开关。</p>
+<p>寿命与自动冻结：age_particles1 做 age += dt，age &gt; life 就标 dead。gaslinearcombination1 / reset_ispbd 是和 ISPBD 模式有关的重置，保证冻结 / 解冻状态一致；freeze_initial_particles 让某些场景初始帧即冻结；autofreeze POP VOP 在速度、加速度都低于阈值时把粒子标成冻结（速度归零，不再参与大部分求解）。最后 kill_dead_at_end 把 life ≤ 0 或被标 dead 的粒子删掉。</p>
+<h2 id="source出生阶段">Source：出生阶段</h2>
+<p>用户的一句话概括：“其实就是scatter在撒点”。POP Source 从几何体向粒子系统注入新粒子，在每个子步执行：按规则采样几何 → 生成点 → 初始化属性（速度、寿命、id 等，并打入 stream_* 组）→ 并入 POP Solver（通常接第一个紫色输入）。和 POP Location（只在固定点发射）、POP Replicate（复制已有粒子）区分开。用户在页面上的评论：“一个复合节点，可以拆开看看”。</p>
+<p>关键参数：Emission Type 有 All Points / All Geometry / Points / Scatter onto Surfaces 四种，All Points 是所有原点同步发射；Scatter onto Surfaces 内部调用 Scatter，可以用 Relax Iterations 让散点互相保持间距、分布均匀（用户评论：“也就是scatter集成了泊松disk分布”），适合沙面均匀补粒，Relax Iterations / Scale Radii By / Max Relax Radius 越大越均匀但越慢。Emission Attribute 只在 Scatter 模式生效，控制每个多边形被选中的概率，不是缩放最终粒子数。Geometry Source 可以填 SOP 路径，或 Use DOP Object 只写对象名（常用于移动碰撞体的尾焰）。发射方式分 Impulse（一次性，爆炸、火花）和 Constant（按每秒发射率连续喷射）；打开 Probabilistic Emission 让出生时刻在子步内随机分布，避免固定位置结块。Max Sim Points / Max Points per Frame 设上限防失控。高速移动的发射体用 Jitter Birth Time + Interpolate Source（正负 Birth Time 与 Forward / Backwards Source 组合）做帧内插值，解决拉丝。Life Expectancy 直接写秒数，Life Variance 是绝对秒数的偏差，不是百分比。Remove Overlapping 用新粒子的 pscale 检测是否和已有粒子重叠，沙体持续补粒时避免”爆粒”。属性方面，Inherit Attributes 默认继承 v、N、pscale 等，SOP 侧准备好的自定义属性（如 Cd、p@guid（待查））也能随发射继承；没有输入 v 时可手动给初速度并用 Variance 加随机；Add ID Attributes 生成唯一的 i@id 和 i@parentid。</p>
+<h2 id="drag阻力在积分阶段被消费">Drag：阻力在积分阶段被消费</h2>
+<p>阻尼项表示能量耗散的部分（用户评论：“能量耗散（摩擦、空气阻力）”）。POP Drag 不往 force 里加东西，而是设 airresist 和 targetv，由积分阶段把速度朝 targetv 做衰减，然后 wipe_airresist 清掉。用户在评论里的归纳：“airresist不是一个’力’（force），而是一个速度阻尼系数，控制的是速度向目标速度 (targetv) 的指数式衰减”。</p>
+<p>内部的计算：先算相对速度 v ← v − targetv，按阻力指数 dragexp 缩放，再加回 targetv。airresist 会乘上 invmass（质量倒数）来缩放，用户的评论：“这也是为什么有mass的布尔选项的原因”。三种缩放（tinc 是子步时长）：</p>
+<pre class="txt"><code>dragexp = 2 (二次):  scale = 1 / (1 + airresist·tinc·|v|)
+dragexp = 1 (线性):  scale = exp(−airresist·tinc)
+1 &lt; dragexp &lt; 2 (混合):
+    a  = 2 − dragexp,   b = dragexp − 1,   v0 = |v|
+    t0 = log(a / (b·v0) + 1) / a
+    v_new = a / (b · (exp(a·(t0 + tinc)) − 1))
+    scale = v_new / v0
+v = v · scale</code></pre>
+<p>混合那一档其实是把 dv/dt = −(a·v + b·v²) 的解析解往前推一个 tinc：先由当前速度反推出”处在曲线上的哪个时刻 t0”，再取 t0 + tinc 时的速度。原文公式里时间推进没有出现 airresist，按前两档应该是按 airresist·tinc 推进（待查）。另外有 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域算出局部方向矩阵、对角化取主轴来拟合阻力形状。</p>
+<p>用户踩过的坑，原样记下：“为什么 POP Drag 能直接用在 Bullet Solver 上，而在 POP Wrangle 里写 force += -airresist*v 在 Bullet 里不起作用”——而且只有在 POP Drag 里忽略 mass 才有效。原页给的解释是”Bullet 会把 force 再乘或除一次质量，所以力被抵消”，这没有依据（节点目录那页反而说 POP Drag 直接套用到 Bullet 会失效，两页互相矛盾），所以这里只记现象：原因待验证，最好在 Houdini 里分别试 POP Drag 开 / 关 Ignore Mass、Wrangle 写 force、Wrangle 直接改 v 三种做法对比。packed 刚体怎么接 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
+<h2 id="spin改朝向">Spin：改朝向</h2>
+<pre class="c"><code>// snippet1
+float spinspeed = chf(&quot;spinspeed&quot;);
+vector axis = normalize(chv(&quot;axis&quot;));
+vector4 quat = quaternion(radians(spinspeed), axis);
+@orient = qmultiply(quat, @orient);</code></pre>
+<pre class="c"><code>// snippet2：确保 orient 存在，默认单位四元数
+export vector4 @orient = {0, 0, 0, 1};</code></pre>
+<p>snippet1 用给定轴和角度造一个四元数，左乘到原来的 orient 上，每次执行转 spinspeed 度。原页对 VOP 网络的逐节点解释（qrotate1 转出当前方向、twoway1 和 normalize1 比较 localaxis 得到方向、bind2 读 w、length1 + radtodeg1 取 w 的大小转成角度、multiply1 方向乘大小、bind1 写回 w）前后不自洽：既直接改 orient，又输出 w，两者的关系没讲清（待查）。</p>
+<h2 id="reap按寿命删">Reap：按寿命删</h2>
+<pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
+if (@age &gt; @life) i@dead = 1;</code></pre>
+<p>POP Solver 已经自动累加 age（默认开启），再手动 <span class="citation" data-cites="age">@age</span> += <span class="citation" data-cites="TimeInc">@TimeInc</span> 会加两遍，所以一般只写第二行。i@dead 设成 1 的粒子会在本子步末尾被删掉，等价于 POP Kill。（原页表格里写的是 <span class="citation" data-cites="Timeinc">@Timeinc</span>，VEX 全局变量应为 <span class="citation" data-cites="TimeInc">@TimeInc</span>，这里改正。）</p>
+<blockquote class="src"><p>原笔记（6 篇）：POP Solver 流程、Reap Particle、POP Spin（角速度）、POP Drag阻尼项、POP Source、POP 节点目录</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="rod.html"><span>← 10</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>12 →</span>POP 碰撞后的行为</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>物理理论层级：从粒子到场到有效理论 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="category.html" aria-label="上一篇">←</a><span class="dim mono">20 / 25</span><a href="lean4.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>20</b>　方法论　·　引用 5 篇笔记</div><h1>物理理论层级：从粒子到场到有效理论</h1></div>
+<article>
+<p>理论物理的发展，本质上是描述物理系统的数学自由度与演化机制不断整合的过程：质点、场、统计、几何四类范式先分头长出来，再一次次合流。连续介质不是另一种物质观，而是”离散粒子统计平均后的宏观涌现”；物理学家可以靠假设先把中间那层方程写出来，数学家则要从粒子出发不加假设地证明它。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　物理理论层级严格说不是方法论；这里先按清单建议暂放方法论组（它是你看”连续和离散”的背景，放这里比塞进 Numerical Analysis 好），你要改就说。</p>
+</blockquote>
+<h2 id="四类范式">四类范式</h2>
+<p>所有基础理论都可以归到下面四类范式的演变与交叉。看的是两件事：自由度长什么样（离散有限、连续无限、海量、流形），以及它靠什么演化。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>范式</th>
+<th>自由度特征</th>
+<th>核心数学对象</th>
+<th>演化机制</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>质点力学</td>
+<td>离散、有限自由度（N）</td>
+<td>广义坐标 qᵢ(t)、正则动量 pᵢ(t)</td>
+<td>常微分方程，确定性轨迹或单粒子波函数演化</td>
+</tr>
+<tr class="even">
+<td>场论</td>
+<td>连续、无限自由度（∞）</td>
+<td>场函数 / 场算符 φ(x, t)</td>
+<td>偏微分方程，局域相互作用，泛函积分</td>
+</tr>
+<tr class="odd">
+<td>统计力学</td>
+<td>离散或连续、海量自由度（N → 10²³）</td>
+<td>相空间概率密度 ρ(p, q)、配分函数 Z</td>
+<td>概率统计，热涨落，宏观量涌现</td>
+</tr>
+<tr class="even">
+<td>几何 / 时空</td>
+<td>连续流形结构</td>
+<td>度规张量 g_μν、纤维丛联络 A_μ</td>
+<td>微分几何，曲率演化，对称性群变换</td>
+</tr>
+</tbody>
+</table></div>
+<p>四类之间的枢纽在分析力学：把离散指标 i 换成连续坐标 x，就得到场论；把相空间括号（泊松括号）换成算符对易子，就得到量子力学。后面几乎每一次合流，都是在这个通用框架上换一个零件。</p>
+<h2 id="四个阶段">四个阶段</h2>
+<p>阶段一，离散自由度与分析力学骨架。经典质点力学（1687，牛顿）把物质看成离散质点，运动服从二阶常微分方程 F = dp/dt；时间和空间是绝对、静态、互相独立的欧氏背景，引力被当成不需要介质、瞬时完成的超距作用。分析力学（1788–1833，拉格朗日、哈密顿）放弃矢量的”力”，改用标量的”能量”和变分法：作用量 S = ∫ L(qᵢ, q̇ᵢ, t) dt，最小作用量原理 δS = 0，再在相空间里建立相空间力学（哈密顿力学）和括号结构 {A, B}。它的意义是给整个现代物理提供了通用的数学框架：i → x 把 L 变成密度 ℒ(φ, ∂_μ φ)，直接导出场论；括号 → 对易子，直接导出量子力学。</p>
+<p>阶段二，连续场、统计和时空几何崛起。经典场论（1865，麦克斯韦）把自由度从有限个质点扩成充满空间的连续函数；电磁场方程组说明”场”可以脱离物质源独立存在、携带能量和动量，相互作用变成以有限速度（光速 c）传播的局域作用。电磁场方程组自带的光速不变变换不变性（洛伦兹不变性）取代了速度直接相加的变换不变性（伽利略不变性），1905 年的狭义相对论把三维空间和一维时间合成四维平直时空（闵可夫斯基时空，度规 η_μν）。统计力学（1870 年代–1902，玻尔兹曼、麦克斯韦、吉布斯）面对 10²³ 量级的微观自由度，放弃求单粒子轨迹，改求相空间系综的概率分布：配分函数 Z = Σ exp(−βH)，β = 1 / (k_B T)，熵、自由能、压强都定义成 ln Z 的导数，把”热涨落”和宏观”涌现”在数学上接起来。广义相对论（1915，爱因斯坦）把引力从”平直时空里的力场”改写成”时空本身的曲率”，度规 g_μν(x) 自己成了动力学场，引力场方程 G_μν = (8πG / c⁴) T_μν 把左边的曲率和右边的物质能量动量锁在一起。诺特定理（1918，对称性对应守恒律）证明连续对称性和守恒律一一对应：时间平移对应能量守恒，空间平移对应动量守恒，转动对应角动量守恒，相位旋转对应电荷守恒。它把构建理论的顺序倒了过来：不再先猜运动方程，而是先定系统的对称性群，再由对称性约束出 L 的合法形式。</p>
+<p>阶段三，量子化与三大范式在底层合并。非相对论量子力学（1925–1926，海森堡、薛定谔、狄拉克）通过正则量子化把括号升级成对易关系 [q̂ⱼ, p̂ₖ] = iℏ δⱼₖ，用态矢空间（希尔伯特空间）里的态矢 ψ 取代相空间里的点。它本质上仍是有限自由度的单粒子 / 少粒子理论：时间只是外部参数而不是算符，和狭义相对论的协变性不兼容，也描述不了粒子的创生和湮灭。</p>
+<blockquote>
+<p>关于”观测”，原笔记里有一段自己的直观：“量子力学的观测者效应不是心理学或哲学问题，而是一个纯粹、不可避免的物理干涉问题。观测是指物理、化学上的能量交互。只要想获取一个微观系统的信息，就必须让系统与检测工具发生相互作用，而这种触碰在微观尺度下必然会改变或破坏原有的状态。”光子本身是带能量和动量的粒子，“在微观尺度下如观察电子，让光照上去就像用一颗台球高速撞击另一颗台球。当你看到反射回来的光子时，被撞的电子早已强行改变了位置。”粒子不和外界交互时处于叠加态，“只要粒子与外界发生能量交换，即使没有人类在场，其叠加态也会瞬间遭到破坏”。</p>
+</blockquote>
+<p>这个台球直观抓住了一半：观测确实是物理相互作用，不需要人在场。但它把”测量问题”简化成了”撞歪”。叠加态被破坏的关键是系统和仪器或环境发生纠缠、相位信息散到环境里（退相干），这不一定伴随能量交换，例如只记录”走了哪条缝”而几乎不传能量，干涉条纹照样消失；坍缩到哪种确定态取决于测的是什么量，也不一定是”确定位置”（原文写作”只要发生能量交换……强行变成确定位置的粒子”，这里改正）。</p>
+<p>量子场论（1920 年代末–1950 年代，狄拉克、费曼、施温格、朝永振一郎）把量子力学、狭义相对论和经典场论合在一起：连续场 φ̂(x) 成为基本算符，离散的”粒子”成了量子场的局域激发（quanta），质点范式在微观底层由场论接管（原文写作”被彻底吞并”，这里收一收）。路径积分（1948）把量子演化写成对所有场构型的泛函积分 Z = ∫ 𝒟φ exp(i S[φ] / ℏ)，显式保持相对论协变，也为场论和统计力学合流埋下伏笔。非对易规范场论（1954，杨振宁、米尔斯）把全局对称性提升成局域规范对称性：要让 L 在每点各自转相位时还不变，就必须引入协变导数和规范场 A_μ。数学上它就是主纤维丛：规范势是联络，场强是曲率。电磁 U(1)、弱 SU(2)、强 SU(3) 由此全部”内部空间几何化”，合成粒子物理标准模型。</p>
+<p>阶段四，数学同构与能标演化。把实时间换成虚时间（t → −iτ，旧称 Wick 旋转），平直时空度规变成欧氏度规，路径积分里的振荡相位 exp(i S / ℏ) 变成衰减因子 exp(−S_E / ℏ)，形式上就是一个经典统计系统的配分函数，ℏ 扮演温度的角色（原文写作”≡ Σ exp(−βH)“，太绝对，这里改成”形式上对应”）。由此，d 维空间里的量子系统（时空 d+1 维）对应 d+1 维的经典统计系统；同一件事换个说法，D 维时空的量子场论经虚时间转换，对应 D 维欧氏统计场论（原文写作”D 维量子场论与 D+1 维统计力学同构”，把空间维数和时空维数混在一起了，这里改正）。高能物理和凝聚态物理从此合流成”统计场论”。重整化群（1970 年代，威尔逊）揭示物理规律随观测尺度（能标 Λ）演化：把高能短波自由度积分掉（粗粒化），得到低能长波下的有效拉格朗日量。这就是有效场论（EFT）：不掌握终极微观理论，也能在某个能标上建立精确封闭的理论，例如超导的序参量理论（朗道-金兹堡）、流体力学、低能标准模型。</p>
+<figure class="f-cl-physics box"><span class="tag">图 · 从细到粗的阶梯</span>
+<style>
+.f-cl-physics{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-physics svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-physics .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-physics button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-physics button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-physics button.main,.f-cl-physics button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-physics .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:8.6em}
+.f-cl-physics .ro span{display:block;color:var(--mute)}
+.f-cl-physics .rw{fill:var(--plane);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-cl-physics .rw.on{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-physics .rn{font:13px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-physics .rd{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-physics .rn.on,.f-cl-physics .rd.on{fill:var(--accink)}
+.f-cl-physics .sc{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-physics .sc.on{fill:var(--acc)}
+.f-cl-physics .rail{stroke:var(--line);stroke-width:1}
+.f-cl-physics .dt{fill:var(--mute)}
+.f-cl-physics .dt.on{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-physics .ring{fill:none;stroke:var(--acc);stroke-width:1}
+.f-cl-physics .pk{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-cl-physics .ar{stroke:var(--faint);stroke-width:1;fill:none}
+.f-cl-physics .ar.on{stroke:var(--acc)}
+.f-cl-physics .ah{fill:var(--faint)}
+.f-cl-physics .ah.on{fill:var(--acc)}
+.f-cl-physics .gl{font:12px sans-serif;fill:var(--faint)}
+.f-cl-physics .gl.on{fill:var(--mute)}
+.f-cl-physics .tg{fill:var(--accfill)}
+.f-cl-physics .tg.dim{fill:var(--line)}
+.f-cl-physics .tg.hin{fill:none;stroke:var(--hin);stroke-width:1}
+.f-cl-physics .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-physics .tt.dim{fill:var(--mute)}
+.f-cl-physics .tt.hin{fill:var(--hin)}
+.f-cl-physics .cap{font:13px sans-serif;fill:var(--mute)}
+.f-cl-physics .ma{font:italic 13px Georgia,serif;fill:var(--mute)}
+.f-cl-physics .ax{stroke:var(--rule);stroke-width:1}
+.f-cl-physics .hz{fill:transparent;cursor:pointer}
+</style>
+<svg viewBox="0 0 540 400" role="img" aria-label="从细到粗的物理理论阶梯：量子场论、量子力学、粒子力学、碰撞输运、连续介质、降维结构；每往下一级把上一级的细节平均掉；点一级看它的尺度、对象和假设">
+<g class="f-cl-physics-st"></g>
+<g class="f-cl-physics-dy"></g>
+<g class="f-cl-physics-hit"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="up">↑ 更细</button>
+<button type="button" class="main" data-op="down">↓ 更粗</button>
+<button type="button" data-op="mode">切到：数学要证明</button>
+<button type="button" data-op="play">▶ 一路粗粒化</button>
+</div>
+<p class="ro" id="f-cl-physics-ro"></p>
+<figcaption>从上到下是同一团物质越看越粗的六级描述，左边是大致的特征尺度，两级之间的箭头写着往下走时丢掉了什么。点一级看它成立的假设；"切到：数学要证明"把中间两步从物理的假设换成数学的证明（邓煜等的工作，年份待查）。"一路粗粒化"让一个点从场一直落到梁板壳。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-physics');
+const st = root.querySelector('.f-cl-physics-st'), dy = root.querySelector('.f-cl-physics-dy'), hit = root.querySelector('.f-cl-physics-hit');
+const ro = root.querySelector('#f-cl-physics-ro');
+const RX = 120, RW = 210, RH = 30, GAP = 26, Y0 = 48, RAIL = 100;
+const L = [
+  { n: '量子场论', d: '场算符 φ̂(x)', s: '≲10⁻¹⁵ m',
+    obj: '场算符 φ̂(x)；粒子是场的局域激发', as: '相对论协变 + 量子化；要一个预先给定的固定时空背景（正是它和广义相对论冲突的地方）', drop: '低能下粒子不再创生湮灭，粒子数守恒' },
+  { n: '量子力学', d: '态矢 ψ，[q̂,p̂]=iℏ', s: '~10⁻¹⁰ m',
+    obj: '态矢 ψ，对易关系 [q̂ⱼ, p̂ₖ] = iℏ δⱼₖ', as: '粒子数守恒、非相对论，时间只是外部参数', drop: '作用量远大于 ℏ 时干涉看不见，回到经典轨迹' },
+  { n: '粒子力学', d: 'qᵢ, pᵢ，F = ma', s: '~10⁻⁹ m',
+    obj: 'N 个粒子的 qᵢ(t)、pᵢ(t)，常微分方程', as: '经典轨迹，粒子间相互作用（例如硬球碰撞）', drop: 'N → 10²³ 时不再追每个粒子，改看速度分布' },
+  { n: '碰撞输运', d: '分布函数 f(x,v,t)', s: '~10⁻⁷ m',
+    obj: '分布函数 f(x, v, t)，碰撞输运方程（玻尔兹曼方程）', as: '物理：分子混沌，碰撞没有记忆', proof: '数学：从硬球系统的 F = ma 不加假设推出（邓煜、Hani、马骁，2024，待查）', drop: '自由程远小于特征长度时，分布贴近局部平衡，只剩密度、速度、温度几个场' },
+  { n: '连续介质', d: '场 ρ, v, σ，PDE', s: '≳10⁻⁶ m',
+    obj: '密度 ρ、速度 v、应力 σ 等场，偏微分方程', as: '物理：连续介质假设，自由程比 Kn ≪ 1；运动学和守恒律统一，本构关系分出各学科', proof: '数学：从碰撞输运方程推出流体方程（同一组人，2025，待查）', drop: '一维或两维很薄时沿厚度积分掉' },
+  { n: '降维结构', d: '杆 / 梁 / 板 / 壳', s: '厚 ≪ 长',
+    obj: '中线或中面上的场', as: '厚度远小于长宽；本构关系继承连续介质', drop: '再往下就是工程上的结构力学' },
+];
+const G = [
+  { t: '低能：粒子数守恒' },
+  { t: 'ℏ 可忽略：经典极限' },
+  { t: 'N → 10²³：统计平均', a: '物理假设 · 分子混沌', p: '数学已证 · 2024' },
+  { t: 'Kn ≪ 1：粗粒化', a: '物理假设 · Kn ≪ 1', p: '数学已证 · 2025' },
+  { t: '很薄：沿厚度降维' },
+];
+const yOf = i => Y0 + i * (RH + GAP);
+const cy = i => yOf(i) + RH / 2;
+const gy = i => yOf(i) + RH + GAP / 2;
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s, cls) { const w = tw(s) + 12; return `<rect class="tg ${cls}" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt ${cls}" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+let sel = 3, proof = false, anim = null, pk = null;
+
+function staticLayer() {
+  let s = `<text class="cap" x="${RX}" y="26">往下一级 = 把上一级的细节平均掉</text>`;
+  s += `<text class="ma" x="22" y="26">尺度</text>`;
+  s += `<line class="rail" x1="${RAIL}" x2="${RAIL}" y1="${cy(0)}" y2="${cy(L.length - 1)}"/>`;
+  const xa = 520, y1 = yOf(0), y2 = yOf(L.length - 1) + RH;
+  s += `<line class="ax" x1="${xa}" x2="${xa}" y1="${y1}" y2="${y2 - 6}"/><path class="ah" d="M${xa - 4} ${y2 - 8}L${xa} ${y2}L${xa + 4} ${y2 - 8}Z"/>`;
+  s += `<text class="ma" x="${xa - 6}" y="${y1 - 8}" text-anchor="end">细</text><text class="ma" x="${xa - 6}" y="${y2 + 16}" text-anchor="end">粗</text>`;
+  s += `<text class="cap" x="${RX}" y="${yOf(L.length - 1) + RH + 30}">物理每一步靠一个假设往下跳，数学每一步要一个极限定理接住</text>`;
+  st.innerHTML = s;
+  let h = '';
+  L.forEach((_, i) => { h += `<rect class="hz" data-i="${i}" x="10" y="${yOf(i) - 2}" width="${RX + RW - 6}" height="${RH + 4}"/>`; });
+  hit.innerHTML = h;
+}
+
+function draw() {
+  let s = '';
+  L.forEach((r, i) => {
+    const on = i === sel, y = yOf(i);
+    s += `<text class="sc${on ? ' on' : ''}" x="16" y="${y + 19}">${r.s}</text>`;
+    s += `<rect class="rw${on ? ' on' : ''}" x="${RX}" y="${y}" width="${RW}" height="${RH}"/>`;
+    s += `<text class="rn${on ? ' on' : ''}" x="${RX + 10}" y="${y + 20}">${r.n}</text>`;
+    s += `<text class="rd${on ? ' on' : ''}" x="${RX + 82}" y="${y + 19}">${r.d}</text>`;
+    s += `<circle class="dt${on ? ' on' : ''}" cx="${RAIL}" cy="${cy(i)}" r="${on ? 5 : 3.5}"/>`;
+    if (on) s += `<circle class="ring" cx="${RAIL}" cy="${cy(i)}" r="9"/>`;
+  });
+  G.forEach((g, i) => {
+    const on = sel === i || sel === i + 1, x = RX + 24, ya = yOf(i) + RH + 3, yb = yOf(i + 1) - 3;
+    s += `<line class="ar${on ? ' on' : ''}" x1="${x}" x2="${x}" y1="${ya}" y2="${yb - 4}"/><path class="ah${on ? ' on' : ''}" d="M${x - 3.5} ${yb - 6}L${x} ${yb}L${x + 3.5} ${yb - 6}Z"/>`;
+    s += `<text class="gl${on ? ' on' : ''}" x="${x + 12}" y="${gy(i) + 4}">${g.t}</text>`;
+    if (g.a) s += tag(350, gy(i) - 9, proof ? g.p : g.a, proof ? '' : 'hin');
+  });
+  if (pk !== null) s += `<circle class="pk" cx="${RAIL}" cy="${pk.toFixed(1)}" r="4.5"/>`;
+  dy.innerHTML = s;
+  readout();
+}
+
+function readout() {
+  const r = L[sel];
+  const as = (proof && r.proof) ? r.proof : r.as;
+  ro.innerHTML = `第 ${sel + 1} 级 / ${L.length}　${r.n}　尺度 ${r.s}` +
+    `<span>对象：${r.obj}</span>` +
+    `<span>成立的前提：${as}</span>` +
+    ((proof && r.proof) ? `<span>对照物理的做法：${r.as.replace('物理：', '')}</span>` : '') +
+    `<span>往下丢掉：${r.drop}</span>`;
+}
+
+function stop() {
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  pk = null;
+  const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '▶ 一路粗粒化';
+}
+function go(i) { sel = Math.max(0, Math.min(L.length - 1, i)); draw(); }
+
+function play() {
+  const b = root.querySelector('[data-op=play]');
+  b.classList.add('on'); b.textContent = '❚❚ 暂停';
+  const per = 1300, t0 = performance.now();
+  sel = 0;
+  const frame = now => {
+    const k = (now - t0) / per;
+    if (k >= L.length - 1) { stop(); sel = L.length - 1; draw(); return; }
+    const i = Math.floor(k), f = k - i;
+    const e = f < 0.4 ? 0 : (f - 0.4) / 0.6;
+    pk = cy(i) + (cy(i + 1) - cy(i)) * e;
+    sel = e > 0.98 ? i + 1 : i;
+    draw();
+    anim = requestAnimationFrame(frame);
+  };
+  anim = requestAnimationFrame(frame);
+}
+
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target.closest('[data-i]'); if (!t || t.dataset.i === undefined) return;
+  stop(); go(+t.dataset.i);
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'up') { stop(); go(sel - 1); }
+  else if (op === 'down') { stop(); go(sel + 1); }
+  else if (op === 'mode') { proof = !proof; b.classList.toggle('on', proof); b.textContent = proof ? '切到：物理靠假设' : '切到：数学要证明'; draw(); }
+  else if (op === 'play') { if (anim) { stop(); draw(); return; } stop(); play(); }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="连续是离散的统计平均">连续是离散的统计平均</h2>
+<p>连续介质力学把物体看成连续充满空间的介质，给每个空间点配上场：位移场 u(x, t)、速度场 v(x, t)、密度场 ρ(x, t)、应力张量场 σ(x, t)。每点 3 个自由度，无穷多个点，方程是偏微分方程。按数学结构（变量是场、方程是 PDE、无限自由度）它属于经典场论，但和研究基本粒子的现代场论不是一回事。从凝聚态和量子场论的视角看，“连续介质力学是宏观唯象的有效场论”：底层是离散的原子分子，宏观上靠统计平均把离散性屏蔽掉；它成立的条件是分子平均自由程远小于问题的特征长度，即自由程比（克努森数）Kn ≪ 1。工程上，直接算 10²³ 个分子的轨迹做不到，这门学科的出发点就是在宏观尺度上给出能算的建模框架。</p>
+<p>历史上这曾是一场争论。19 世纪末到 20 世纪初，马赫和奥斯特瓦尔德支持连续论、怀疑原子论；玻尔兹曼用统计力学说明热力学和流体现象可以由大量离散分子的统计行为导出。1905 年爱因斯坦对悬浮微粒无规则运动（布朗运动）的解释和佩兰的实验让原子论站稳，共识从此是：“连续介质是离散粒子统计平均后的宏观涌现”，在微观尺度上并不成立。20 世纪中叶，特鲁斯德尔（Truesdell）和诺尔（Noll）认为当时工程界的连续介质力学经验拼凑太多，发起理性力学运动，用张量分析、微分几何和公理化方法重建了它的数学基础（原文还写它”成为现代高阶有限元与计算力学软件的底层理论”，夸张，删）。理性力学在方法论上属于布尔巴基式的结构主义而不属于范畴论，这段对比挪到了<a href="category.html">范畴论</a>页。</p>
+<p>学科内部是三层主体加一层横切工具。第一层是统一的公理系统，不分固体流体：运动学（跟随视角描述物质质点、定点视角描述空间位置；变形梯度 F；按初始构形量的有限应变 Green–Lagrange、按当前构形量的有限应变 Almansi、无穷小应变；随体积分的求导法则即雷诺输运定理），守恒律（质量守恒即连续性方程，线动量守恒即连续体的动量方程（柯西运动方程），角动量守恒导出应力张量对称，能量守恒即热力学第一定律，连续体的熵增条件即 Clausius–Duhem 不等式），本构理论公理（确定性、局部性、客观性即标架无关、物质对称性、热力学一致性）。最像流水线思路的一句就在这里：“运动学与守恒律方程保持一致，赋予不同的本构方程即分化出不同的具体学科。”各分支的差别主要就是本构关系，也就是材料对受力和变形历史怎么响应。</p>
+<p>第二层按物质类型分。固体侧有弹性力学（线性应力应变关系即胡克定律 → 超弹性 / 有限变形，橡胶、软组织），塑性力学（屈服准则如按畸变能的 von Mises、按最大剪应力的 Tresca，流动法则，硬化律，晶体塑性），黏弹性与黏塑性（蠕变、应力松弛、率相关模型如 Bingham、Perzyna），损伤力学。流体侧有无黏流（无黏流体方程，即 Euler 方程）和牛顿黏性流（黏性流体动量方程，即 Navier–Stokes，黏性项是 ν∇²u，∇² 是邻域不平衡算子），非牛顿流（剪切变稀 / 增稠、黏弹性流体如 Oldroyd-B、有屈服应力的宾汉塑性流），气体动力学（可压缩流、激波），湍流（时间平均方程 RANS、大涡模拟 LES，核心是高阶统计矩的闭合问题），以及多相流、多孔介质渗流（线性阻力定律，即 Darcy 定律）、微尺度流动。耦合与特殊介质有流固耦合、热–力耦合、孔隙流体与骨架耦合的固结理论（Biot）、颗粒介质、压电与形状记忆等智能材料、生物力学（生长写进运动学乘法分解 F = F_e · F_g）。第三层是降维：把三维场方程在几何维度上简化，导出杆、梁、薄膜、板、壳，工程上归结构力学，本构仍继承第二层。横切的是工具：变分原理与守恒积分（J 积分、M 积分、C* 积分），有限元（固体为主）、有限体积和谱方法（流体为主）、无网格法、相场法，代表性体积单元和多尺度有限元（FE²），以及数据驱动本构和物理信息神经网络。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　原页第四节”连续流形与离散几何的对偶”（离散微分几何、离散力学的结构保持）迁去 Geometry Context，和离散微分几何、Albert Chern 两页合并；这里只留这一句，你要改就说。</p>
+</blockquote>
+<h2 id="从粒子严格推出方程">从粒子严格推出方程</h2>
+<blockquote>
+<p>“数学家并不是为了配合物理学而展开研究的。数学的动力来自于逻辑结构的自洽性与美感，而物理的动力来自于对自然现象的测量与解释。”</p>
+</blockquote>
+<p>上一节说连续介质是统计平均的结果，但中间这一步过去是”假设”出来的。原笔记的链条：“物理学家过去直接假设微观粒子碰撞没有记忆（分子混沌假设），强行写出了中观的玻尔兹曼方程。”数学家必须证明：从纯粹的微观力学公理（F = ma）出发，不手动加任何人工假设，长时间演化的极限严格等于这个碰撞输运方程（玻尔兹曼方程）。原笔记说邓煜与合作者用高阶概率和图论方法补上了这最难的一环（原文写作”彻底补齐”，语气收一收）。具体是哪项工作原页没写：应是邓煜、Zaher Hani、马骁 2024 年从硬球系统长时间推出碰撞输运方程，以及 2025 年接着从它推出流体方程的工作，后者被看作回应希尔伯特第六问题（把物理公理化）（补写，待查原文）。</p>
+<p>于是整条链是：粒子（F = ma）→ 碰撞输运方程（中观，分布函数）→ 流体 / 连续介质方程（宏观，场）。物理上每一步靠一个假设往上跳，数学上每一步要一个极限定理接住。</p>
+<h2 id="现代格局与没合上的断层">现代格局与没合上的断层</h2>
+<p>三次合流之后，已统一的是标准模型和凝聚态物理：量子场论 + 内部空间几何（规范对称性、拓扑）+ 统计力学（重整化群、对称性自发破缺），覆盖除引力以外的所有已知基本相互作用，以及多体系统的相变和集体激发（准粒子）。</p>
+<p>没合上的是量子引力：量子场论范式和外部时空几何（广义相对论）在最小长度尺度（普朗克尺度，ℓ_P ≈ 10⁻³⁵ m）上直接冲突。量子场论需要一个预先给定、静态或平直的时空背景来定义对易关系和因果；广义相对论要求度规 g_μν 本身就是动态的场（背景独立）。硬把引力在平直背景上量子化成自旋 2 的引力子场，非线性自耦合让微扰展开出现无穷多紫外发散，即不可重整化。前沿的三条路：弦理论保留场论和微扰框架，把点粒子换成一维弦，靠弦的有限尺度抹平紫外发散，引力子是闭弦的一个激发态；圈量子引力彻底放弃背景时空，直接对度规 / 联络做正则量子化，得到面积和体积算符的离散本征谱，时空在最小尺度上是离散的自旋网络；全息对偶 AdS/CFT（1997，马尔达西那）提出负曲率时空里的量子引力，等价于它低维边界上不含引力的共形场论，暗示时空几何和引力本身可能是边界量子场靠纠缠涌现的宏观现象（原文写作”在数学上完全等价”，这至今是有大量证据但没有一般证明的猜想，这里改正）。</p>
+<h2 id="合流时间线">合流时间线</h2>
+<p>原页结尾的全局拓扑图，按时间摊开是三条线先分开、再两两合流：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>年代</th>
+<th>节点</th>
+<th>从哪来</th>
+<th>换掉了什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1687</td>
+<td>经典质点力学（牛顿）</td>
+<td>起点</td>
+<td>离散自由度 qᵢ(t)，绝对时空，瞬时超距作用</td>
+</tr>
+<tr class="even">
+<td>1788–1833</td>
+<td>分析力学（拉格朗日、哈密顿）</td>
+<td>质点力学</td>
+<td>矢量力 → 标量作用量与相空间，δS = 0，{q, p} = 1</td>
+</tr>
+<tr class="odd">
+<td>1865 / 1905 / 1918</td>
+<td>经典场论、狭义相对论、诺特定理</td>
+<td>分析力学，qᵢ(t) → φ(x, t)</td>
+<td>超距作用 → 局域作用；平直时空；对称性 → 守恒律</td>
+</tr>
+<tr class="even">
+<td>1870 年代–1902</td>
+<td>统计力学（玻尔兹曼、吉布斯）</td>
+<td>分析力学，N → 10²³</td>
+<td>轨迹 → 相空间概率分布，Z = Σ exp(−βH)</td>
+</tr>
+<tr class="odd">
+<td>1915</td>
+<td>广义相对论（爱因斯坦）</td>
+<td>场论，外部时空几何化</td>
+<td>引力 → 动态时空曲率 g_μν，背景独立</td>
+</tr>
+<tr class="even">
+<td>1925</td>
+<td>量子力学（海森堡、薛定谔）</td>
+<td>分析力学，{q, p} → [q̂, p̂] = iℏ</td>
+<td>相空间点 → 态矢；仍是有限自由度</td>
+</tr>
+<tr class="odd">
+<td>1920 年代–1950 年代</td>
+<td>量子场论（狄拉克、费曼、杨-米尔斯）</td>
+<td>经典场 + 量子力学 + 狭义相对论</td>
+<td>粒子 → 场的激发；路径积分；内部空间几何化</td>
+</tr>
+<tr class="even">
+<td>1970 年代</td>
+<td>重整化群与统计场论（威尔逊）</td>
+<td>量子场论 + 统计力学，t → −iτ</td>
+<td>量子涨落对应热涨落；规律随能标 Λ 跑动</td>
+</tr>
+<tr class="odd">
+<td>现在</td>
+<td>标准模型与凝聚态场论 / 广义相对论</td>
+<td>上两条线的终点</td>
+<td>固定背景的局域量子场 对 动态几何背景</td>
+</tr>
+<tr class="even">
+<td>前沿</td>
+<td>量子引力</td>
+<td>两者在普朗克尺度冲突</td>
+<td>弦理论、圈量子引力、全息对偶</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote class="src"><p>原笔记（5 篇）：理论物理的发展脉络、连续介质假设、邓煜、数学与物理的研究动机差异、量子力学的观测效应</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="category.html"><span>← 19</span>范畴论与布尔巴基：修正，不是颠覆</a><a class="n" href="lean4.html"><span>21 →</span>Lean 4：形式化证明与极限唯一性</a></nav>
+</main>
+</body>
+</html>

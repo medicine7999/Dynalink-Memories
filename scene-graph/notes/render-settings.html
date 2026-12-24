@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渲染设置：Render Settings、Render Geometry Settings 与 VEX · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="lop-constraints.html" aria-label="上一篇">←</a><span class="dim mono">03 / 12</span><a href="material-integral.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>03</b>　渲染设置　·　引用 3 篇笔记</div><h1>渲染设置：Render Settings、Render Geometry Settings 与 VEX</h1></div>
+<article>
+<p>渲染设置这一层归根到底还是在描述场景，不做计算：Render Settings 在 /Render 下写一个 UsdRenderSettings prim，描述整次渲染的配置，也给 Karma 的几何属性提供默认值；Render Geometry Settings 把渲染器专属属性作为 primvar 写到选中的几何 prim 上，是对象级的局部值。真正的计算从 ROP USD Render 把 Stage 交给 Hydra 那一下才开始。</p>
+<p>你在旧的 Render Settings 页上留了三条评论，这一页就按它们当主线：</p>
+<blockquote>
+<p>归根到底还是在做场景的描述，不涉及到计算</p>
+<p>从schema prim角度去理解，参考AI对话，我觉得会非常简单</p>
+<p>USD Stage 构建完成 → ROP USD Render 调用 Hydra API → Hydra Delegate 调用对应渲染器的 C++ 实现（动态库）去执行渲染计算。</p>
+</blockquote>
+<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 的”速度场缩放后如何匹配运动模糊”是否搬来、放在哪；这里先按建议并进本页的运动模糊一节，你要改就说。</p>
+</blockquote>
+<h2 id="从-stage-到渲染器">从 Stage 到渲染器</h2>
+<p>整条后端调用写成流水线就是：</p>
+<pre class="txt"><code>Render Settings LOP  →  在 Stage 中写入 UsdRenderSettings Prim
+             ↓
+ROP USD Render   →  指定要用哪个 UsdRenderSettings
+             ↓
+Hydra Render Delegate (Karma XPU/CPU)
+             ↓
+调用 C++ 渲染核心 → CPU 线程池 / GPU Kernels</code></pre>
+<p>Render Settings LOP 只是在 USD 里定义一堆变量；ROP USD Render 触发 Hydra 渲染管线，把 USD 的设置传给对应的渲染器，调用后端；Hydra Delegate 才是真正调用光线追踪、采样、降噪的底层实现。所以 Render Settings 是一个 USD Stage 的配置节点，它不直接执行计算，只往当前 LOP Stage 添加或修改参数数据，形成一个带渲染设置的 USD 文件或 Stage，这些设置符合 USD 的 UsdRender schema。写进去的属性大致三类：渲染参数（光线反射 / 折射次数、采样率、噪声阈值等），特性开关（运动模糊、景深、Caustics 等），渲染器特定参数（Karma、Hydra、RenderMan、Arnold 等各自的扩展属性）。</p>
+<h2 id="render-settings-与-render-geometry-settings">Render Settings 与 Render Geometry Settings</h2>
+<p>Render Settings 创建或编辑 /Render 下的 UsdRenderSettings prim，描述一次渲染的配置，例如相机、分辨率、输出产品、渲染目的，以及 Karma 等渲染器的设置。Karma 的 Default Geometry Settings 是其中一个子类用途：为对象级几何属性提供默认值。它不等于”所有属性都只是全局几何参数”。（旧页写作”影响对象：所有 Geometry 默认都会按照这里的设置去渲染”，这里按新页改正：Default Geometry Settings 只是 Render Settings 的一个子用途，给出的是可以被对象局部值盖掉的默认值。）</p>
+<p>Render Geometry Settings 针对匹配的几何 prim（某个集合 Collection 或 prim 路径）设置渲染器专属属性。Karma 的对象属性包括采样质量、几何细分、运动模糊，以及 diffuse / reflection / refraction 等 ray limit。它写的是目标 prim 上的对象级属性，不是另一个通用的 UsdRenderSettings schema prim。典型用途：主角角色用更高采样、背景角色低采样；只对流体体积调低步长；某个物体关闭运动模糊。对应地，Render Settings 那边的典型用途是给全场统一开 / 关运动模糊，统一体积步长、Volume Filter、采样质量。</p>
+<p>两者有些属性家族相同，但一个是渲染级 / 默认值，一个是对象级 / 局部值。渲染时先看对象上有没有 Render Geometry Settings 写下的局部值，有就用它，没有就回退到 Render Settings 的默认值。</p>
+<h2 id="同一类属性可以有全局默认和局部值">同一类属性可以有全局默认和局部值</h2>
+<p>例如 Karma 的反射次数：Render Settings 中的 Default Geometry Settings 可以为对象设默认值；Render Geometry Settings 可以只给主角镜面物体设更高的局部 Reflection Limit，其他对象继续用默认值。通常对象上的本地值优先；Karma 的 Override Geometry Settings 可以对指定属性改成由全局值覆盖对象值。</p>
+<p>Reflection Limit / Refraction Limit 控制 ray path 最多继续多少次反射 / 折射，不是材质表面反射率或粗糙度。要让表面更像镜子，应调整材质；要让镜面间的多次反射继续传播，才考虑提高 limit。</p>
+<h2 id="从-usd-schema-prim-看数据落点">从 USD schema prim 看数据落点</h2>
+<pre class="txt"><code>/Render/MainSettings         UsdRenderSettings prim
+  ├─ 渲染相机、分辨率、产品等
+  └─ Karma 几何属性默认值
+
+/World/Hero                  UsdGeomXform 或 UsdGeomMesh prim
+  └─ primvars:karma:object:reflectlimit  （对象级局部值）</code></pre>
+<p>UsdRenderSettings 是 OpenUSD 渲染配置 schema；Karma 的对象属性是渲染器专属约定，Karma 将几何渲染属性作为 primvars 使用。Primvar 可以放在父级 Xform 上并由子级几何继承；如果只想影响一个 Mesh，就把值写在那个 Mesh prim 上。这就是”从 schema prim 角度去理解”落到实处的样子：设置不是飘在节点里的参数，而是 Stage 上某个 prim 的某个属性，看一眼 Scene Graph Tree 就知道它写在哪、谁会继承它（补写）。schema 本身是什么，见 <a href="usd-compose.html">OpenUSD 场景图：数据层、合成运算、语义层</a>。</p>
+<figure class="f-sg-render-settings box"><span class="tag">图 · 设置写在哪个 prim 上</span>
+<style>
+.f-sg-render-settings{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-render-settings svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-render-settings .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-render-settings button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-render-settings button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-render-settings button.main,.f-sg-render-settings button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-render-settings .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-render-settings .ro span{display:block;color:var(--mute)}
+.f-sg-render-settings .tg{fill:var(--accfill)}
+.f-sg-render-settings .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;fill:var(--accink)}
+.f-sg-render-settings .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-render-settings .ty{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-render-settings .wv{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-sg-render-settings .ev{font:600 12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-render-settings .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-render-settings .zhs{font:12px sans-serif;fill:var(--ink)}
+.f-sg-render-settings .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-render-settings .br{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-render-settings .dm{fill:var(--faint)}
+.f-sg-render-settings .dn{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-sg-render-settings .hit{fill:transparent;cursor:pointer}
+.f-sg-render-settings .sel{fill:var(--hov);stroke:var(--acc);stroke-width:1}
+.f-sg-render-settings .pn{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-render-settings .act{fill:var(--hov);stroke:var(--acc);stroke-width:1}
+.f-sg-render-settings .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-sg-render-settings .cn{stroke:var(--acc);stroke-width:1.2;fill:none}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="左边一棵 USD Stage 树，/Render/MainSettings 写默认值，/World/Hero 和 mesh 上写对象级 primvar；右边显示选中 prim 的 reflectlimit 与 refractlimit 最终取自哪一层">
+<g class="f-sg-render-settings-tr"></g>
+<g class="f-sg-render-settings-pn"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="rgs">Render Geometry Settings 写在：Hero</button>
+<button type="button" class="on" data-op="vex">Wrangle VEX 写 mesh：开</button>
+<button type="button" data-op="ovr">Override Geometry Settings（reflectlimit）：关</button>
+</div>
+<p class="ro" id="f-sg-render-settings-ro"></p>
+<figcaption>左边是 Stage 上的 prim 树，紫色小字是各节点真正写进 prim 的值：Render Settings 在 /Render/MainSettings 上写 Karma 几何默认值，Render Geometry Settings 和 Attribute Wrangle 的 usd_setprimvar 把 primvars:karma:object:* 写在几何 prim 上，父级 Xform 上的值由子级继承。点任意一个 prim，右边按"本 prim → 父级 → /Render 默认"的顺序找值，紫框是最后生效的那一层。数值是示例值。</figcaption>
+<script>
+{
+/*CORE*/
+const PRIMS = [
+  { p: '/', n: '/', d: 0, ty: '', geo: false },
+  { p: '/Render', n: 'Render', d: 1, ty: 'Scope', geo: false },
+  { p: '/Render/MainSettings', n: 'MainSettings', d: 2, ty: 'UsdRenderSettings', geo: false, settings: true },
+  { p: '/World', n: 'World', d: 1, ty: 'Xform', geo: false },
+  { p: '/World/Hero', n: 'Hero', d: 2, ty: 'Xform', geo: true },
+  { p: '/World/Hero/mesh', n: 'mesh', d: 3, ty: 'Mesh', geo: true },
+  { p: '/World/Hero/glass', n: 'glass', d: 3, ty: 'Mesh', geo: true },
+  { p: '/World/Ground', n: 'Ground', d: 2, ty: 'Mesh', geo: true },
+];
+const DEF = { reflect: 2, refract: 2 };                 // Default Geometry Settings（写在 /Render/MainSettings）
+function parent(p) { if (p === '/') return null; const i = p.lastIndexOf('/'); return i <= 0 ? '/' : p.slice(0, i); }
+function composeWrites(rgs, vex) {                      // LOP 链从上往下：先 Render Geometry Settings，后 Attribute Wrangle
+  const w = {};
+  const put = (p, k, v) => { (w[p] = w[p] || {})[k] = v; };
+  if (rgs === 'hero') put('/World/Hero', 'reflect', 8);
+  if (rgs === 'mesh') put('/World/Hero/mesh', 'reflect', 8);
+  if (vex) { put('/World/Hero/mesh', 'reflect', 4); put('/World/Hero/mesh', 'refract', 6); }
+  return w;
+}
+function resolve(w, p, k, ovr) {                        // 返回 {v, src, chain}
+  const chain = [];
+  for (let q = p; q; q = parent(q)) chain.push([q, w[q] && w[q][k] !== undefined ? w[q][k] : null]);
+  if (ovr) return { v: DEF[k], src: 'override', chain };
+  for (const [q, v] of chain) if (v !== null) return { v, src: q, chain };
+  return { v: DEF[k], src: 'default', chain };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-render-settings');
+const tr = root.querySelector('.f-sg-render-settings-tr'), pn = root.querySelector('.f-sg-render-settings-pn');
+const ro = root.querySelector('#f-sg-render-settings-ro');
+let rgs = 'hero', vex = true, ovr = false, sel = '/World/Hero/mesh';
+const Y0 = 40, DY = 34, X0 = 22, IND = 22;
+const ROWY = {}; PRIMS.forEach((r, i) => ROWY[r.p] = Y0 + i * DY);
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 12 : 6.7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function draw() {
+  const w = composeWrites(rgs, vex);
+  let s = '';
+  // 树
+  PRIMS.forEach(r => {
+    const y = ROWY[r.p], x = X0 + r.d * IND;
+    if (r.p === sel) s += `<rect class="sel" x="${X0 - 12}" y="${y - 14}" width="276" height="26"/>`;
+    const par = parent(r.p);
+    if (par) { const py = ROWY[par], px = X0 + (r.d - 1) * IND; s += `<path class="br" d="M${px} ${py + 6}V${y}H${x - 6}"/>`; }
+    const lit = r.p === sel || (w[r.p] !== undefined) || r.settings;
+    s += `<circle class="${lit ? 'dn' : 'dm'}" cx="${x}" cy="${y}" r="4.5"/>`;
+    s += `<text class="nm" x="${x + 10}" y="${y + 4}">${r.n}</text>`;
+    if (r.ty) s += `<text class="ty" x="${x + 14 + tw(r.n)}" y="${y + 4}">${r.ty}</text>`;
+    // 写在这个 prim 上的值
+    let wr = '';
+    if (r.settings) wr = `默认 reflect ${DEF.reflect} · refract ${DEF.refract}`;
+    else if (w[r.p]) wr = Object.keys(w[r.p]).map(k => `${k} ${w[r.p][k]}`).join(' · ');
+    if (wr) s += `<text class="wv" x="${x + 10}" y="${y + 18}">${wr}</text>`;
+    if (r.geo) { const e = resolve(w, r.p, 'reflect', ovr); s += `<text class="ty" x="256" y="${y + 4}" text-anchor="end">→ ${e.v}</text>`; }
+    s += `<rect class="hit" data-p="${r.p}" x="${X0 - 12}" y="${y - 14}" width="276" height="26"/>`;
+  });
+  s += `<text class="zh" x="${X0 - 8}" y="20">Stage 树</text><text class="zh" x="256" y="20" text-anchor="end">生效 reflect</text>`;
+  tr.innerHTML = s;
+
+  // 右侧面板
+  const info = PRIMS.find(r => r.p === sel);
+  let t = `<rect class="pn" x="290" y="8" width="242" height="314"/>`;
+  t += tag(300, 18, '选中 ' + (sel.length > 22 ? '…' + sel.slice(-21) : sel));
+  if (!info.geo) {
+    t += `<text class="zhs" x="302" y="70">${info.settings ? '这是设置 prim 本身，' : '这不是几何 prim，'}</text>`;
+    t += `<text class="zhs" x="302" y="90">${info.settings ? '它只存默认值，不被渲染。' : 'Karma 几何属性对它没有意义。'}</text>`;
+    t += `<text class="zh" x="302" y="124">点 Hero、mesh、glass、Ground</text><text class="zh" x="302" y="144">看几何 prim 的生效值。</text>`;
+  } else {
+    [['reflect', 'reflectlimit', 54], ['refract', 'refractlimit', 186]].forEach(([k, lab, by]) => {
+      const e = resolve(w, sel, k, ovr && k === 'reflect');
+      t += `<text class="nm" x="302" y="${by + 12}">${lab}</text><text class="ev" x="522" y="${by + 12}" text-anchor="end">= ${e.v}</text>`;
+      const rows = [];
+      const own = e.chain[0][1];
+      rows.push(['本 prim 的 primvar', own, e.src === sel]);
+      let inh = null, inhSrc = '';
+      for (let i = 1; i < e.chain.length; i++) if (e.chain[i][1] !== null) { inh = e.chain[i][1]; inhSrc = e.chain[i][0]; break; }
+      rows.push([inhSrc ? '继承自 ' + inhSrc.split('/').pop() : '父级继承', inh, e.src === inhSrc && inhSrc !== '']);
+      const ov = ovr && k === 'reflect';
+      rows.push([ov ? '/Render 默认（Override）' : '/Render 默认', DEF[k], e.src === 'default' || e.src === 'override']);
+      rows.forEach(([nm, v, on], i) => {
+        const y = by + 24 + i * 30;
+        t += `<rect class="${on ? 'act' : 'pn'}" x="300" y="${y}" width="222" height="24"/>`;
+        t += `<text class="zh" x="308" y="${y + 16}">${i + 1}  ${nm}</text>`;
+        t += `<text class="nm" x="514" y="${y + 16}" text-anchor="end">${v === null ? '—' : v}</text>`;
+        if (i < 2) t += `<path class="cn" d="M512 ${y + 24}v6"/>`;
+      });
+    });
+  }
+  pn.innerHTML = t;
+
+  let txt = '';
+  if (info.geo) {
+    const a = resolve(w, sel, 'reflect', ovr), b = resolve(w, sel, 'refract', false);
+    const say = (e, k) => e.src === 'override' ? 'Override Geometry Settings 让 /Render 默认值盖过对象值'
+      : e.src === 'default' ? '没有局部值，回退到 /Render/MainSettings 的默认值'
+      : e.src === sel ? '取本 prim 上的 primvars:karma:object:' + k + 'limit'
+      : '取父级 ' + e.src + ' 上的 primvar，子级继承';
+    txt = `${sel}：reflectlimit ${a.v}，refractlimit ${b.v}<span>reflect ${say(a, 'reflect')}；refract ${say(b, 'refract')}。</span>`;
+  } else txt = `${sel}<span>${info.settings ? 'UsdRenderSettings prim：渲染相机、分辨率、产品，加上 Karma 几何属性默认值。' : '容器 prim，不是几何。'}</span>`;
+  ro.innerHTML = txt;
+}
+tr.addEventListener('click', e => {
+  const h = e.target && e.target.closest ? e.target.closest('.hit') : null;
+  const p = h && h.dataset ? h.dataset.p : null;
+  if (p && PRIMS.some(r => r.p === p)) { sel = p; draw(); }
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'rgs') { rgs = rgs === 'hero' ? 'mesh' : rgs === 'mesh' ? 'off' : 'hero'; b.classList.toggle('on', rgs !== 'off'); b.textContent = 'Render Geometry Settings 写在：' + ({ hero: 'Hero', mesh: 'mesh', off: '不写' })[rgs]; }
+  else if (op === 'vex') { vex = !vex; b.classList.toggle('on', vex); b.textContent = 'Wrangle VEX 写 mesh：' + (vex ? '开' : '关'); }
+  else if (op === 'ovr') { ovr = !ovr; b.classList.toggle('on', ovr); b.textContent = 'Override Geometry Settings（reflectlimit）：' + (ovr ? '开' : '关'); }
+  draw();
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="用-lop-attribute-wrangle-写一个局部值">用 LOP Attribute Wrangle 写一个局部值</h2>
+<p>在 Attribute Wrangle LOP 的 Primitives 中指定目标 prim，例如 /World/Hero/mesh，VEX 可以直接写：</p>
+<pre class="c"><code>usd_setprimvar(0, @primpath, &quot;karma:object:reflectlimit&quot;, 4.0);
+usd_setprimvar(0, @primpath, &quot;karma:object:refractlimit&quot;, 6.0);</code></pre>
+<p><span class="citation" data-cites="primpath">@primpath</span> 是当前被处理的 USD prim 路径；0 表示当前 stage。传给 usd_setprimvar() 的名称不带 primvars: 前缀，USD 中最终对应 primvars:karma:object:…。Render Geometry Settings 节点做的也就是这件事，只是多了界面和匹配规则（补写）。</p>
+<h2 id="运动模糊">运动模糊</h2>
+<p>运动模糊也有不同作用范围：相机快门和全局开关影响整次渲染；几何对象的 transform / deformation / velocity blur 设置控制特定对象如何参与模糊。景深主要由相机参数控制，Render Settings 也可全局关闭景深。快门窗口 shutter:open / shutter:close 写在相机 prim 上，见 <a href="camera.html">USD 相机与 Lens Model</a>。</p>
+<p>体积做速度模糊时有一个容易踩的坑，是你看篝火教程时问的：</p>
+<blockquote>
+<p>教程作者他把它放大到了一米就是一个篝火的发射源他放大了一米左右。很多作者都是固定一米左右来模拟，这样参数确实很省心。但想知道它后面渲染的时候怎么运动模糊重新缩放回来而保持能匹配上原来运动因为这个运动模糊，用到这个速度曲线好像是比例变量的</p>
+</blockquote>
+<p>答案：把体积缩小后，速度场 vel 里的数值不会自动跟着缩小。运动模糊直接读 vel 的数值，所以几何缩小了 10 倍、速度却还是原来的大小，拖尾就会长 10 倍，对不上原来的运动。Karma 做速度模糊时，每个体素的位移大约是</p>
+<pre class="txt"><code>位移 ≈ vel × 快门时长（帧） / fps</code></pre>
+<p>只要 vel 和几何按同一个比例缩放，模糊就和原来的运动匹配。比如按 1 米模拟、渲染时整体缩小到 0.1，就在缩放几何的同时把 vel 也乘 0.1（例如在 Volume Wrangle 里写 <code>v@vel *= 0.1;</code>）（补写）。体积怎么被渲染器采样、velocity blur 在体积上怎么用，见 <a href="volume-shading.html">Volume 着色</a>。</p>
+<figure class="f-sg-render-settings-mb box"><span class="tag">图 · 缩放之后的速度模糊</span>
+<style>
+.f-sg-render-settings-mb{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-render-settings-mb svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-render-settings-mb .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-render-settings-mb button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-render-settings-mb button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-render-settings-mb button.main,.f-sg-render-settings-mb button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-render-settings-mb input[type=range]{accent-color:var(--acc)}
+.f-sg-render-settings-mb label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-sg-render-settings-mb .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-render-settings-mb .ro span{display:block;color:var(--mute)}
+.f-sg-render-settings-mb .tg{fill:var(--accfill)}
+.f-sg-render-settings-mb .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;fill:var(--accink)}
+.f-sg-render-settings-mb .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-render-settings-mb .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-render-settings-mb .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-render-settings-mb .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-render-settings-mb .fr{fill:none;stroke:var(--line);stroke-width:1}
+.f-sg-render-settings-mb .ck{fill:none;stroke:var(--faint);stroke-width:1;stroke-dasharray:4 4}
+.f-sg-render-settings-mb .pf{fill:var(--acc)}
+.f-sg-render-settings-mb .po{fill:none;stroke:var(--acc);stroke-width:1.2;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-render-settings-mb .va{stroke:#8fe3f5;stroke-width:1.6;fill:none}
+.f-sg-render-settings-mb .vh{fill:#8fe3f5}
+.f-sg-render-settings-mb .ru{stroke:var(--mute);stroke-width:1;fill:none}
+.f-sg-render-settings-mb .bad{fill:var(--hbd)}
+.f-sg-render-settings-mb .ok{fill:var(--hfl)}
+.f-sg-render-settings-mb .ex{stroke:var(--hfl);stroke-width:1.2;stroke-dasharray:3 3;fill:none}
+</style>
+<svg viewBox="0 0 540 290" role="img" aria-label="上行是按 1 米模拟的体积和它的速度模糊拖尾，下行是缩放后渲染的同一团体积，放大到同样大小显示；vel 不跟着缩放时下行的拖尾会长 1/s 倍">
+<g class="f-sg-render-settings-mb-dy"></g>
+</svg>
+<div class="ctl">
+<label>几何缩放 s <input type="range" min="0.05" max="1" step="0.05" value="0.1" data-k="s"><b class="f-sg-render-settings-mb-sv">0.10</b></label>
+<label>快门（帧） <input type="range" min="0.1" max="1" step="0.05" value="0.5" data-k="sh"><b class="f-sg-render-settings-mb-hv">0.50</b></label>
+<button type="button" data-op="vel">vel 同比缩放：关</button>
+</div>
+<p class="ro" id="f-sg-render-settings-mb-ro"></p>
+<figcaption>上下两行是同一团体积：上行按 1 米模拟，下行是渲染时整体缩放 s 倍后的样子，为了好比较放大到同样大小来画，标尺写着真实尺寸。紫色的一串淡影是速度模糊在快门时间里扫过的位置，位移 ≈ vel × 快门（帧）/ fps。vel 不跟着缩放时下行拖尾比绿色虚线标的应有长度长 1/s 倍；打开"vel 同比缩放"，两行就一样了。vel = 24 m/s、24 fps 是示例值。</figcaption>
+<script>
+{
+/*CORE*/
+const VEL = 24, FPS = 24;                        // 原尺寸下的速度（m/s）和帧率
+function blurDisp(vel, shutter, fps) { return vel * shutter / fps; }   // 一个体素在快门里走的距离
+function rowState(scale, shutter, velScaled) {
+  const size = scale, vel = velScaled ? VEL * scale : VEL, d = blurDisp(vel, shutter, FPS);
+  return { size, vel, d, ratio: d / size };      // ratio = 拖尾长 / 体积直径（画面上看到的相对长度）
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-render-settings-mb');
+const dy = root.querySelector('.f-sg-render-settings-mb-dy');
+const ro = root.querySelector('#f-sg-render-settings-mb-ro');
+const sv = root.querySelector('.f-sg-render-settings-mb-sv'), hv = root.querySelector('.f-sg-render-settings-mb-hv');
+let s = 0.1, sh = 0.5, vs = false;
+const DIAM = 56, BX = 96, MAXL = 360;
+const PUFF = [[0, 0, 0.42], [-0.22, -0.16, 0.26], [0.2, -0.2, 0.24], [0.24, 0.16, 0.25], [-0.2, 0.2, 0.22]];
+
+function tw(t) { let w = 0; for (const c of t) w += c.charCodeAt(0) > 255 ? 12 : 6.7; return w; }
+function tag(x, y, t) { const w = tw(t) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${t}</text>`; }
+function puff(cx, cy, op, outline) {
+  let o = '';
+  for (const [dx, dyy, r] of PUFF) o += `<circle class="${outline ? 'po' : 'pf'}" cx="${(cx + dx * DIAM).toFixed(1)}" cy="${(cy + dyy * DIAM).toFixed(1)}" r="${(r * DIAM).toFixed(1)}"${outline ? '' : ` opacity="${op.toFixed(3)}"`}/>`;
+  return o;
+}
+function row(y0, title, st, ref, unit) {
+  const cy = y0 + 52;
+  let o = `<rect class="fr" x="14" y="${y0}" width="512" height="104"/>` + tag(14, y0 - 22, title);
+  const Lraw = st.ratio * DIAM, L = Math.min(Lraw, MAXL), N = 10;
+  for (let i = 0; i <= N; i++) o += puff(BX + L * i / N, cy, 0.05 + 0.05 * (i === N ? 2 : 1), false);
+  o += puff(BX + L, cy, 1, true);
+  // 速度箭头
+  const ax = BX + L + DIAM * 0.55;
+  o += `<path class="va" d="M${ax.toFixed(1)} ${cy - 30}h22"/><path class="vh" d="M${(ax + 28).toFixed(1)} ${cy - 30}l-7 -3.5v7z"/>`;
+  o += `<text class="mt" x="${(ax + 4).toFixed(1)}" y="${cy - 38}">vel</text>`;
+  // 应有长度
+  if (ref !== null) {
+    const xr = BX + Math.min(ref * DIAM, MAXL);
+    o += `<path class="ex" d="M${xr.toFixed(1)} ${y0 + 8}V${y0 + 86}"/><text class="zh" x="${(xr + 5).toFixed(1)}" y="${y0 + 98}">应有长度</text>`;
+  }
+  if (Lraw > MAXL) o += `<text class="nm" x="518" y="${y0 + 18}" text-anchor="end">→ 超出画框 ×${(Lraw / DIAM).toFixed(1)}</text>`;
+  // 标尺：一个直径
+  const rx = BX - DIAM / 2, ry = y0 + 94;
+  o += `<path class="ru" d="M${rx} ${ry - 4}v4h${DIAM}v-4"/><text class="lt" x="${rx + DIAM / 2}" y="${ry - 6}" text-anchor="middle">${unit}</text>`;
+  o += `<text class="lt" x="24" y="${y0 + 16}">位移 ${st.d.toFixed(3)} m</text>`;
+  return o;
+}
+function draw() {
+  const a = rowState(1, sh, true), b = rowState(s, sh, vs);
+  const match = Math.abs(b.ratio - a.ratio) < 1e-9;
+  let o = row(34, '按 1 米模拟（原尺寸）', a, null, '1 m');
+  o += row(170, `渲染时缩放 ×${s.toFixed(2)}`, b, a.ratio, s.toFixed(2) + ' m');
+  o += `<circle class="${match ? 'ok' : 'bad'}" cx="${tw('渲染时缩放 ×0.00') + 40}" cy="157" r="5"/>`;
+  o += `<text class="zh" x="${tw('渲染时缩放 ×0.00') + 50}" y="161">${match ? '和原来的运动匹配' : '拖尾长 ' + (b.ratio / a.ratio).toFixed(1) + ' 倍，对不上'}</text>`;
+  dy.innerHTML = o;
+  sv.textContent = s.toFixed(2); hv.textContent = sh.toFixed(2);
+  ro.innerHTML = `缩放 ×${s.toFixed(2)}：直径 ${b.size.toFixed(2)} m，vel ${b.vel.toFixed(2)} m/s（${vs ? '已同比缩放' : '没跟着缩放'}）` +
+    `<span>位移 = vel × 快门 / fps = ${b.vel.toFixed(2)} × ${sh.toFixed(2)} / ${FPS} = ${b.d.toFixed(3)} m，是直径的 ${b.ratio.toFixed(2)} 倍；原尺寸是 ${a.ratio.toFixed(2)} 倍。</span>`;
+}
+root.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => {
+  const v = parseFloat(r.value); if (!isFinite(v)) return;
+  if (r.dataset.k === 's') s = Math.min(1, Math.max(0.05, v)); else if (r.dataset.k === 'sh') sh = Math.min(1, Math.max(0.1, v));
+  draw();
+}));
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.op !== 'vel') return;
+  vs = !vs; b.classList.toggle('on', vs); b.textContent = 'vel 同比缩放：' + (vs ? '开' : '关'); draw();
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="rop-usd-render-做了什么">ROP USD Render 做了什么</h2>
+<p>USD Render ROP 不是另一种设置节点：它读取 LOP Stage、写出 USD，并启动 husk 等渲染进程。本质上在对接 USD 的 Hydra 接口。它负责：</p>
+<ol type="1">
+<li>从指定的 LOP 网络输出（Stage）获取 USD 数据</li>
+<li>确认渲染设置（Render Settings Prim Path）</li>
+<li>调用对应的 Hydra Delegate / 渲染器后端（如 Karma CPU/XPU、HdStorm、Arnold Hydra、RenderMan Hydra 等）</li>
+<li>控制帧范围、输出文件路径、渲染模式（交互 / 离线批量）</li>
+</ol>
+<p>执行时，它解析 Render Settings 里的参数，通过 USD / Hydra API 把这些参数交给渲染器，渲染器再调用自己的 C++ / GPU / CPU 代码去做光线追踪、采样、降噪等实际计算。到这里才离开”描述”进入”计算”。</p>
+<blockquote class="src"><p>原笔记（3 篇）：Solaris 渲染设置：Render Settings、Render Geometry Settings 与 VEX、Render Settings 和 ROP USD Rendering、速度场缩放后如何匹配运动模糊</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="lop-constraints.html"><span>← 02</span>LOP 约束节点的实现：VEX 与 CHOP</a><a class="n" href="material-integral.html"><span>04 →</span>材质在算什么：积分与概率</a></nav>
+</main>
+</body>
+</html>

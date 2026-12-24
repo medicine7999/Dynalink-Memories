@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VEX 片段 · 几何笔记库</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="vex-lookup.html" aria-label="上一篇">←</a><span class="dim mono">33 / 36</span><a href="out-jiaocuo.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>33</b>　VEX</div><h1>VEX 片段</h1></div>
+<article>
+<p>这里收的是零散的实用 VEX 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。按功能查函数名请看 <a href="vex-lookup.html">VEX 与 VOP 按语义查找</a>。</p>
+<h2 id="suction-force吸附力">Suction Force（吸附力）</h2>
+<p>在 FLIP 里按碰撞物的 SDF 往 surfacepressure 上加一个吸附项：外部离表面越近吸得越强，内部吸附更强。Suction force 实际创建的是一个自定义的 surface pressure 场，是 FLIP solver 默认属性的衍生（SDF 的意思见 <a href="sdf-boolean.html">SDF 与布尔</a>）。</p>
+<pre class="c"><code>float indist = ch(&#39;insidedistance&#39;);   // indist 和 outdist 分别定义物体内部和外部吸附效果的范围
+float outdist = ch(&#39;outsidedistance&#39;);
+float scale = ch(&#39;suctionstrength&#39;);   // scale 控制吸附效果的强度
+vector obP = ptransform(&#39;space:object&#39;, @OpInput1, @P); // 把当前点转到对象空间，以便准确采样距离场
+float sdf = volumesample(0, 0, obP);   // 采样 sdf 值
+float influence = 0;
+// 判断点在物体内部（sdf &lt; 0）还是外部（sdf &gt; 0）
+// 外部的点根据 outdist（离物体表面的距离）计算 influence
+if (sdf &gt; 0) {
+    if (outdist &gt; 0)
+        influence = clamp(0.5*sdf/outdist - 0.5, -0.5, 0);
+    else
+        influence = 0;
+} else {
+    if (indist &gt; 0)
+        influence = clamp(0.5*sdf/indist - 0.5, -1, -0.5);
+    else
+        influence = -1;
+}
+@surfacepressure += influence*scale;   // 影响值乘以 scale 后加到 @surfacepressure</code></pre>
+<p>原页面里这段代码被挤在一两行里，这里只是拆行，逻辑没改。</p>
+<h2 id="split-string取路径最后一段">Split String（取路径最后一段）</h2>
+<p>取出字符串属性 s@name 里以斜杠分隔的最后一段，用来处理 path 路径字符串。</p>
+<pre class="c"><code>int len = arraylength(split(s@name, &quot;/&quot;));
+s@name = split(s@name, &quot;/&quot;)[len-1];
+// 将最后一个元素的值赋给 s@name</code></pre>
+<p>split(s@name, “/”) 把字符串按 / 切开，例如 “path/to/file” 得到 [“path”, “to”, “file”]；arraylength 求元素个数，这里是 3；再切一次，用 [len-1] 取最后一个（索引从 0 开始）。VEX 数组也支持负索引，所以 split(s@name, “/”)[-1] 一行就够。</p>
+<h2 id="camera-ndc删掉相机画面外的点">Camera NDC（删掉相机画面外的点）</h2>
+<p>把点转到相机的 NDC 坐标（画面内 x、y 在 0 到 1 之间），超出画面加一圈留边的点删掉。</p>
+<pre class="c"><code>v@ndc = toNDC(&quot;/obj/cam1&quot;, @P);   // ndc 坐标存为 @ndc 点属性
+float x_pad = ch(&quot;x_pad&quot;);
+float y_pad = ch(&quot;y_pad&quot;);
+
+// 判断点是否超出 NDC 范围
+int kill_x = v@ndc.x &lt; 0 - x_pad || v@ndc.x &gt; 1 + x_pad;
+int kill_y = v@ndc.y &lt; 0 - y_pad || v@ndc.y &gt; 1 + y_pad;
+i@kill = kill_x || kill_y;
+
+// 删除被标记的点
+if (i@kill) {
+    removepoint(geoself(), @ptnum);
+}</code></pre>
+<h2 id="zero-centre-noise零中心噪波">Zero Centre Noise（零中心噪波）</h2>
+<p>把 noise() 大致在 0 到 1 之间的输出重新映射到 −1 到 1，让位移有正有负、平均为零。关键就是对噪波输出做一次范围重映射。</p>
+<pre class="c"><code>float freq = ch(&quot;frequency&quot;);   // 频率参数
+float amp = ch(&quot;amplitude&quot;);    // 振幅参数
+vector n = noise(@P * freq);    // 生成范围约为 [0, 1] 的噪波
+n = (n - 0.5) * 2.0;            // 重新映射到 [-1, 1]，零中心
+@P += n * amp;                  // 把噪波加到 P 上</code></pre>
+<p>原文有两处改动：变量原名 noise，和函数 noise() 同名，改成 n 以免混淆；原文 “<span class="citation" data-cites="P">@P</span> += noise * amp;” 跟在注释后面同一行，整句被当成了注释、不会执行，这里拆到单独一行。另外 noise() 的输出并不真正铺满 0 到 1，多数值集中在 0.5 附近，所以重映射后幅度达不到满的 ±1。</p>
+<h2 id="零碎写法">零碎写法</h2>
+<p>几条随手记的写法：按颜色累加属性、按 y 做递减效果、取反、随机 pscale、读取字符串参数。</p>
+<pre class="c"><code>if (@Cd.x != 0) f@custage += 1;            // 根据颜色定义属性
+fit(@P.y, ..., ..., ..., ...);              // 从 y 轴映射，可以做一个随 y 递减的数值效果
+@active = !@stopped;                        // ! 取反
+@pscale = fit01(rand(@ptnum), 0.1, 3);      // 随机 pscale
+chs(&quot;../xxx.usd&quot;)                           // chs 返回一个 string</code></pre>
+<p>原文的 if 和 fit 用了全角括号”（“，VEX 不认，这里改成半角；原文 fit 写的是 v@p.y，那是另一个小写的 p 属性，位置应写 <span class="citation" data-cites="P.y">@P.y</span>，这里改正；fit 需要 5 个参数（值、旧最小、旧最大、新最小、新最大）。原注释说 chs”自动查找文件路径”，准确地说 chs 读的是某个节点参数的字符串值，括号里应写参数路径（例如 “../file1/file”），读到的正是那个参数里填的文件路径。</p>
+<h2 id="fuse把线段末端吸附到最近点">Fuse（把线段末端吸附到最近点）</h2>
+<p>找到当前几何体上只有一个连接邻居的点（通常是线段末端），在第二个输入的几何体里找离它最近的点，把末端点吸附过去。邻居数用的是拓扑查询，找最近点用的是空间查询（见 <a href="pc-query.html">Point Cloud 半径查询</a>）。</p>
+<pre class="c"><code>// 计算连接到当前点的邻居点的数量。
+// 0 代表查询第一个输入口，@ptnum 是当前点的编号。
+int num_neighs = neighbourcount(0, @ptnum);
+
+// 如果邻居点的数量等于1（说明这是一个末端点）
+if (num_neighs == 1) {
+
+    // 在第二个输入口(1)的几何体中，以当前点(@P)为中心，
+    // 在由 &quot;dist&quot; 通道参数指定的半径内，寻找最多 &quot;numPts&quot; 通道参数指定数量的最近点。
+    // pcopen 返回一个句柄(handle)，用于后续查询。
+    int handle = pcopen(1, &quot;P&quot;, @P, chf(&quot;dist&quot;), chi(&quot;numPts&quot;));
+    
+    // 声明一些变量，用于存储从找到的点上获取的信息。
+    string near_name; // 附近点的 name 属性
+    vector near_pos;  // 附近点的 P (位置) 属性
+    int near_pt;      // 附近点的 ptnum (点编号) 属性
+
+    // 遍历 pcopen 找到的所有点。
+    // 如果找到了点，这个循环就会执行。
+    while (pciterate(handle)) {
+        // 从找到的那个点上导入各种属性值。
+        pcimport(handle, &quot;point.number&quot;, near_pt); // 导入点编号
+        pcimport(handle, &quot;name&quot;, near_name);       // 导入 &quot;name&quot; 属性
+        pcimport(handle, &quot;P&quot;, near_pos);           // 导入 &quot;P&quot; (位置) 属性
+        
+        // 核心操作：将当前末端点的位置(@P)设置为找到的那个附近点的位置(near_pos)。
+        // 这就是&quot;吸附&quot;或&quot;融合&quot;操作。
+        @P = near_pos;
+
+        // 创建新的属性用于调试或后续操作，记录吸附目标的信息。
+        v@near_pos = near_pos; // 创建一个名为 near_pos 的矢量属性
+        i@near_pt = near_pt;     // 创建一个名为 near_pt 的整数属性
+    }
+}</code></pre>
+<p>注意：循环会把每个找到的点都赋一次 <span class="citation" data-cites="P">@P</span>，最后留下的是最后迭代到的那个点，而不一定是最近的。要吸附到最近点，把 numPts 设为 1，或在循环里赋值后 break。</p>
+<h2 id="polygon-节点一句话小记">Polygon 节点一句话小记</h2>
+<p>旧节点目录页末尾留下的几条一句话笔记：</p>
+<ul>
+<li>Add：增加点和面，支持程序化批量构面，常结合 Attribute Wrangle。</li>
+<li>Blast：删除。</li>
+<li>Fuse：焊接，依据 Snap Distance 合并同域或邻域点。</li>
+<li>Clip：基于标记属性裁切。</li>
+<li>Subdivide：细分。</li>
+<li>Mirror：对称复制，自动焊接中线。</li>
+<li>Remesh：重构成接近等边的三角形（原理见 <a href="remesh.html">重新划分 mesh</a>）。</li>
+<li>Rest：用 P/N 属性生成 rest 数组。</li>
+<li>Split：相当于两个 Blast 分流。</li>
+<li>Poly Frame：计算切线（tangentuv）。</li>
+<li>Poly Fill：填补未封闭的多边形。</li>
+<li>Poly Reduce：减面。</li>
+<li>Shrinkwrap：原记为”凹面体，将输入表面收缩到目标碰撞表面，本质最近点投射”。（存疑：Houdini 自带 Shrinkwrap SOP 的文档描述是先求输入的凸包，再把面沿法线往里收；“收缩贴到另一个目标表面”的效果更接近 Ray SOP 的最近点模式，用前请核对。）</li>
+<li>Connectivity：根据物体的连接性给 class 属性。</li>
+<li>Primitive Properties：对 primitive 做局部坐标的缩放旋转平移，或调整 volume 的边界框。</li>
+<li>Facet：Unique Points 为每个 primitive 创建单独的点作为顶点。</li>
+<li>Sort：对点号、面号等排序。</li>
+</ul>
+</article>
+<nav class="pn"><a href="vex-lookup.html"><span>← 32</span>VEX 与 VOP 按语义查找</a><a class="n" href="out-jiaocuo.html"><span>34 →</span>交错之地</a></nav>
+</main>
+</body>
+</html>

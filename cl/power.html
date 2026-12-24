@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晶体管与能耗：电压–频率曲线 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="tiling.html" aria-label="上一篇">←</a><span class="dim mono">13 / 25</span><a href="compression.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>13</b>　硬件与底层 · 能耗　·　引用 2 篇笔记</div><h1>晶体管与能耗：电压–频率曲线</h1></div>
+<article>
+<p>CPU 和 GPU 调能耗是同一回事：功耗由电压和频率决定，而频率又反过来决定需要多少电压，所以所有调节手段只有两个旋钮，沿着电压–频率曲线往下退（限功耗或限频），或者把整条曲线往下压（降压）。高频段功耗随频率的三次方上翘，功耗翻倍只换来约 26% 的频率，所有”甜点”的说法都是这条曲线的形状带来的；CPU 和 GPU 的曲线长得不一样，根子在晶体管选型上。</p><figure class="f-cl-power box"><span class="tag">图 · 电压–频率曲线与两个旋钮</span>
+<style>
+.f-cl-power{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-power svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-power .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-power button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-power button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-power button.main,.f-cl-power button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-power input[type=range]{accent-color:var(--acc);width:130px}
+.f-cl-power label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:8px}
+.f-cl-power label b{color:var(--ink);font-weight:400;min-width:64px}
+.f-cl-power .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-cl-power .ro span{display:block;color:var(--mute)}
+.f-cl-power .sep{width:1px;height:26px;background:var(--rule);margin:0 4px}
+.f-cl-power .tg{fill:var(--accfill)}
+.f-cl-power .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-power .fr{fill:none;stroke:var(--rule);stroke-width:1}
+.f-cl-power .tk{stroke:var(--line);stroke-width:1}
+.f-cl-power .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-cl-power .lm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-cl-power .la{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--acc)}
+.f-cl-power .lg{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--hfl)}
+.f-cl-power .zh{font:12px sans-serif;fill:var(--mute)}
+.f-cl-power .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-cl-power .fm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-cl-power .fm .h{fill:var(--acc)}
+.f-cl-power .cv{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-cl-power .cv0{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:4 3}
+.f-cl-power .vm{stroke:var(--mute);stroke-width:1;stroke-dasharray:2 3}
+.f-cl-power .gd{stroke:var(--acc);stroke-width:.8;stroke-dasharray:2 2}
+.f-cl-power .ol{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+.f-cl-power .tl{stroke:var(--hfl);stroke-width:1;stroke-dasharray:1 3}
+.f-cl-power .bwz{fill:var(--hov)}
+.f-cl-power .pt{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-power .tp{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.f-cl-power .hit{fill:transparent;cursor:ew-resize;touch-action:none}
+</style>
+<svg viewBox="0 0 540 320" role="img" aria-label="左图是电压随频率的曲线，低频段贴着 Vmin，高频段越来越陡；右图是功耗对性能的曲线、从原点出发的连线和切点。拖动左图的工作点改变频率，降压滑块把整条曲线往下压">
+<g class="f-cl-power-dy"></g>
+<rect class="hit f-cl-power-hit" x="44" y="38" width="216" height="200"/>
+</svg>
+<div class="ctl">
+<button type="button" data-chip="cpu" class="on">9950X · CPU</button>
+<button type="button" data-chip="gpu">RTX 5070 · GPU</button>
+<span class="sep"></span>
+<button type="button" data-ld="0" class="on">算力型</button>
+<button type="button" data-ld="1">带宽受限</button>
+<span class="sep"></span>
+<label>① 频率 <input type="range" class="f-cl-power-f" min="3" max="5.7" step="0.01" value="5.1"> <b class="f-cl-power-fv">5100 MHz</b></label>
+<label><span class="f-cl-power-ul">② 降压</span> <input type="range" class="f-cl-power-u" min="0" max="100" step="5" value="0"> <b class="f-cl-power-uv">0 mV</b></label>
+<span class="sep"></span>
+<button type="button" data-pre="ppt">9950X · PPT 135 W</button>
+<button type="button" data-pre="lock">5070 · +350 锁 2700</button>
+<button type="button" data-pre="def">回到默认</button>
+</div>
+<p class="ro" id="f-cl-power-ro"></p>
+<figcaption>左图是电压–频率曲线 V(f)：低频段贴着 Vmin，高频段越往上越陡。拖紫点（或用滑块①）就是沿曲线往下退；滑块②是把曲线往下压（CPU 是 Curve Optimizer 式的整体降压，GPU 是正频率偏移，曲线向右平移），压到 Vmin 就压不动了，虚线是出厂曲线。右图横轴性能、纵轴功耗，虚线是从原点到工作点的连线，它的斜率就是每瓦性能的倒数，绿圈是切点（每瓦性能最高）。"带宽受限"时性能在某个频率以上不再涨，降频免费。曲线是按原页实测数字粗调的玩具模型，不是这两颗芯片真实的 V-f 表。</figcaption>
+<script>
+{
+/*CORE*/
+// 玩具模型：V(f) 低频贴 Vmin，过拐点 f0 后 V = Vmin + s·d + q·d²（d = f − f0），越往上越陡
+// P = P0 + 漏电 L·V² + 动态 C·V²·f；C 由"默认频率下的满载功耗"反推
+const CHIP = {
+  cpu: { name: '9950X', vmin: 0.95, f0: 3.6, s: 0.04, q: 0.08, p0: 25, L: 10, fmin: 3.0, fmax: 5.7, fdef: 5.1, pdef: 176, fsat: 4.0, mode: 'uv' },
+  gpu: { name: 'RTX 5070', vmin: 0.75, f0: 2.2, s: 0.26, q: 0.207, p0: 15, L: 15, fmin: 1.0, fmax: 3.0, fdef: 2.93, pdef: 220, fsat: 1.77, mode: 'off' }
+};
+function vBase(c, g) { const d = Math.max(0, g - c.f0); return c.vmin + c.s * d + c.q * d * d; }
+for (const k in CHIP) { const c = CHIP[k], v = vBase(c, c.fdef); c.C = (c.pdef - c.p0 - c.L * v * v) / (v * v * c.fdef); }
+// 旋钮②：CPU 降压 u 伏；GPU 频率偏移 u GHz（曲线右移）。两者都不能低于 Vmin
+function vEff(c, f, u) { return c.mode === 'uv' ? Math.max(c.vmin, vBase(c, f) - u) : Math.max(c.vmin, vBase(c, f - u)); }
+function parts(c, f, u) { const v = vEff(c, f, u); return { v, p0: c.p0, leak: c.L * v * v, dyn: c.C * v * v * f, P: c.p0 + c.L * v * v + c.C * v * v * f }; }
+function perf(c, f, bwb) { return bwb ? Math.min(f, c.fsat) / Math.min(c.fdef, c.fsat) : f / c.fdef; }   // 相对默认工作点
+function fAtPower(c, cap, u) { let lo = c.fmin, hi = c.fmax; if (parts(c, hi, u).P <= cap) return hi; for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (parts(c, m, u).P > cap) hi = m; else lo = m; } return lo; }
+function tangent(c, u, bwb) { let best = -1, bf = c.fmin; for (let i = 0; i <= 400; i++) { const f = c.fmin + (c.fmax - c.fmin) * i / 400, r = perf(c, f, bwb) / parts(c, f, u).P; if (r > best + 1e-12) { best = r; bf = f; } } return bf; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-cl-power');
+const svg = root.querySelector('svg');
+const dy = root.querySelector('.f-cl-power-dy');
+const hit = root.querySelector('.f-cl-power-hit');
+const fS = root.querySelector('.f-cl-power-f'), fV = root.querySelector('.f-cl-power-fv');
+const uS = root.querySelector('.f-cl-power-u'), uV = root.querySelector('.f-cl-power-uv'), uL = root.querySelector('.f-cl-power-ul');
+const ro = root.querySelector('#f-cl-power-ro');
+let chip = 'cpu', f = 5.1, u = 0, bwb = false, pre = '';
+
+const L = { x0: 50, x1: 254, y0: 44, y1: 232 }, R = { x0: 316, x1: 524, y0: 44, y1: 232 };
+const VMIN = 0.6, VMAX = 1.4, PMAX = 270, QMAX = 1.15;
+const lx = (c, fq) => L.x0 + (fq - c.fmin) / (c.fmax - c.fmin) * (L.x1 - L.x0);
+const ly = v => L.y1 - (v - VMIN) / (VMAX - VMIN) * (L.y1 - L.y0);
+const rx = q => R.x0 + q / QMAX * (R.x1 - R.x0);
+const ry = p => R.y1 - p / PMAX * (R.y1 - R.y0);
+function tw(s) { let w = 0; for (const ch of String(s)) w += ch.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function pathOf(pts) { return pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(''); }
+
+function draw() {
+  const c = CHIP[chip];
+  let s = '';
+  s += tag(L.x0, 10, 'V(f) · 拖动工作点');
+  s += tag(R.x0, 10, '功耗 vs 性能');
+  s += `<rect class="fr" x="${L.x0}" y="${L.y0}" width="${L.x1 - L.x0}" height="${L.y1 - L.y0}"/>`;
+  s += `<rect class="fr" x="${R.x0}" y="${R.y0}" width="${R.x1 - R.x0}" height="${R.y1 - R.y0}"/>`;
+  // 刻度
+  const step = 0.5;
+  for (let g = Math.ceil(c.fmin / step) * step; g <= c.fmax + 1e-9; g += step) { const x = lx(c, g); s += `<line class="tk" x1="${x}" x2="${x}" y1="${L.y1}" y2="${L.y1 + 4}"/><text class="lt" x="${x}" y="${L.y1 + 16}" text-anchor="middle">${g.toFixed(1)}</text>`; }
+  for (const v of [0.6, 0.8, 1.0, 1.2, 1.4]) { const y = ly(v); s += `<line class="tk" x1="${L.x0 - 4}" x2="${L.x0}" y1="${y}" y2="${y}"/><text class="lt" x="${L.x0 - 7}" y="${y + 4}" text-anchor="end">${v.toFixed(1)}</text>`; }
+  for (const q of [0, 0.5, 1.0]) { const x = rx(q); s += `<line class="tk" x1="${x}" x2="${x}" y1="${R.y1}" y2="${R.y1 + 4}"/><text class="lt" x="${x}" y="${R.y1 + 16}" text-anchor="middle">${Math.round(q * 100)}%</text>`; }
+  for (const p of [0, 100, 200]) { const y = ry(p); s += `<line class="tk" x1="${R.x0 - 4}" x2="${R.x0}" y1="${y}" y2="${y}"/><text class="lt" x="${R.x0 - 7}" y="${y + 4}" text-anchor="end">${p}</text>`; }
+  s += `<text class="mt" x="${L.x1}" y="${L.y1 + 34}" text-anchor="end">f  GHz</text><text class="mt" x="${L.x0 - 8}" y="${L.y0 - 8}" text-anchor="end">V</text>`;
+  s += `<text class="mt" x="${R.x1}" y="${R.y1 + 34}" text-anchor="end">perf</text><text class="mt" x="${R.x0 - 8}" y="${R.y0 - 8}" text-anchor="end">P</text><text class="lt" x="${R.x0 + 4}" y="${R.y0 - 6}">W</text>`;
+  // 带宽受限区
+  if (bwb) {
+    const xs = lx(c, c.fsat);
+    s += `<rect class="bwz" x="${xs.toFixed(1)}" y="${L.y0 + 1}" width="${(L.x1 - xs - 1).toFixed(1)}" height="${L.y1 - L.y0 - 2}"/>`;
+    s += `<text class="lm" x="${(xs + 4).toFixed(1)}" y="${L.y1 - 8}">再升频不加速</text>`;
+  }
+  // Vmin
+  s += `<line class="vm" x1="${L.x0}" x2="${L.x1}" y1="${ly(c.vmin)}" y2="${ly(c.vmin)}"/><text class="lm" x="${L.x0 + 4}" y="${ly(c.vmin) + 14}">Vmin</text>`;
+  // 曲线
+  const N = 90, pv = [], pv0 = [], pr = [], pr0 = [];
+  for (let i = 0; i <= N; i++) {
+    const g = c.fmin + (c.fmax - c.fmin) * i / N;
+    pv.push([lx(c, g), ly(vEff(c, g, u))]); pv0.push([lx(c, g), ly(vEff(c, g, 0))]);
+    pr.push([rx(perf(c, g, bwb)), ry(Math.min(PMAX, parts(c, g, u).P))]); pr0.push([rx(perf(c, g, bwb)), ry(Math.min(PMAX, parts(c, g, 0).P))]);
+  }
+  if (u > 0) { s += `<path class="cv0" d="${pathOf(pv0)}"/><path class="cv0" d="${pathOf(pr0)}"/>`; }
+  s += `<path class="cv" d="${pathOf(pv)}"/><path class="cv" d="${pathOf(pr)}"/>`;
+  // 工作点
+  const pa = parts(c, f, u), q = perf(c, f, bwb);
+  const px = lx(c, f), py = ly(pa.v);
+  s += `<line class="gd" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${py.toFixed(1)}" y2="${L.y1}"/>`;
+  s += `<circle class="pt" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6"/>`;
+  const lab = `${pa.v.toFixed(2)} V`; const lxp = px > L.x1 - 60 ? px - 10 : px + 10;
+  s += `<text class="la" x="${lxp.toFixed(1)}" y="${(py - 10).toFixed(1)}" text-anchor="${px > L.x1 - 60 ? 'end' : 'start'}">${lab}</text>`;
+  // 原点连线与切点
+  const qx = rx(q), qy = ry(Math.min(PMAX, pa.P));
+  const k = (pa.P / PMAX) / (q / QMAX);  // 归一化斜率
+  let ex = R.x1, ey = R.y1 - (R.x1 - R.x0) * k * (R.y1 - R.y0) / (R.x1 - R.x0);
+  if (ey < R.y0) { ey = R.y0; ex = R.x0 + (R.y1 - R.y0) / k; }
+  s += `<line class="ol" x1="${R.x0}" y1="${R.y1}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`;
+  const ft = tangent(c, u, bwb), pt = parts(c, ft, u), qt = perf(c, ft, bwb);
+  const tx = rx(qt), ty = ry(pt.P);
+  s += `<circle class="tp" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5.5"/>`;
+  s += `<line class="tl" x1="${tx.toFixed(1)}" y1="${(ty + 7).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(R.y1 - 22).toFixed(1)}"/>`;
+  s += `<text class="lg" x="${tx.toFixed(1)}" y="${(R.y1 - 10).toFixed(1)}" text-anchor="middle">切点</text>`;
+  s += `<circle class="pt" cx="${qx.toFixed(1)}" cy="${qy.toFixed(1)}" r="6"/>`;
+  s += `<text class="lm" x="${R.x0 + 8}" y="${R.y0 + 16}">原点连线越平，每瓦性能越高</text>`;
+  // 公式
+  s += `<text class="fm" x="14" y="${R.y1 + 62}">P = P0 ${pa.p0.toFixed(0)} + 漏电 ${pa.leak.toFixed(0)} + C·V²·f ${pa.dyn.toFixed(0)} = <tspan class="h">${pa.P.toFixed(0)} W</tspan></text>`;
+  const p11 = parts(c, f * 1.1, u).P;
+  s += `<text class="zh" x="14" y="${R.y1 + 82}">${pa.v <= c.vmin + 1e-6 ? '贴着 Vmin：P ≈ P0 + k·f，一条抬高的直线' : '上翘区：再 +10% 频率要多 ' + Math.round((p11 / pa.P - 1) * 100) + '% 功耗'}</text>`;
+  dy.innerHTML = s;
+
+  // 控件文字
+  fV.textContent = Math.round(f * 1000) + ' MHz';
+  uV.textContent = c.mode === 'uv' ? Math.round(u * 1000) + ' mV' : '+' + Math.round(u * 1000) + ' MHz';
+  // 读数
+  const d0 = parts(c, c.fdef, 0), q0 = perf(c, c.fdef, bwb);
+  const eff = (q / pa.P) / (q0 / d0.P);
+  let meas = '';
+  if (pre === 'ppt') meas = '原页实测：9950X 跑 FLIP，PPT 135 W，性能保留 89.7%，满载约 176 W → 约 130 W。';
+  else if (pre === 'lock') meas = bwb ? '原页实测：重度 XPU 渲染保留 96%，约 192 W → 约 123 W；Karma XPU 从 2930 降到 1770 MHz 耗时完全不变。' : '原页实测：算力型保留 91%，约 220 W → 约 125 W，计算结果逐位一致；偏移加到 +500 以上功耗不再下降。';
+  else meas = u > 0 && vEff(c, f, u) <= c.vmin + 1e-6 ? '已经压到 Vmin 的底：再加降压或偏移也不会更省电。' : (bwb && f > c.fsat ? '带宽受限：频率高于 ' + Math.round(c.fsat * 1000) + ' MHz 不再加速，降频是免费的。' : '');
+  ro.innerHTML = `${c.name}（玩具模型）　f = ${Math.round(f * 1000)} MHz　V = ${pa.v.toFixed(3)} V　P = ${pa.P.toFixed(0)} W　性能 ${(q / q0 * 100).toFixed(1)}%　每瓦性能 = 默认的 ${eff.toFixed(2)} 倍` +
+    `<span>默认工作点 ${Math.round(c.fdef * 1000)} MHz、${c.pdef} W；切点在 ${Math.round(ft * 1000)} MHz、${pt.P.toFixed(0)} W，甜点在它右边一点。</span>` +
+    (meas ? `<span>${meas}</span>` : '');
+}
+
+function setChip(k) {
+  chip = k; const c = CHIP[k];
+  fS.min = String(c.fmin); fS.max = String(c.fmax); fS.step = '0.01';
+  if (c.mode === 'uv') { uL.textContent = '② 降压'; uS.min = '0'; uS.max = '100'; uS.step = '5'; }
+  else { uL.textContent = '② 频率偏移'; uS.min = '0'; uS.max = '600'; uS.step = '25'; }
+  root.querySelectorAll('[data-chip]').forEach(b => b.classList.toggle('on', b.dataset.chip === k));
+}
+function setF(v) { const c = CHIP[chip]; f = Math.max(c.fmin, Math.min(c.fmax, v)); fS.value = String(f); }
+function setU(v) { u = v; uS.value = String(Math.round(u * 1000)); }
+function setLd(b) { bwb = b; root.querySelectorAll('[data-ld]').forEach(x => x.classList.toggle('on', (x.dataset.ld === '1') === bwb)); }
+
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b || !b.dataset) return;
+  const d = b.dataset;
+  if (d.chip && CHIP[d.chip]) { pre = ''; setChip(d.chip); setU(0); setF(CHIP[d.chip].fdef); draw(); return; }
+  if (d.ld !== undefined && d.ld !== null && d.ld !== '') { setLd(d.ld === '1'); draw(); return; }
+  if (d.pre === 'ppt') { pre = 'ppt'; setChip('cpu'); setLd(false); setU(0); setF(fAtPower(CHIP.cpu, 135, 0)); draw(); }
+  else if (d.pre === 'lock') { pre = 'lock'; setChip('gpu'); setU(0.35); setF(2.7); draw(); }
+  else if (d.pre === 'def') { pre = ''; setU(0); setF(CHIP[chip].fdef); draw(); }
+});
+fS.addEventListener('input', () => { pre = ''; setF(+fS.value || CHIP[chip].fdef); draw(); });
+uS.addEventListener('input', () => { pre = ''; const c = CHIP[chip]; const v = (+uS.value || 0) / 1000; u = Math.max(0, Math.min(c.mode === 'uv' ? 0.1 : 0.6, v)); draw(); });
+let drag = false;
+function toF(e) {
+  const r = svg.getBoundingClientRect(); if (!r || !r.width) return;
+  const x = (e.clientX - r.left) * 540 / r.width, c = CHIP[chip];
+  pre = ''; setF(c.fmin + (x - L.x0) / (L.x1 - L.x0) * (c.fmax - c.fmin)); draw();
+}
+hit.addEventListener('pointerdown', e => { drag = true; if (hit.setPointerCapture && e.pointerId !== undefined) hit.setPointerCapture(e.pointerId); toF(e); });
+hit.addEventListener('pointermove', e => { if (drag) toF(e); });
+hit.addEventListener('pointerup', () => { drag = false; });
+hit.addEventListener('pointercancel', () => { drag = false; });
+setChip('cpu'); setU(0); setF(5.1); draw();
+}
+</script>
+</figure>
+
+<h2 id="本机实测">本机实测</h2>
+<p>“本机实测。主板上的电阻是不变的，只能调节电压”。</p>
+<p>CPU（9950X 跑 FLIP 解算）：BIOS 里 PPT 135 W，性能保留 89.7%，满载功耗从约 176 W 降到约 130 W。按频率扫描，功耗翻倍区间只换来个位数百分比的性能，完全符合三次方上翘的形状。</p>
+<p>GPU（RTX 5070）：Karma XPU 渲染在核心频率从 2930 MHz 降到 1770 MHz 时耗时完全不变，正是瓶颈不在频率、降频免费的例子（见下面”限制只有在被撞到时才起作用”）。纯算力型 OpenCL 负载则严格随频率走。最终设置是 +350 MHz 偏移 + 锁 2700 MHz：算力型保留 91% 性能，功耗从约 220 W 降到约 125 W；重度 XPU 渲染保留 96%，功耗从约 192 W 降到约 123 W；计算结果逐位一致。偏移加到 +500 以上时功耗不再下降，说明电压已经到了 Vmin 的底。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>设备与负载</th>
+<th>设置</th>
+<th>性能</th>
+<th>功耗</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>9950X · FLIP 解算</td>
+<td>PPT 135 W</td>
+<td>保留 89.7%</td>
+<td>约 176 W → 约 130 W</td>
+</tr>
+<tr class="even">
+<td>RTX 5070 · Karma XPU</td>
+<td>2930 → 1770 MHz</td>
+<td>耗时不变</td>
+<td>—</td>
+</tr>
+<tr class="odd">
+<td>RTX 5070 · 纯算力 OpenCL</td>
+<td>+350 MHz 偏移 + 锁 2700 MHz</td>
+<td>保留 91%</td>
+<td>约 220 W → 约 125 W</td>
+</tr>
+<tr class="even">
+<td>RTX 5070 · 重度 XPU 渲染</td>
+<td>+350 MHz 偏移 + 锁 2700 MHz</td>
+<td>保留 96%</td>
+<td>约 192 W → 约 123 W</td>
+</tr>
+</tbody>
+</table></div>
+<p>原页里还嵌着一个交互图 vf_power_principle.html，附件在原页里，这里看不到；本页的图按下面的推导重画了同一个意思。</p>
+<h2 id="从一次时钟翻转算起">从一次时钟翻转算起</h2>
+<p>按一步一步的顺序写，就是一条流水线：频率 f → 这个频率需要的电压 V(f) → 功耗 P(V, f) → 性能 perf(f)（补写）。</p>
+<p>第一步是功耗。晶体管每翻转一次，就要把一小块电容 C 充到电压 V 再放掉，消耗的能量约为 C·V²。每秒翻转 f 次，动态功耗就是 P_dyn ≈ C·V²·f。另外还有一块不随频率变化的部分 P0：CPU 的 IO die、内存控制器，GPU 的显存控制器、显存本身，还有漏电；漏电会随电压和温度上升，所以 P0 并不完全是常数，但可以先当常数看（原页这一段被你划掉了，这里只留它对 P0 的定义，因为后面的低频段和切点都要用到 P0）。架构图页把同一件事写成”总功耗 ≈ 动态功耗（C·V²·f）＋ 单管漏电 × 晶体管数”，下面讲 CPU 和 GPU 的差别时要用到后一项。对于纯算力型负载，性能约等于频率 f；如果负载被内存带宽或延迟卡住，性能就不再随 f 增长。</p>
+<p>第二步，V 不是自由的。频率越高，每个时钟周期越短，信号必须在更短的时间内走完最长的那条逻辑路径，晶体管就得开关得更快，这需要更高的电压。于是每颗芯片都有一条电压–频率曲线 V(f)：低频段电压贴着下限 Vmin，再低晶体管就不能可靠工作了；高频段电压大致随 f 线性上升，而且越往上越陡。</p>
+<p>第三步，把 V(f) 代进功耗公式，就得到整条曲线的形状。低频段 V 固定在 Vmin，P ≈ P0 + k·f，是一条抬高了的直线。高频段 V ∝ f，P ∝ f³，急剧上翘。频率 +10% 大约要多 33% 功耗（1.1³ ≈ 1.33）；反过来，功耗翻倍只换来约 26% 的频率（2 的立方根 ≈ 1.26）。所有甜点区的说法，都是这条曲线形状带来的结果。</p>
+<h2 id="每瓦性能原点连线和切点">每瓦性能：原点连线和切点</h2>
+<p>在”横轴性能、纵轴功耗”的图上，每瓦性能就是从原点连到曲线上某点的直线斜率的倒数。斜率最小的那条线，正好与曲线相切，切点就是每瓦性能最高的点。因为左边有 P0 把曲线抬高、右边有三次方往上翘，切点通常落在 Vmin 区刚结束的地方。日常说的”几乎不损失性能的甜点”在切点右边一点，曲线刚开始明显上翘之前。再往右就是平台：功耗大把往上加，性能几乎不涨。</p>
+<h2 id="限制只有在被撞到时才起作用">限制只有在被撞到时才起作用</h2>
+<p>芯片的睿频算法在不撞上任何一道墙的前提下，把频率尽量往上推。墙包括功耗、电流、温度、电压上限和最高频率。所以限制只有在被撞到时才起作用。如果负载本身就到不了那道墙，比如被显存带宽卡住，设上限就毫无效果。而降频对这种负载几乎是免费的，因为瓶颈本来就不在频率上。上面 Karma XPU 从 2930 MHz 降到 1770 MHz 耗时不变，就是这种情况；带宽本身由什么决定见 <a href="memory.html">内存带宽</a>。</p>
+<h2 id="旋钮①沿曲线往下退">旋钮①：沿曲线往下退</h2>
+<p>有两种做法，效果差不多。一种是限功耗：CPU 的 PPT、GPU 的 Power Limit，告诉睿频算法”总功耗不许超过 X”，它会自己找到曲线上对应的频率。另一种是限频率：Windows 电源计划的最大处理器频率、GPU 的锁频（nvidia-smi -lgc），直接指定频率上限，电压沿默认曲线随之降低。两者的区别在于，限功耗只在多核或满载时才生效，轻负载、单线程时照样能睿频；限频率则是一刀切。9950X 的 PPT 135 W 就是这个旋钮。</p>
+<h2 id="旋钮②把曲线往下压">旋钮②：把曲线往下压</h2>
+<p>也就是降压：让同一个频率用更低的电压跑，吃掉出厂时留的那截余量。因为 P ∝ V²，电压降 5% 就能省约 10% 的动态功耗（0.95² ≈ 0.90），而且完全不损失频率。CPU 上的做法是 Curve Optimizer 负偏移，直接降低每个频率点的电压。</p>
+<p>GPU 上没有直接压电压的公开接口，但可以用”正频率偏移 + 锁频”做出同样的效果：偏移 +Δ 等于把整条曲线向右平移 Δ（同一电压能跑更高的频率），再把最高频率锁在 F，芯片就只会升到原曲线上频率为 F − Δ 时的那个电压。Afterburner 曲线编辑器里”拖一个点、把右边拉平”，本质上也是这一件事。RTX 5070 的 +350 MHz 偏移 + 锁 2700 MHz，就是让 2700 MHz 用原曲线上 2350 MHz 的电压跑（补写）。</p>
+<p>降压有两个边界：一是电压最低只能降到 Vmin，压到底以后再加偏移也不会更省电（实测里偏移加到 +500 以上功耗不再下降，就是撞到了这里）；二是余量被吃光后，芯片往往不会直接崩溃，而是悄悄算错，所以验证时必须比对计算结果，不能只看程序有没有跑完。</p>
+<p>两个旋钮可以叠加，先用降压把曲线压低，再用限功耗或锁频把工作点固定在甜点。</p>
+<h2 id="为什么-cpu-和-gpu-的曲线不一样阈值电压与单元库">为什么 CPU 和 GPU 的曲线不一样：阈值电压与单元库</h2>
+<p>在相同的晶圆代工工艺节点（如台积电 N5 或 N4）下，单个 FinFET 晶体管的基础物理几何结构（鳍高 H_fin、鳍宽 W_fin、鳍间距 Fin Pitch 及栅极介质层材料）遵循相同的工艺设计套件（PDK），底层制造原理没有本质区别。差别在设计时怎么挑：CPU 和 GPU 都混用多种阈值电压（Vt）的晶体管，区别只在比例。</p>
+<p>同一工艺节点会提供多种阈值电压的 FinFET 器件，通过调整功函数金属层或通道掺杂来实现。CPU 的关键路径偏低阈值晶体管（uLVT / eLVT / LVT），开关快、饱和导通电流 I_on 大，但静态漏电流 I_off 呈指数上升；用高性能（HP）标准单元库，靠较高电压把频率推上去。核心少，总漏电扛得住。GPU 包含大量并行执行单元，总晶体管数极大，静态漏电一高就会超出功耗上限，所以逻辑电路大面积用偏高阈值的晶体管（SVT / HVT 乃至 UHVT），只在极少数关键时序路径上用低 Vt 器件；用高密度（HD）单元库，电压较低，频率约 2–3 GHz，靠数量堆出吞吐。</p>
+<p>根本原因就是那个式子：总功耗 ≈ C·V²·f + 单管漏电 × 晶体管数。GPU 晶体管数量太大，必须压住漏电这一项。这和 <a href="cpu-core.html">CPU 核</a>、<a href="gpu-arch.html">GPU 结构</a> 讲的是同一个取舍落到器件层：晶体管花在”猜”和冲单核频率上，还是花在铺更多 lane 上（补写）。</p>
+<p>FinFET 的有效沟道宽度是离散的，由鳍的数量 N_fin 决定：</p>
+<pre class="txt"><code>W_eff = N_fin · (2·H_fin + W_fin)</code></pre>
+<p>CPU 选高性能单元库，单元高度较大，允许单个晶体管并联 2 个、3 个或更多 Fin，以提供更大的驱动电流去充放电寄生电容；GPU 选高密度单元库，单元高度被压缩，每个晶体管多为单 Fin 或双 Fin，换取更高的晶体管集成度（MTr/mm²），降低大面积算力阵列的制造成本。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>比较维度</th>
+<th>CPU 中的 FinFET 应用倾向</th>
+<th>GPU 中的 FinFET 应用倾向</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>主导器件类型</td>
+<td>uLVT / LVT（低阈值、高速度）</td>
+<td>SVT / HVT（高阈值、低漏电）</td>
+</tr>
+<tr class="even">
+<td>标准单元高度</td>
+<td>高轨（如 7.5T / 9T HP 库，未核实）</td>
+<td>低轨（如 6T / 5.5T HD 库，未核实）</td>
+</tr>
+<tr class="odd">
+<td>单管 Fin 数量</td>
+<td>较多（2 至 3+ Fin / 晶体管）</td>
+<td>较少（1 至 2 Fin / 晶体管）</td>
+</tr>
+<tr class="even">
+<td>典型工作电压 Vdd</td>
+<td>动态超频时可达 1.2 – 1.4 V（未核实）</td>
+<td>通常 0.7 – 0.95 V（未核实）</td>
+</tr>
+<tr class="odd">
+<td>优化核心指标</td>
+<td>门延迟最小化、峰值工作频率</td>
+<td>能效比（Perf/Watt）、集成密度（Gates/mm²）</td>
+</tr>
+</tbody>
+</table></div>
+<p>原页说 CPU 高性能库”支持 5 GHz 以上的运行频率”，架构图页也写”靠较高电压把频率推到 5 GHz 以上”，这个数字两页都没出处（未核实）。工艺上还有一点：RTX 5080（GB203）用 TSMC 4N，仍是 FinFET；Zen 6 的 CCD 预计用 TSMC N2，是 GAA 纳米片晶体管，已经不是 FinFET（基于泄露信息，未确认）。两种工艺都有多阈值单元库，上面的对比依然成立。</p>
+<blockquote class="src"><p>原笔记（2 篇）：CPU 与 GPU 调节能耗的原理：电压-频率曲线、FinFET晶体管</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="tiling.html"><span>← 12</span>分块与矩阵单元</a><a class="n" href="compression.html"><span>14 →</span>压缩与塌缩</a></nav>
+</main>
+</body>
+</html>

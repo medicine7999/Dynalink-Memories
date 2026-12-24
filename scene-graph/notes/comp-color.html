@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>合成与色彩：Nuke 的原子操作与 ACES · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="lighting.html" aria-label="上一篇">←</a><span class="dim mono">10 / 12</span><a href="flipbook.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>10</b>　输出与合成　·　引用 3 篇笔记</div><h1>合成与色彩：Nuke 的原子操作与 ACES</h1></div>
+<article>
+<p>Nuke 节点数量很多，但大多数都是多个基础节点的变体或组合，比如 Keylight 就是抠像用的组合封装。合成这一步做的是像素代数（混合、遮罩、通道搬运），色彩管理是把场景线性的数值映射到显示器上的规则，两者都在渲染算完之后。</p>
+<h2 id="七类基础节点">七类基础节点</h2>
+<p>下表按”基础节点 + 它的变体”把常用节点分成七类。节点名已经核对过一遍：原表 Write 一类里的 WriteFFmpeg、Render、FileOut 不是 Nuke 的节点，这里删掉（原文写作”Write、WriteGeo、WriteFFmpeg、Render、FileOut”，这里改正；视频输出是 Write 节点选 mov 等文件类型，渲染 3D 场景的是 ScanlineRender，不在输出类）；Roto 一类里的 Bezier 是早期版本的形状节点，已被 Roto / RotoPaint 取代，“Erode/BlurMask”里没有叫 BlurMask 的节点，改成 Erode（原文写作”Bezier、SplineWarp、EdgeBlur、Erode/BlurMask”，这里改正）。Merge 一类里的 Plus、Minus、Multiply、Screen、Over、Under、Mask 大多是 Merge 节点的 operation 选项，菜单里有它们的快捷入口，本身就是”一个基础节点的变体”（补写）。Card2D 和 Lin2Log 两个名字没核实到（待查）。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类别</th>
+<th>常见子类 / 变种节点</th>
+<th>主要功能说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Merge（合成 / 图层混合类）</td>
+<td>Merge、Plus、Minus、Multiply、Screen、Over、Under、Mask、ContactSheet</td>
+<td>图层混合、算术合成、通道叠加，处理两个或多个图像流的合成关系</td>
+</tr>
+<tr class="even">
+<td>Grade（调色 / 对比度类）</td>
+<td>Grade、ColorCorrect、HueCorrect、Exposure、Gamma、Log2Lin、Lin2Log（待查）、Saturation</td>
+<td>调整色彩、亮度、对比度、饱和度、色温、色域转换</td>
+</tr>
+<tr class="odd">
+<td>Transform（变换类）</td>
+<td>Transform、Reformat、CornerPin、STMap、Card2D（待查）、Crop、Tile、SphericalTransform</td>
+<td>平移、缩放、旋转、重格式化、空间映射、透视校正</td>
+</tr>
+<tr class="even">
+<td>Roto（遮罩绘制）</td>
+<td>Roto、RotoPaint、SplineWarp、EdgeBlur、Erode</td>
+<td>绘制遮罩、Alpha 区域、形状动画、手绘修饰</td>
+</tr>
+<tr class="odd">
+<td>Blur（卷积 / 滤波类）</td>
+<td>Blur、Defocus、MotionBlur、VectorBlur、Sharpen、Soften、Median、Dilate/Erode</td>
+<td>模糊、锐化、景深、运动模糊、去噪等卷积滤波处理</td>
+</tr>
+<tr class="even">
+<td>Copy（通道操作类）</td>
+<td>Copy、Shuffle、ShuffleCopy、Remove、AddChannels、CopyBBox</td>
+<td>通道数据传递、提取、重排、删除，Alpha 与 RGB 的交互</td>
+</tr>
+<tr class="odd">
+<td>Write（输出类）</td>
+<td>Write、WriteGeo</td>
+<td>输出图像序列、视频、几何数据，渲染到硬盘或网络位置</td>
+</tr>
+</tbody>
+</table></div>
+<p>原页表格下面有 4 张截图，这里看不到。第 3 张和第 4 张之间夹着一句语音记下的话：</p>
+<p>“难怪要单独渲染就是单独渲染的话他可以单独对每一个角色或者场景的物体呢做合成”</p>
+<p>意思是：分层、分对象渲染，是为了合成时能单独处理每个角色或物体。</p>
+<figure class="f-sg-comp-color box"><span class="tag">图 · 预乘边缘上的 Grade 与 Over</span>
+<style>
+.f-sg-comp-color{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-comp-color svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-comp-color .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-comp-color button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-comp-color button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-comp-color button.main,.f-sg-comp-color button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-comp-color input[type=range]{accent-color:var(--acc);width:130px}
+.f-sg-comp-color .lab{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute)}
+.f-sg-comp-color .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-comp-color .ro span{display:block;color:var(--mute)}
+.f-sg-comp-color .tg{fill:var(--accfill)}
+.f-sg-comp-color .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-comp-color .nb{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-comp-color .nb.act{stroke:var(--acc);stroke-width:1.3}
+.f-sg-comp-color .nb.skip{fill:none;stroke:var(--faint);stroke-dasharray:3 3}
+.f-sg-comp-color .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-comp-color .nm.skip{fill:var(--faint)}
+.f-sg-comp-color .ln{stroke:var(--rule);stroke-width:1;fill:none}
+.f-sg-comp-color .ah{fill:var(--rule)}
+.f-sg-comp-color .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-comp-color .sm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-comp-color .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-sg-comp-color .ax{stroke:var(--faint);stroke-width:1}
+.f-sg-comp-color .bar{fill:var(--acc);opacity:.55;cursor:pointer;touch-action:manipulation}
+.f-sg-comp-color .bar.sel{opacity:.95;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-comp-color .ok{fill:none;stroke:var(--ink);stroke-width:1.3;stroke-dasharray:4 3}
+.f-sg-comp-color .okd{fill:var(--ink)}
+.f-sg-comp-color .bgl{stroke:var(--hin);stroke-width:1;stroke-dasharray:2 3}
+.f-sg-comp-color .hit{fill:transparent;cursor:pointer;touch-action:manipulation}
+</style>
+<svg viewBox="0 0 540 330" role="img" aria-label="上面是节点图：预乘前景 A 经过 Grade 再 Over 到背景 B 上，可以选择先 Unpremult 再 Premult，Over 可以拆成 Multiply 和 Plus；下面是一排跨过软边的像素，柱子是当前结果，虚线是先 Unpremult 的正确结果">
+<g class="f-sg-comp-color-g"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-op="direct">直接在预乘上调</button>
+<button type="button" data-op="unp">Unpremult → Grade → Premult</button>
+<label class="lab">Grade gamma <input type="range" min="0.4" max="2.5" step="0.05" value="2.2" data-op="gamma"> <b class="f-sg-comp-color-gv">2.20</b></label>
+<button type="button" data-op="over">拆开 Over</button>
+</div>
+<p class="ro" id="f-sg-comp-color-ro"></p>
+<figcaption>一排 12 个像素横跨前景的软边，α 从 1 降到 0（底下一行数字）。前景 A 是预乘的（颜色 c = 0.2 已乘过 α），背景 B = 0.05。柱子是当前节点路径算出的结果 C，虚线是先 Unpremult、调完再 Premult 的结果。gamma 调大（提亮）时直接在预乘上调会让半透明边缘发亮，调小会发黑；内部 α = 1 的像素两条路一样。点柱子看那个像素的逐步计算，“拆开 Over”把 Over 换成 Multiply 和 Plus 两个更基础的 Merge 运算，结果一字不变。示意数值，单通道。</figcaption>
+<script>
+{
+/*CORE*/
+const ALPHA = [1, 1, 1, 1, 0.85, 0.6, 0.35, 0.15, 0.05, 0, 0, 0];
+const C_FG = 0.2, B = 0.05;
+const grade = (v, g) => Math.pow(Math.max(v, 0), 1 / g);          // Grade 的 gamma：out = in^(1/gamma)
+function fgAfterGrade(a, g, unpremult) {                            // 预乘前景 A = c·α 经过 Grade 之后
+  const A = C_FG * a;
+  if (!unpremult) return grade(A, g);                               // 直接在预乘值上调
+  if (a <= 0) return 0;
+  return grade(A / a, g) * a;                                       // Unpremult → Grade → Premult
+}
+const overC = (Ap, a) => Ap + B * (1 - a);                          // C = A + B × (1 − α_A)
+const multiply = a => B * (1 - a);                                  // 拆开后的第一步：Multiply
+const plus = (m, Ap) => m + Ap;                                     // 第二步：Plus
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-comp-color');
+const g = root.querySelector('.f-sg-comp-color-g'), ro = root.querySelector('#f-sg-comp-color-ro');
+const gv = root.querySelector('.f-sg-comp-color-gv'), slider = root.querySelector('[data-op=gamma]');
+let unp = false, split = false, gam = 2.2, pix = 6;
+const PX0 = 54, PW = 39, PY0 = 268, PH = 240;                       // 柱子区：值 0 在 y=268，值 1 对应 240 像素高（只画到 0.55）
+const vy = v => PY0 - v * PH;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.9; return w; }
+function tag(x, y, s) { return `<rect class="tg" x="${x}" y="${y}" width="${tw(s) + 10}" height="18"/><text class="tt" x="${x + 5}" y="${y + 13}">${s}</text>`; }
+function box(x, y, w, name, cls) { return `<rect class="nb ${cls || ''}" x="${x}" y="${y - 13}" width="${w}" height="26"/><text class="nm ${cls === 'skip' ? 'skip' : ''}" x="${x + w / 2}" y="${y + 4}" text-anchor="middle">${name}</text>`; }
+function arrow(x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+  const bx = x2 - ux * 6, by = y2 - uy * 6;
+  return `<line class="ln" x1="${x1}" y1="${y1}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/><path class="ah" d="M${x2} ${y2}L${(bx - uy * 3.5).toFixed(1)} ${(by + ux * 3.5).toFixed(1)}L${(bx + uy * 3.5).toFixed(1)} ${(by - ux * 3.5).toFixed(1)}z"/>`;
+}
+function draw() {
+  let s = '';
+  // 节点图
+  const y = 40, yb = 88;
+  s += box(14, y, 92, 'A 预乘前景', 'act');
+  s += box(124, y, 76, 'Unpremult', unp ? 'act' : 'skip');
+  s += box(218, y, 70, 'Grade', 'act');
+  s += box(306, y, 66, 'Premult', unp ? 'act' : 'skip');
+  s += arrow(106, y, 124, y) + arrow(200, y, 218, y) + arrow(288, y, 306, y);
+  if (!split) {
+    s += box(390, y, 54, 'Over', 'act') + arrow(372, y, 390, y);
+    s += box(390, yb, 54, 'B 背景', 'act') + arrow(417, yb - 13, 417, y + 13);
+  } else {
+    s += box(390, y, 54, 'Plus', 'act') + arrow(372, y, 390, y);
+    s += box(300, yb, 54, 'B 背景', 'act') + box(374, yb, 86, 'Multiply', 'act');
+    s += arrow(354, yb, 374, yb) + arrow(417, yb - 13, 417, y + 13);
+    s += `<text class="mt" x="468" y="${yb + 4}">×(1−α)</text>`;
+  }
+  s += arrow(444, y, 462, y) + box(462, y, 64, '结果 C', 'act');
+  if (!unp) s += `<text class="zh" x="124" y="${yb + 4}">虚线框：这条路跳过</text>`;
+  // 坐标轴
+  s += `<line class="ax" x1="${PX0 - 6}" x2="530" y1="${PY0}" y2="${PY0}"/><line class="ax" x1="${PX0 - 6}" x2="${PX0 - 6}" y1="${vy(0.55)}" y2="${PY0}"/>`;
+  [0, 0.2, 0.4].forEach(v => { s += `<line class="ax" x1="${PX0 - 10}" x2="${PX0 - 6}" y1="${vy(v)}" y2="${vy(v)}"/><text class="sm" x="${PX0 - 13}" y="${vy(v) + 4}" text-anchor="end">${v}</text>`; });
+  s += `<text class="mt" x="18" y="${vy(0.55) + 4}">C</text><text class="mt" x="16" y="${PY0 + 32}">α</text>`;
+  s += `<line class="bgl" x1="${PX0}" x2="530" y1="${vy(B)}" y2="${vy(B)}"/><text class="sm" x="528" y="${vy(B) - 4}" text-anchor="end">B</text>`;
+  // 柱子和正确曲线
+  let pts = [];
+  ALPHA.forEach((a, k) => {
+    const cur = overC(fgAfterGrade(a, gam, unp), a), ok = overC(fgAfterGrade(a, gam, true), a);
+    const x = PX0 + k * PW, h = Math.min(cur, 0.55) * PH;
+    s += `<rect class="bar${k === pix ? ' sel' : ''}" x="${x + 6}" y="${(PY0 - h).toFixed(1)}" width="${PW - 12}" height="${h.toFixed(1)}"/>`;
+    s += `<rect class="hit" data-k="${k}" x="${x}" y="${vy(0.55)}" width="${PW}" height="${(PY0 - vy(0.55) + 40).toFixed(0)}"/>`;
+    s += `<text class="sm" x="${x + PW / 2}" y="${PY0 + 32}" text-anchor="middle">${a}</text>`;
+    pts.push(`${x + PW / 2},${vy(ok).toFixed(1)}`);
+  });
+  s += `<polyline class="ok" points="${pts.join(' ')}"/>`;
+  pts.forEach(p => { const [px, py] = p.split(','); s += `<circle class="okd" cx="${px}" cy="${py}" r="2"/>`; });
+  s += `<text class="sm" x="${PX0 + pix * PW + PW / 2}" y="${PY0 + 15}" text-anchor="middle">▲</text>`;
+  s += tag(306, 108, '柱：当前路径') + `<line class="ok" x1="420" x2="446" y1="117" y2="117"/><text class="zh" x="452" y="121">先 Unpremult</text>`;
+  g.innerHTML = s;
+  // 读数
+  const a = ALPHA[pix], A = C_FG * a, Ap = fgAfterGrade(a, gam, unp), okAp = fgAfterGrade(a, gam, true);
+  const C = overC(Ap, a), okC = overC(okAp, a);
+  let l1 = `第 ${pix + 1} 个像素 α = ${a} · 预乘前景 A = ${A.toFixed(3)} · Grade 后 ${Ap.toFixed(3)}`;
+  let l2 = split ? `Multiply：B × (1 − α) = ${multiply(a).toFixed(3)}　Plus：+ ${Ap.toFixed(3)} = ${plus(multiply(a), Ap).toFixed(3)}`
+                 : `Over：C = A + B × (1 − α) = ${Ap.toFixed(3)} + ${(B * (1 - a)).toFixed(3)} = ${C.toFixed(3)}`;
+  const d = C - okC;
+  let l3 = unp ? 'Unpremult → Grade → Premult：颜色操作作用在直通颜色上，半透明边缘和内部一致'
+               : (a === 1 || a === 0 ? '这个像素 α 是 1 或 0，直接调和先 Unpremult 结果一样' : `比正确值${d > 0 ? '亮' : '暗'} ${Math.abs(d).toFixed(3)}（${(Math.abs(d) / okC * 100).toFixed(0)}%）：${d > 0 ? '亮边' : '黑边'}`);
+  ro.innerHTML = l1 + `<span>${l2}</span><span>${l3}</span>`;
+  gv.textContent = gam.toFixed(2);
+  root.querySelector('[data-op=direct]').classList.toggle('on', !unp);
+  root.querySelector('[data-op=unp]').classList.toggle('on', unp);
+  root.querySelector('[data-op=over]').textContent = split ? '合回 Over' : '拆开 Over';
+}
+g.addEventListener('click', e => { const t = e.target; if (!t || !t.dataset || t.dataset.k === undefined) return; pix = +t.dataset.k; draw(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'direct') unp = false; else if (op === 'unp') unp = true; else if (op === 'over') split = !split;
+  draw();
+});
+slider.addEventListener('input', () => { gam = +slider.value; draw(); });
+draw();
+}
+</script>
+</figure>
+<h2 id="相同的像素代数不同的数据">相同的像素代数，不同的数据</h2>
+<p>贴图绘制（Texture Painting）和后期合成（Compositing）在二维栅格上的图层运算可以共享同一套像素代数；但它们处理的数据所处的空间、物理含义、边界条件和最终目标不同，所以不能用同一种心智模型理解。贴图绘制是为三维表面构造材质参数，是光照计算的输入；后期合成是在相机成像后的二维画面里拆解、调整并重组渲染结果，是对光学信号的处理。</p>
+<p>共同的二维运算有三种。混合模式（Multiply、Add、Over 等）按像素和通道做分量运算，以前景 A 覆盖背景 B 为例，预乘 Alpha 下 C = A + B × (1 − α_A)。遮罩是单通道标量场，控制作用范围或插值权重，例如 lerp(A, B, mask)。模糊、色阶 / 曲线重映射、噪声这类图像算子，作为二维运算时计算形式也相同。相同的算术形式不代表相同的数据语义：必须同时考虑通道含义、颜色空间和数据表示。</p>
+<p>上表里的 Over 本身就能拆成两个更基础的 Merge 运算：先 Multiply 把背景乘上 (1 − α_A)，再 Plus 把前景加上去（补写）。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>维度</th>
+<th>Texture Painting</th>
+<th>Compositing</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>空间坐标</td>
+<td>三维表面的 UV / Ptex 参数化空间；要考虑拓扑、UV 畸变与接缝</td>
+<td>相机投影后的屏幕 / NDC 空间，可结合深度等 2.5D 信息</td>
+</tr>
+<tr class="even">
+<td>数据语义</td>
+<td>材质与 BRDF 输入，如 Base Color、Metallic、Roughness、Normal、Height</td>
+<td>渲染后的辐射度（Radiance）及 AOV，如漫反射、高光、深度、法线、Cryptomatte</td>
+</tr>
+<tr class="odd">
+<td>通道组织</td>
+<td>面向材质：同一材质层可同时写入多个关联通道</td>
+<td>面向数据流：节点图常把 AOV 分支拆开处理，再合流重建画面</td>
+</tr>
+<tr class="even">
+<td>边界处理</td>
+<td>关注 UV 接缝、边缘外扩（Dilation / Padding）与 Mipmap 采样</td>
+<td>关注 Alpha 预乘、抗锯齿半透明边缘，以及深度和运动矢量等画面信息</td>
+</tr>
+<tr class="odd">
+<td>视角 / 时间</td>
+<td>通常是视角无关的表面资产</td>
+<td>通常依赖相机视角，要处理帧间连续性、运动模糊等</td>
+</tr>
+<tr class="even">
+<td>计算目标</td>
+<td>构造供着色器和渲染方程使用的表面属性</td>
+<td>调整并重组光照计算后的图像信号，保持 AOV 与 Beauty 的关系</td>
+</tr>
+</tbody>
+</table></div>
+<p>落到操作上有四条约束。贴图通道不是普通颜色层：法线是向量场，混合后通常要重新归一化，粗糙度等标量通道要守住有效值域，画一层铁锈时 Base Color、Roughness、Metallic、Height 往往要一起变（贴图这一半的工作流见 <a href="openpbr.html">OpenPBR 的参数结构</a> 里 Metallic-Roughness 那段）。贴图边缘要为采样留余量：UV 岛边缘做外扩，降低 Mipmap 读到岛外背景色造成接缝的风险。合成要分清 Alpha 的表示方式：预乘 Alpha 下的 Over 和直通（Unpremultiplied）颜色的处理方式不同，不适合在预乘状态下做的颜色操作，先 Unpremult，处理完再 Premult，避免边缘亮边或黑边。合成重组要尊重信号含义：AOV 通常在场景线性空间里做光照分量的调整与重组，漫反射直接光、间接光和高光等分量共同构成 Beauty，具体关系取决于渲染器的 AOV 定义。</p>
+<p>记忆锚点：</p>
+<blockquote>
+<p>贴图绘制 = 面向三维表面、材质通道耦合的参数构造。 后期合成 = 面向二维屏幕、基于线性光学信号的拆解与重组。 两者共享像素级混合算术，但上游空间映射和下游计算目标不同。</p>
+</blockquote>
+<h2 id="aces">ACES</h2>
+<p>ACES 映射是把渲染器输出的场景线性辐射度，映射到屏幕 / 显示设备所需的色彩和对比度范围上。</p>
+<p>“本质上是如何正确映射HDR的问题，ACES 映射相对于光谱来说也是一种trick近似。”</p>
+<p>它本质上是给显示器看的色彩管理和伽马 / 曲线压缩，默认只在 Viewport 或最终 LDR 输出时应用。</p>
+<p>在 ACES 里，所有场景线性空间（如 ACES2065-1、ACEScg）都用线性传输特性（gamma = 1.0），数值大小直接对应场景里光的能量，不经过任何曲线压缩或扩展：一个光源亮度翻倍，数值也翻倍，和物理里的辐射度或曝光值一样线性变化。所以上面说的合成运算（Over、AOV 相加）都在这个线性空间里做，映射到显示器的那一下留到最后（补写）。</p>
+<blockquote class="src"><p>原笔记（3 篇）：nuke的原子操作、ACES、贴图绘制与后期合成：相同像素代数，不同计算模型</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="lighting.html"><span>← 09</span>人脸打光</a><a class="n" href="flipbook.html"><span>11 →</span>拍屏流程</a></nav>
+</main>
+</body>
+</html>

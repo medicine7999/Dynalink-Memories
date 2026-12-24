@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>离散：插值权重 → 差分模板 → 稀疏矩阵的一行 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="kernels.html" aria-label="上一篇">←</a><span class="dim mono">15 / 22</span><a href="fem.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>15</b>　离散　·　引用 4 篇笔记</div><h1>离散：插值权重 → 差分模板 → 稀疏矩阵的一行</h1></div>
+<article>
+<p>有限差分的本质就是插值，不同差分格式是不同插值权重的选择；跟随视角（拉格朗日）方法则是换了插值节点。整套数值离散体系可以统一为”加权插值求导 / 更新”的框架：数值离散用不同的插值权重模板逼近导数，粒子法把一部分插值节点换成粒子。落到格子上，一个格点的模板就是稀疏矩阵的一行，所有格点的行叠起来就是 Ax = b。</p>
+<h2 id="一步一步从几个邻居到一行矩阵">一步一步：从几个邻居到一行矩阵</h2>
+<p>整页就是这条流水线（补写）：</p>
+<pre class="txt"><code>w       = interp_weights(nodes)    # 选插值节点：前向 / 后向 / 中心 / 迎风 / 更宽的模板
+stencil = differentiate(w)         # 对插值多项式求导，取中心点的值 → 差分模板
+row_i   = place(stencil, cell i)   # 每处理一个中心体素 = 生成稀疏矩阵的一行
+A·x = b = stack(row_i for active)  # 所有激活体素的行叠起来
+x       = solve(A, b)              # 隐式求解时才需要；显式时直接按模板算新值</code></pre>
+<p>任何导数离散都可以写成 ∂u/∂x |<em>{x_i} ≈ Σ_j w_j·u</em>{i+j}。差分系数 = 插值权重，差分格式 = 权重模板（stencil）的不同选取方式。无论是一阶导、二阶导还是通量重构，本质都是在离散点上做插值 → 再取差商。你在空间微分页的评论里写过：“有限差分法 (Finite Difference Method, FDM) 的本质，就是系统性地应用数值微分来求解微分方程。”术语上统一叫有限差分；“数值微分”可以看作它的应用场景（用有限差分近似微分），离散差分、差商是常用说法。</p>
+<figure class="f-na-finite-diff box"><span class="tag">图 · 权重 → 模板 → 一行</span>
+<style>
+.f-na-finite-diff{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-finite-diff svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+.f-na-finite-diff .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-finite-diff button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-finite-diff button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-finite-diff button.main,.f-na-finite-diff button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-finite-diff input[type=range]{accent-color:var(--acc)}
+.f-na-finite-diff label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-finite-diff .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-finite-diff .ro span{display:block;color:var(--mute)}
+.f-na-finite-diff .tg{fill:var(--accfill)}
+.f-na-finite-diff .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-finite-diff .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-finite-diff .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-finite-diff .nm{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-finite-diff .wv{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-finite-diff .ax{stroke:var(--line);stroke-width:1}
+.f-na-finite-diff .cu{fill:none;stroke:var(--mute);stroke-width:1.4}
+.f-na-finite-diff .ip{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-na-finite-diff .es{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:5 3}
+.f-na-finite-diff .tr{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:2 3}
+.f-na-finite-diff .dt{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-finite-diff .dm{fill:var(--faint)}
+.f-na-finite-diff .stp{stroke:var(--acc);stroke-width:2}
+.f-na-finite-diff .stn{stroke:var(--hin);stroke-width:2}
+.f-na-finite-diff .cl{fill:none;stroke:var(--rule);stroke-width:1}
+.f-na-finite-diff .cs{fill:var(--hov);stroke:var(--line);stroke-width:1}
+.f-na-finite-diff .cc{fill:none;stroke:var(--acc);stroke-width:2}
+.f-na-finite-diff .mf{fill:none;stroke:var(--rule);stroke-width:1}
+.f-na-finite-diff .mz{fill:var(--faint);opacity:.45}
+.f-na-finite-diff .mb{fill:var(--hov)}
+.f-na-finite-diff .mp{fill:var(--acc)}
+.f-na-finite-diff .mn{fill:var(--hin)}
+.f-na-finite-diff .m0{fill:none;stroke:var(--mute);stroke-width:1}
+.f-na-finite-diff .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+.f-na-finite-diff .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="上半：一条曲线上取几个采样点做插值，插值多项式的导数就是差分公式，右边是权重；下半：五乘四的格子和二十乘二十的稀疏矩阵，点一个格子，高亮它读的邻居和矩阵里对应的那一行">
+<g class="f-na-finite-diff-st"></g>
+<g class="f-na-finite-diff-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-m="fwd">前向 ∂x</button>
+<button type="button" data-m="bwd">后向 ∂x</button>
+<button type="button" data-m="cen">中心 ∂x</button>
+<button type="button" data-m="lap">五点 ∇²</button>
+<label>间距 h <input type="range" min="0.1" max="1" step="0.05" value="0.5" data-k="h"> <b class="f-na-finite-diff-hv">0.50</b></label>
+</div>
+<p class="ro" id="f-na-finite-diff-ro"></p>
+<figcaption>上半是"差分 = 插值求导"：在 x₀ 附近取几个采样点，紫色实线是过这些点的插值多项式（两点是直线，三点是抛物线），它在 x₀ 的斜率（紫虚线）就是差分公式，细虚线是真切线；右边的竖条是每个采样点的权重。可以左右拖动 x₀，拉 h 看误差怎么缩：前向、后向一阶，中心二阶。下半是同一套权重放到 5 × 4 的格子上：点一个格子，它读的邻居和权重亮起来，右边 20 × 20 的稀疏矩阵里对应的那一行也亮起来（灰点是其他行的非零元）。越界的邻居被截掉，所以边上格子那一行的非零元更少。</figcaption>
+<script>
+{
+/*CORE*/
+const W = 5, H = 4, N = W * H;
+const STENCIL = {                       // 偏移 (dx, dy) 与权重；导数模板乘 1/h，五点模板乘 1/h²
+  fwd: [[0, 0, -1], [1, 0, 1]],
+  bwd: [[-1, 0, -1], [0, 0, 1]],
+  cen: [[-1, 0, -0.5], [0, 0, 0], [1, 0, 0.5]],
+  lap: [[0, 0, -4], [-1, 0, 1], [1, 0, 1], [0, -1, 1], [0, 1, 1]]
+};
+const W1D = { fwd: [0, -1, 1], bwd: [-1, 1, 0], cen: [-0.5, 0, 0.5], lap: [1, -2, 1] };   // 一维权重，位置 −h, 0, +h
+function row(m, c) {                    // 格子 c 的模板 → 矩阵第 c 行：[[列号, 系数]]，越界邻居截掉
+  const x = c % W, y = Math.floor(c / W), out = [];
+  for (const [dx, dy, w] of STENCIL[m]) {
+    const nx = x + dx, ny = y + dy;
+    if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+    out.push([ny * W + nx, w]);
+  }
+  return out.sort((a, b) => a[0] - b[0]);
+}
+const U = x => Math.sin(1.5 * x) + 0.3 * x, U1 = x => 1.5 * Math.cos(1.5 * x) + 0.3, U2 = x => -2.25 * Math.sin(1.5 * x);
+function estimate(m, x0, h) {           // 一维：Σ w·u(x0 + k·h)，再除以 h 或 h²
+  const w = W1D[m], s = w[0] * U(x0 - h) + w[1] * U(x0) + w[2] * U(x0 + h);
+  return m === 'lap' ? s / (h * h) : s / h;
+}
+function exact(m, x0) { return m === 'lap' ? U2(x0) : U1(x0); }
+function order(m, x0, h) {              // 误差阶 ≈ log2(err(h) / err(h/2))
+  const e1 = Math.abs(estimate(m, x0, h) - exact(m, x0)), e2 = Math.abs(estimate(m, x0, h / 2) - exact(m, x0));
+  return e2 > 1e-14 ? Math.log2(e1 / e2) : NaN;
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-finite-diff');
+const svg = root.querySelector('svg'), st = root.querySelector('.f-na-finite-diff-st'), dy = root.querySelector('.f-na-finite-diff-dy');
+const ro = root.querySelector('#f-na-finite-diff-ro'), hv = root.querySelector('.f-na-finite-diff-hv');
+const GX = 30, GY = 172, GC = 34, MX = 350, MY = 172, MC = 8;
+const PX = x => 40 + x * 80, PYf = u => 118 - (u + 0.1) * 60, XMAX = 4.2;
+let mode = 'fwd', cell = 7, h = 0.5, x0 = 1.0, drag = false;
+const NAME = { fwd: '前向差分 (u₊ − u)/h', bwd: '后向差分 (u − u₋)/h', cen: '中心差分 (u₊ − u₋)/2h', lap: '二阶中心 / 五点 (u₊ − 2u + u₋)/h²' };
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function fmt(w) { return w === 0 ? '0' : (w > 0 ? '+' : '−') + (Math.abs(w) === 0.5 ? '½' : String(Math.abs(w))); }
+
+function staticLayer() {
+  let s = tag(20, 6, '① 插值 → 求导');
+  s += `<line class="ax" x1="40" x2="${PX(XMAX)}" y1="124" y2="124"/>`;
+  let p = ''; for (let k = 0; k <= 84; k++) { const x = k / 20; p += `${k ? 'L' : 'M'}${PX(x).toFixed(1)} ${PYf(U(x)).toFixed(1)}`; }
+  s += `<path class="cu" d="${p}"/><text class="mt" x="${PX(XMAX) - 30}" y="${PYf(U(XMAX)) - 8}">u(x)</text>`;
+  s += `<text class="zh" x="400" y="40">权重 w</text>`;
+  s += `<line class="ax" x1="408" x2="516" y1="82" y2="82"/>`;
+  ['−h', '0', '+h'].forEach((t, k) => { s += `<text class="nm" x="${420 + 42 * k}" y="128" text-anchor="middle">${t}</text>`; });
+  s += `<line class="sep" x1="10" x2="530" y1="138" y2="138"/>`;
+  s += tag(20, 146, '② 差分模板 · 点一个格子');
+  s += tag(MX, 146, '③ 稀疏矩阵的一行');
+  st.innerHTML = s;
+}
+function drawTop() {
+  let s = '';
+  const w = W1D[mode], xs = [x0 - h, x0, x0 + h], used = [0, 1, 2].filter(k => w[k] !== 0 || mode === 'cen');
+  // 插值多项式：两点直线（前向 / 后向），三点抛物线（中心 / 二阶中心）
+  let interp;
+  if (mode === 'fwd' || mode === 'bwd') {
+    const a = mode === 'fwd' ? 1 : 0, xa = xs[a], xb = xs[a + 1], m = (U(xb) - U(xa)) / h;
+    interp = x => U(xa) + m * (x - xa);
+  } else {
+    const um = U(x0 - h), u0 = U(x0), up = U(x0 + h), b = (up - um) / (2 * h), c = (up - 2 * u0 + um) / (2 * h * h);
+    interp = x => u0 + b * (x - x0) + c * (x - x0) * (x - x0);
+  }
+  const L = Math.max(0.7, 1.6 * h), xl = Math.max(0, x0 - L), xr = Math.min(XMAX, x0 + L);
+  let p = ''; for (let k = 0; k <= 40; k++) { const x = xl + (xr - xl) * k / 40; p += `${k ? 'L' : 'M'}${PX(x).toFixed(1)} ${PYf(interp(x)).toFixed(1)}`; }
+  s += `<path class="ip" d="${p}"/>`;
+  const u0 = U(x0), est = estimate(mode, x0, h), ex = exact(mode, x0);
+  if (mode === 'lap') {   // 真曲率的抛物线作对照
+    let q = ''; for (let k = 0; k <= 40; k++) { const x = xl + (xr - xl) * k / 40; q += `${k ? 'L' : 'M'}${PX(x).toFixed(1)} ${PYf(u0 + U1(x0) * (x - x0) + ex / 2 * (x - x0) ** 2).toFixed(1)}`; }
+    s += `<path class="tr" d="${q}"/>`;
+  } else {
+    const d = 0.75;
+    s += `<path class="es" d="M${PX(x0 - d)} ${PYf(u0 - est * d).toFixed(1)}L${PX(x0 + d)} ${PYf(u0 + est * d).toFixed(1)}"/>`;
+    s += `<path class="tr" d="M${PX(x0 - d)} ${PYf(u0 - ex * d).toFixed(1)}L${PX(x0 + d)} ${PYf(u0 + ex * d).toFixed(1)}"/>`;
+  }
+  xs.forEach((x, k) => {
+    const on = w[k] !== 0;
+    s += `<line class="ax" x1="${PX(x).toFixed(1)}" x2="${PX(x).toFixed(1)}" y1="121" y2="127"/>`;
+    s += `<circle class="${on ? 'dt' : 'dm'}" cx="${PX(x).toFixed(1)}" cy="${PYf(U(x)).toFixed(1)}" r="${on ? 4.5 : 3.5}"/>`;
+  });
+  s += `<text class="mt" x="${PX(x0)}" y="138" text-anchor="middle" dy="-1">x₀</text>`;
+  if (h * 80 > 18) s += `<text class="mt" x="${PX(x0 + h / 2)}" y="118" text-anchor="middle">h</text>`;
+  // 右侧权重竖条
+  const sc = mode === 'lap' ? 12 : 24;
+  s += `<text class="mt" x="470" y="40">× 1/${mode === 'lap' ? 'h²' : 'h'}</text>`;
+  w.forEach((v, k) => {
+    const x = 420 + 42 * k, y2 = 82 - v * sc;
+    if (v !== 0) s += `<line class="${v > 0 ? 'stp' : 'stn'}" x1="${x}" x2="${x}" y1="82" y2="${y2}"/>`;
+    s += `<circle class="${v !== 0 ? 'dt' : 'dm'}" cx="${x}" cy="${y2}" r="3.5"/>`;
+    s += `<text class="wv" x="${x}" y="${v > 0 ? 100 : (v < 0 ? 64 - (mode === 'lap' ? 0 : 6) : 100)}" text-anchor="middle">${fmt(v)}</text>`;
+  });
+  return s;
+}
+function drawBottom() {
+  let s = '';
+  const r = row(mode, cell), sel = new Map(), cx = cell % W, cy = Math.floor(cell / W);
+  for (const [dx, dy2, w] of STENCIL[mode]) sel.set((cy + dy2) * W + (cx + dx), w);
+  for (let c = 0; c < N; c++) {
+    const x = GX + (c % W) * GC, y = GY + Math.floor(c / W) * GC, inS = r.some(e => e[0] === c);
+    s += `<rect class="${inS ? 'cs' : 'cl'}" x="${x}" y="${y}" width="${GC}" height="${GC}"/>`;
+    s += `<text class="nm" x="${x + 3}" y="${y + 12}">${c}</text>`;
+    if (inS) s += `<text class="wv" x="${x + GC / 2}" y="${y + 26}" text-anchor="middle">${fmt(sel.get(c))}</text>`;
+  }
+  s += `<rect class="cc" x="${GX + cx * GC}" y="${GY + cy * GC}" width="${GC}" height="${GC}"/>`;
+  s += `<text class="zh" x="${GX}" y="${GY + H * GC + 16}">X 邻居 i ± 1，Y 邻居 i ± ${W}（RowSize）</text>`;
+  // 矩阵
+  s += `<rect class="mb" x="${MX}" y="${MY + cell * MC}" width="${N * MC}" height="${MC}"/>`;
+  for (let i = 0; i < N; i++) if (i !== cell) for (const [j] of row(mode, i)) s += `<circle class="mz" cx="${MX + j * MC + MC / 2}" cy="${MY + i * MC + MC / 2}" r="1.6"/>`;
+  for (const [j, w] of r) s += w === 0 ? `<circle class="m0" cx="${MX + j * MC + MC / 2}" cy="${MY + cell * MC + MC / 2}" r="2.6"/>` : `<circle class="${w > 0 ? 'mp' : 'mn'}" cx="${MX + j * MC + MC / 2}" cy="${MY + cell * MC + MC / 2}" r="3.2"/>`;
+  s += `<rect class="mf" x="${MX}" y="${MY}" width="${N * MC}" height="${N * MC}"/>`;
+  s += `<text class="nm" x="${MX + N * MC + 4}" y="${MY + cell * MC + MC / 2 + 4}">${cell}</text>`;
+  const sx = GX + cx * GC + GC, sy = GY + cy * GC + GC / 2, ty = MY + cell * MC + MC / 2;
+  s += `<path class="ldr" d="M${sx} ${sy}C${sx + 60} ${sy} ${MX - 60} ${ty} ${MX - 2} ${ty}"/>`;
+  return s;
+}
+function draw() {
+  dy.innerHTML = drawTop() + drawBottom();
+  const r = row(mode, cell), full = STENCIL[mode].length, est = estimate(mode, x0, h), ex = exact(mode, x0), od = order(mode, x0, h);
+  const terms = r.map(([j, w]) => `a[${cell},${j}] = ${fmt(w)}`).join('　');
+  const cut = full - r.length;
+  ro.innerHTML = `第 ${cell} 行（格子 x=${cell % W}, y=${Math.floor(cell / W)}）：${terms}　× 1/${mode === 'lap' ? 'h²' : 'h'}` +
+    `<span>${NAME[mode]}　x₀ = ${x0.toFixed(2)}，h = ${h.toFixed(2)}：估计 ${est.toFixed(4)}，真值 ${ex.toFixed(4)}，误差 ${Math.abs(est - ex).toExponential(2)}，误差阶 ≈ ${isNaN(od) ? '—' : od.toFixed(2)}</span>` +
+    `<span>${cut ? `这一格在边上，模板有 ${cut} 个邻居越界被截掉，这一行只剩 ${r.length} 个非零元。` : `模板完整，这一行 ${r.length} 个${mode === 'cen' ? '位置（中心系数是 0：中心差分不看中心点本身）' : '非零元'}。`}</span>`;
+}
+function svgPt(e) { const b = svg.getBoundingClientRect(); return b.width ? [(e.clientX - b.left) / b.width * 540, (e.clientY - b.top) / b.height * 340] : null; }
+function setX0(x) { x0 = Math.min(XMAX - h, Math.max(h, (x - 40) / 80)); }
+svg.addEventListener('pointerdown', e => {
+  const p = svgPt(e); if (!p) return; const [x, y] = p;
+  if (y < 136 && x >= 30 && x <= PX(XMAX) + 10) { drag = true; setX0(x); if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId); draw(); return; }
+  const gi = Math.floor((x - GX) / GC), gj = Math.floor((y - GY) / GC);
+  if (gi >= 0 && gi < W && gj >= 0 && gj < H) { cell = gj * W + gi; draw(); return; }
+  const mi = Math.floor((y - MY) / MC);
+  if (x >= MX && x <= MX + N * MC && mi >= 0 && mi < N) { cell = mi; draw(); }
+});
+svg.addEventListener('pointermove', e => { if (!drag) return; const p = svgPt(e); if (p) { setX0(p[0]); draw(); } });
+svg.addEventListener('pointerup', () => { drag = false; });
+svg.addEventListener('pointercancel', () => { drag = false; });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || !b.dataset || !b.dataset.m) return;
+  mode = b.dataset.m;
+  root.querySelectorAll('button[data-m]').forEach(x => x.classList.toggle('main', x.dataset.m === mode));
+  draw();
+});
+root.querySelector('[data-k=h]').addEventListener('input', e => { h = parseFloat(e.target.value) || 0.5; hv.textContent = h.toFixed(2); setX0(PX(x0)); draw(); });
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="前向后向中心">前向、后向、中心</h2>
+<p>Houdini 的 Trail SOP 有个 Velocity Approximation 参数，就是用有限差分近似 ∂position/∂t，三个选项 Backward Difference、Central Difference、Forward Difference 正是下面这三种（Trail 原笔记只列了名字）。按时间写出来是：前向 (position(t + Δt) − position(t)) / Δt，后向 (position(t) − position(t − Δt)) / Δt，中心 (position(t + Δt) − position(t − Δt)) / (2Δt)（补写）。</p>
+<p>空间上的一维格式：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>格式</th>
+<th>公式</th>
+<th>精度</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>前向</td>
+<td>(u_{i+1} − u_i) / h</td>
+<td>O(h)</td>
+<td>只用右侧，常用于边界</td>
+</tr>
+<tr class="even">
+<td>后向</td>
+<td>(u_i − u_{i−1}) / h</td>
+<td>O(h)</td>
+<td>只用左侧；对流中取上游一侧就是迎风格式，稳定但有耗散</td>
+</tr>
+<tr class="odd">
+<td>中心</td>
+<td>(u_{i+1} − u_{i−1}) / (2h)</td>
+<td>O(h²)</td>
+<td>精度高，但不看中心点本身，同位网格上会放过棋盘格模式</td>
+</tr>
+<tr class="even">
+<td>二阶中心</td>
+<td>(u_{i+1} − 2u_i + u_{i−1}) / h²</td>
+<td>O(h²)</td>
+<td>扩散、黏性、有源平衡方程的标准格式</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一行的 [1 −2 1] / h²，就是一维离散邻域不平衡算子；在机器学习 / 信号处理那边它叫卷积核 [1 −2 1]，图形 / 物理模拟那边叫离散拉普拉斯，同一个离散化思想。</p>
+<p>更一般的格式也只是在换权重模板：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>格式</th>
+<th>插值性质</th>
+<th>核心区别</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>中心差分</td>
+<td>对称插值</td>
+<td>高精度，低耗散</td>
+</tr>
+<tr class="even">
+<td>迎风差分</td>
+<td>上游偏置</td>
+<td>稳定但有数值耗散</td>
+</tr>
+<tr class="odd">
+<td>高阶迎风 / MUSCL</td>
+<td>更宽 stencil</td>
+<td>通过扩大插值区提升精度</td>
+</tr>
+<tr class="even">
+<td>ENO / WENO</td>
+<td>多模板自适应权重</td>
+<td>避免振荡，平滑选择权重</td>
+</tr>
+</tbody>
+</table></div>
+<p>线性格式的区别只在权重模板；ENO / WENO 的权重还依赖解本身，所以是非线性格式。</p>
+<h2 id="精度从哪来局部逐阶多项式逼近">精度从哪来：局部逐阶多项式逼近</h2>
+<p>分工：差分公式由插值构造；它准不准，用局部逐阶多项式逼近（泰勒展开）来分析。</p>
+<p>推导一阶导数的中心差分。对 u(x₀ + Δx) 和 u(x₀ − Δx) 分别展开：</p>
+<pre class="txt"><code>u(x₀ + Δx) = u + u&#39;·Δx + (u&#39;&#39;/2)·Δx² + (u&#39;&#39;&#39;/6)·Δx³ + …
+u(x₀ − Δx) = u − u&#39;·Δx + (u&#39;&#39;/2)·Δx² − (u&#39;&#39;&#39;/6)·Δx³ + …</code></pre>
+<p>两式相减，偶数次项全部消掉：u(x₀ + Δx) − u(x₀ − Δx) = 2u’·Δx + (u’’’/3)·Δx³ + …，于是</p>
+<pre class="txt"><code>u&#39;(x₀) = [u(x₀ + Δx) − u(x₀ − Δx)] / (2Δx)  −  (u&#39;&#39;&#39;(x₀)/6)·Δx²  + …</code></pre>
+<p>前一项是中心差分公式，后一项是误差。误差和 Δx² 成正比，所以中心差分是二阶精度。从插值角度看是同一件事：过三个点做二次过点多项式插值（拉格朗日插值），对它求导，在中间点取值，得到的就是这个中心差分。注意两个”阶”不是一回事：这里求的是一阶导数，精度是二阶。</p>
+<p>精度阶数 = 误差首项里 Δx 的幂次。用更多邻点，就能把更多低次项消掉，误差首项的幂次随之升高：前向 / 迎风差分 (u_{i+1} − u_i)/Δx 消不掉 Δx² 项，一阶精度；三点中心差分二阶；一阶导数的五点中心差分四阶。阶数和复杂度的区分在本库的阶数与 Big-O 页。</p>
+<p>局部逐阶多项式逼近和插值的关系（澄清）：两者是平行的，不是谁是谁的本质。逐阶逼近在一个点上匹配函数值和各阶导数；过点多项式插值在多个点上匹配函数值；Hermite 插值介于两者之间，在多个点上同时匹配值和导数。把插值节点全部挤到同一个点上，插值就退化成逐阶逼近。插值误差</p>
+<pre class="txt"><code>u(x) − P_n(x) = u⁽ⁿ⁺¹⁾(ξ) / (n+1)! · Π_{k=0..n} (x − x_k)</code></pre>
+<p>是用中值零点定理（罗尔定理）证明的；所有节点重合时，它正好变成逐阶逼近的余项。所以逐阶逼近的余项是插值余项的特例，而不是反过来。原页的待办”差分、多项式、泰勒展开”，就是这一节，这次合并算是答了。插值本身（lerp 套几层）见 <a href="interp.html">插值：嵌套 lerp</a>。</p>
+<h2 id="统一形式网格法和粒子法">统一形式：网格法和粒子法</h2>
+<p>线性格式都可以写成 u_i^{n+1} = Σ_j A_ij·u_j^n（上标 n、n+1 是时间步，下标 i、j 是网格节点或粒子编号）。它们的区别只有两点：一是矩阵系数 A_ij 怎么构造，对称、迎风，还是基于核函数；WENO 的权重依赖解本身，A 不再是固定矩阵，不属于这个线性形式。二是计算节点在哪里，在固定的空间格点上（定点视角），还是在移动的粒子上（跟随视角）。</p>
+<p>PIC / FLIP 是粒子和网格的混合方法：平流在粒子上，压力投影在网格上，粒子和网格之间用核函数权重来回传数据（P2G / G2P 的公式和归一化见 Gas Dynamics 的 PIC / FLIP / APIC 页，权重函数本身见 <a href="kernels.html">权重函数家族</a>）。从插值角度看，它们”把一部分插值节点换成了移动的粒子”。</p>
+<h2 id="五个空间算子">五个空间算子</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>算子</th>
+<th>结果</th>
+<th>几何含义</th>
+<th>流体里在哪用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>偏导 ∂u/∂x</td>
+<td>标量</td>
+<td>沿坐标轴的变化率</td>
+<td>所有算子的零件</td>
+</tr>
+<tr class="even">
+<td>梯度 ∇u</td>
+<td>向量</td>
+<td>变化最快的方向</td>
+<td>压力梯度修正速度</td>
+</tr>
+<tr class="odd">
+<td>散度 ∇·v</td>
+<td>标量</td>
+<td>体积的膨胀 / 收缩率</td>
+<td>不可压约束，投影的右端项</td>
+</tr>
+<tr class="even">
+<td>旋度 ∇×v</td>
+<td>向量</td>
+<td>局部旋转</td>
+<td>涡量、vorticity confinement</td>
+</tr>
+<tr class="odd">
+<td>邻域不平衡算子 ∇²u = ∇·∇u</td>
+<td>标量</td>
+<td>和邻居平均值的差</td>
+<td>有源平衡方程（压力）、黏性 / 扩散</td>
+</tr>
+</tbody>
+</table></div>
+<p>同位网格（所有量放在格子中心）上，梯度用中心差分：∇u_{i,j} ≈ ((u_{i+1,j} − u_{i−1,j}) / 2h, (u_{i,j+1} − u_{i,j−1}) / 2h)。邻域不平衡算子用五点模板：∇²u_{i,j} ≈ (u_{i+1,j} + u_{i−1,j} + u_{i,j+1} + u_{i,j−1} − 4u_{i,j}) / h²，三维七点，中心系数 −6。这个模板为什么也能读成”邻居平均减中心”，见 <a href="laplacian.html">邻域不平衡算子</a>；它组成的全局方程见 <a href="poisson.html">有源平衡方程</a>。</p>
+<h2 id="差分模板与稀疏矩阵的一行">差分模板与稀疏矩阵的一行</h2>
+<p>差分模板（stencil）：算一个格点时要读哪些邻居、每个邻居乘什么系数。五点（2D）/ 七点（3D）模板就是离散邻域不平衡算子；九点模板多了对角邻居。</p>
+<blockquote>
+<p>注意区分两件事：这里讲的”差分模板（stencil）“是数学概念；而 microsolver 上的 Stencil Field 参数是另一回事，它是一个遮罩，只在值大于 0.5 的体素上执行该节点的计算，没给就全域计算（见 Gas Dynamics 的 Gas Project Non Divergent Multigrid 参数表）。</p>
+</blockquote>
+<p>内存读取单位：计算内核遍历网格时，不是一次处理一个孤立体素，而是按模板的形状去取数据。三维七点模板是 1 次中心读取 + 6 次邻居读取；在一维连续数组里，7 个点的偏移是 i、i ± 1（X）、i ± RowSize（Y）、i ± SliceSize（Z）。Y、Z 方向的邻居在内存里离得很远，所以缓存命中率主要被这两个方向拖累。</p>
+<p>矩阵的一行：在隐式求解（压力投影、Gas Viscosity）里，每处理一个中心体素，就等于生成稀疏矩阵的一行：</p>
+<pre class="txt"><code>p_{x−1} + p_{x+1} + p_{y−1} + p_{y+1} + p_{z−1} + p_{z+1} − 6·p_c = Δx² · rhs_c</code></pre>
+<p>所有激活体素的这一行叠起来，就是 Ax = b。行里非零的位置由格子的连接决定，数值由模板（和物理系数）决定；网格中材料各向异性或系数悬殊时，这个矩阵会变成高条件数的病态矩阵。另一种造出同样形状矩阵的方法是有限元，五点差分模板正是一个特例下的有限元刚度矩阵，见 <a href="fem.html">有限元刚度矩阵</a>。</p>
+<p>校正：MAC 网格（交错网格）上的压力梯度不是中心差分 (p_{i+1} − p_{i−1}) / (2Δx)。梯度是相邻两个中心压力直接相减 (p_{i+1} − p_i)/Δx，正好落在它们之间的面上，这正是交错网格的好处；中心差分是同位网格的写法，会漏掉棋盘格模式。MAC 上散度、梯度、平流插值各自用的模板，以及 collision weight、active、mask 这些遮罩场怎么介入模板，放在 Gas Dynamics 的压力投影页。</p>
+<p>术语约定：在 CFD 语境里用差分模板（Stencil），需要表示线性映射时再说”离散算子”，不要和”空间导数算子”混用；离散算子（离散邻域不平衡算子等）专指已经差分完得到的矩阵 / 线性算子，放在数值方法层，不要误当数学上的 ∇²。空间导数 / 空间微分算子是数学层的叫法。</p>
+<h2 id="局部算子-vs-全局求解">局部算子 vs 全局求解</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层级</th>
+<th>做什么</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>数值微分（局部）</td>
+<td>把导数翻译成邻居间的加减</td>
+<td>VEX 里采样邻居算散度</td>
+</tr>
+<tr class="even">
+<td>组装（离散化）</td>
+<td>每个格子写一行，拼成 Ax = b</td>
+<td>七点模板 → 邻域不平衡矩阵</td>
+</tr>
+<tr class="odd">
+<td>数值求解（全局）</td>
+<td>迭代求解 + 时间积分 + 边界条件</td>
+<td>PCG、多重网格、多点试探积分</td>
+</tr>
+</tbody>
+</table></div>
+<p>选格式就是在精度（O(h) vs O(h²)）、稳定性（是否引入耗散）和成本之间权衡。离散化方法总览：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>核心思想</th>
+<th>优点</th>
+<th>缺点</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>有限差分 FDM</td>
+<td>差商近似导数</td>
+<td>简单直观</td>
+<td>复杂边界难处理</td>
+<td>规则网格 PDE（Houdini 体素）</td>
+</tr>
+<tr class="even">
+<td>有限元 FEM</td>
+<td>弱形式 + 分片基函数</td>
+<td>几何适应性强</td>
+<td>理论和实现复杂</td>
+<td>结构力学，见 <a href="fem.html">有限元刚度矩阵</a></td>
+</tr>
+<tr class="odd">
+<td>谱方法</td>
+<td>全局正交函数展开</td>
+<td>光滑解指数收敛</td>
+<td>只适合光滑解、简单几何</td>
+<td>海洋快速频率分解</td>
+</tr>
+</tbody>
+</table></div>
+<p>导数变乘法的积分变换（拉普拉斯变换）不在这张表里：它把导数变成乘法，是解析方法，不是离散化方法，只适用于线性时不变系统。</p>
+<p>为什么计算机能解微分方程：任何离散化最后都落到有限次加减乘除。ODE 用多点试探积分写成几次函数求值的加权和；PDE 用差分或有限元组装成线性系统，再用共轭梯度 / 多重网格有限步迭代求解。黏性流体动量方程各项写成空间导数的展开见 <a href="pde.html">PDE 三类型</a>。</p>
+<blockquote class="src"><p>原笔记（4 篇）：有限差分、差分模板（Stencil）、空间微分的离散化、Trail</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="kernels.html"><span>← 14</span>权重函数家族</a><a class="n" href="fem.html"><span>16 →</span>有限元刚度矩阵</a></nav>
+</main>
+</body>
+</html>

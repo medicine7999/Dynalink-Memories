@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>局部迭代：信息传播距离与迭代次数 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="solve.html" aria-label="上一篇">←</a><span class="dim mono">18 / 22</span><a href="diag-dominant.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>18</b>　求解　·　引用 1 篇笔记</div><h1>局部迭代：信息传播距离与迭代次数</h1></div>
+<article>
+<p>局部迭代每遍只能把信息传出有限距离，所以迭代次数首先要够信息走完全局。Vellum 的 Constraint Iterations 和 Gas Project 的 Iterations 是同一件事。这一页是本库和 Constraints Dynamics、Gas Dynamics 三个库交汇的地方。</p>
+<p>先看一遍局部迭代具体在算什么（补写：用一条链上的零源平衡方程当最小例子）。链上每个点只看左右两个邻居，把自己改成邻居的平均：</p>
+<pre class="txt"><code># 一条 n 个点的链，左端定值 1，右端定值 0，求 x[i] = (x[i-1] + x[i+1]) / 2
+for it in iterations:
+    old = x                                       # 冻结旧态：只读上一轮
+    for i in 1..n:  x[i] = (old[i-1] + old[i+1]) / 2
+
+for it in iterations:
+    for i in 1..n:  x[i] = (x[i-1] + x[i+1]) / 2  # 即时回写：读刚改过的左邻居</code></pre>
+<p>一开始链上全是 0，只有左端知道”这里是 1”。冻结旧态第 1 轮只有第 1 个点读到这个 1，第 2 轮才轮到第 2 个点，信息一轮只走一格；即时回写按从左到右的顺序扫，第 1 轮里每个点读到的左邻居都是刚改过的，信息顺着扫描方向一轮就传到底，但传到远端的量越来越小（每过一个点减半）。</p>
+<figure class="f-na-local-iter box"><span class="tag">图 · 信息一轮走几格</span>
+<style>
+.f-na-local-iter{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-local-iter svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-local-iter .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-local-iter button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-local-iter button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-local-iter button.main,.f-na-local-iter button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-local-iter input[type=range]{accent-color:var(--acc)}
+.f-na-local-iter label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-na-local-iter .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-local-iter .ro span{display:block;color:var(--mute)}
+.f-na-local-iter .tg{fill:var(--accfill)}
+.f-na-local-iter .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-local-iter .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-local-iter .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-local-iter .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-local-iter .ax{stroke:var(--rule);stroke-width:1}
+.f-na-local-iter .tk{stroke:var(--line);stroke-width:1}
+.f-na-local-iter .ex{stroke:var(--faint);stroke-width:1;stroke-dasharray:4 3}
+.f-na-local-iter .ed{stroke:var(--ink);stroke-width:1.2;fill:none}
+.f-na-local-iter .er{stroke:var(--hbd);stroke-width:1.4;opacity:.75}
+.f-na-local-iter .pt{fill:var(--ink)}
+.f-na-local-iter .z0{fill:var(--faint)}
+.f-na-local-iter .dn{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-local-iter .fx{fill:none;stroke:var(--acc);stroke-width:1.6}
+.f-na-local-iter .fr{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 2}
+.f-na-local-iter .sep{stroke:var(--line);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 372" role="img" aria-label="上下两条同样的链，左端定值 1、右端定值 0，中间从 0 开始；上面用冻结旧态迭代，下面用即时回写迭代；每按一次迭代一轮，紫色竖虚线标出信息到达的最远格">
+<g class="f-na-local-iter-st"></g>
+<g class="f-na-local-iter-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="one">迭代一轮</button>
+<button type="button" data-op="play">自动迭代</button>
+<button type="button" data-op="run">跑到误差 &lt; 1%</button>
+<button type="button" data-op="reset">重置</button>
+<label>点数 n <input type="range" min="6" max="40" step="1" value="12" data-op="n"><b class="f-na-local-iter-nv">12</b></label>
+</div>
+<p class="ro" id="f-na-local-iter-ro"></p>
+<figcaption>两行是同一条链：中间 n 个点，左端定值 1，右端定值 0，每个点每轮改成左右邻居的平均；虚线是最终的解（一条直线），红色短线是每个点离解还差多少。上面冻结旧态只读上一轮，紫色竖虚线每轮只往右挪一格，亮起的点是这一轮刚收到信息的点；下面即时回写从左往右扫，第 1 轮就传到底，但每过一个点量减半。按"跑到误差 &lt; 1%"记下两种迭代各要多少轮，再把 n 翻倍跑一次，看轮数怎么涨。</figcaption>
+<script>
+{
+/*CORE*/
+function fresh(n) { const x = new Array(n + 2).fill(0); x[0] = 1; x[n + 1] = 0; return x; }   // 左端定值 1，右端定值 0
+function frozen(x) { const n = x.length - 2, old = x.slice(); for (let i = 1; i <= n; i++) x[i] = (old[i - 1] + old[i + 1]) / 2; }  // 只读上一轮
+function immediate(x) { const n = x.length - 2; for (let i = 1; i <= n; i++) x[i] = (x[i - 1] + x[i + 1]) / 2; }           // 读刚改过的左邻居
+function front(x) { const n = x.length - 2; let f = 0; for (let i = 1; i <= n; i++) if (x[i] !== 0) f = i; return f; }       // 信息到达的最远格
+function err(x) { const n = x.length - 2; let e = 0; for (let i = 1; i <= n; i++) e = Math.max(e, Math.abs(x[i] - (1 - i / (n + 1)))); return e; }
+function roundsTo(n, tol, step) { const x = fresh(n); let k = 0; while (err(x) >= tol && k < 100000) { step(x); k++; } return k; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-local-iter');
+const st = root.querySelector('.f-na-local-iter-st'), dy = root.querySelector('.f-na-local-iter-dy');
+const ro = root.querySelector('#f-na-local-iter-ro'), nv = root.querySelector('.f-na-local-iter-nv');
+const XL = 60, XR = 500, Y0 = [160, 330], AMP = 100;
+const NAMES = ['冻结旧态 · 只读上一轮', '即时回写 · 从左往右扫'];
+let n = 12, xs, prevFront, k, timer = null, runs = [];
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 6.8; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(0)}" height="18"/><text class="tt" x="${(x + 6).toFixed(1)}" y="${y + 13}">${s}</text>`; }
+function sub(v) { return String(v).split('').map(d => '₀₁₂₃₄₅₆₇₈₉'[+d]).join(''); }
+const px = i => XL + i * (XR - XL) / (n + 1), py = (r, v) => Y0[r] - v * AMP;
+
+function staticLayer() {
+  let s = '';
+  for (let r = 0; r < 2; r++) {
+    s += tag(14, r ? 184 : 14, NAMES[r]);
+    s += `<line class="ax" x1="${XL - 10}" x2="${XR + 10}" y1="${Y0[r]}" y2="${Y0[r]}"/>`;
+    s += `<line class="tk" x1="${XL - 10}" x2="${XR + 10}" y1="${py(r, 1)}" y2="${py(r, 1)}"/>`;
+    s += `<line class="ex" x1="${XL}" x2="${XR}" y1="${py(r, 1)}" y2="${Y0[r]}"/>`;
+    s += `<text class="zh" x="${XL - 8}" y="${py(r, 1) + 4}" text-anchor="end">定值 1</text>`;
+    s += `<text class="zh" x="${XR}" y="${Y0[r] + 17}" text-anchor="middle">定值 0</text>`;
+  }
+  s += `<line class="sep" x1="10" x2="530" y1="178" y2="178"/>`;
+  s += `<text class="mt" x="${XR - 120}" y="${py(0, 0.5) - 8}">x* 直线</text>`;
+  st.innerHTML = s;
+}
+function reset() { stop(); xs = [fresh(n), fresh(n)]; prevFront = [0, 0]; k = 0; staticLayer(); draw(); }
+function one() { prevFront = [front(xs[0]), front(xs[1])]; frozen(xs[0]); immediate(xs[1]); k++; draw(); }
+function draw() {
+  let s = '';
+  for (let r = 0; r < 2; r++) {
+    const x = xs[r], f = front(x), y0 = Y0[r];
+    let d = '';
+    for (let i = 0; i <= n + 1; i++) d += (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(r, x[i]).toFixed(1);
+    s += `<path class="ed" d="${d}"/>`;
+    for (let i = 1; i <= n; i++) {
+      const ex = 1 - i / (n + 1);
+      if (Math.abs(x[i] - ex) > 0.004) s += `<line class="er" x1="${px(i).toFixed(1)}" x2="${px(i).toFixed(1)}" y1="${py(r, x[i]).toFixed(1)}" y2="${py(r, ex).toFixed(1)}"/>`;
+    }
+    const rad = n > 24 ? 3 : 4.2;
+    for (let i = 1; i <= n; i++) {
+      const fresh_ = k > 0 && x[i] !== 0 && i > prevFront[r];
+      const c = fresh_ ? 'dn' : (x[i] === 0 ? 'z0' : 'pt');
+      s += `<circle class="${c}" cx="${px(i).toFixed(1)}" cy="${py(r, x[i]).toFixed(1)}" r="${fresh_ ? rad + 1 : rad}"/>`;
+    }
+    s += `<circle class="fx" cx="${px(0)}" cy="${py(r, 1)}" r="5"/><circle class="fx" cx="${px(n + 1)}" cy="${y0}" r="5"/>`;
+    if (f > 0) {
+      const fx = px(f);
+      s += `<line class="fr" x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${y0 - 108}" y2="${y0 + 4}"/>`;
+      const lab = f === n ? '已传到底' : `信息到第 ${f} 格`, w = tw(lab) + 12;
+      const tx = Math.max(40, Math.min(536 - w, fx - w / 2));
+      s += tag(tx, y0 - 126, lab);
+    }
+  }
+  dy.innerHTML = s;
+  const f0 = front(xs[0]), f1 = front(xs[1]), e0 = err(xs[0]), e1 = err(xs[1]);
+  let line = `第 ${k} 轮　冻结旧态：信息到第 ${f0}/${n} 格，最大误差 ${e0.toFixed(4)}　即时回写：到第 ${f1}/${n} 格，最大误差 ${e1.toFixed(4)}`;
+  let note;
+  if (k === 0) note = '一开始链上全是 0，只有左端知道"这里是 1"。按"迭代一轮"。';
+  else if (f0 < n) note = `冻结旧态一轮只走一格，还要 ${n - f0} 轮右端才够得着。即时回写第 1 轮就传到底，但量每过一个点减半：` +
+    [1, 2, 3, 4].filter(i => i <= n).map(i => `x${sub(i)} = ${xs[1][i].toFixed(3)}`).join('，') + (k === 1 ? '（1/2、1/4、1/8…）' : '') + '。';
+  else note = `两边都已够得着对面，但还没收敛：误差还剩 ${e0.toFixed(3)} 和 ${e1.toFixed(3)}，最长波的误差每轮只缩一点点。`;
+  const hist = runs.slice(-4).map(r => {
+    const h = runs.find(q => q.n * 2 === r.n);
+    return `n = ${r.n}：冻结旧态 ${r.J} 轮，即时回写 ${r.G} 轮（后者 / 前者 = ${(r.G / r.J).toFixed(2)}）` + (h ? `，比 n = ${h.n} 多 ×${(r.J / h.J).toFixed(1)} / ×${(r.G / h.G).toFixed(1)}` : '');
+  });
+  ro.innerHTML = line + `<span>${note}</span>` + (hist.length ? `<span>到误差 &lt; 1% 的轮数　${hist.join('；')}</span>` : '<span>点"跑到误差 &lt; 1%"记下轮数，再把 n 翻倍跑一次。</span>');
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '自动迭代'; }
+function run() {
+  stop();
+  const J = roundsTo(n, 0.01, frozen), G = roundsTo(n, 0.01, immediate);
+  runs = runs.filter(r => r.n !== n); runs.push({ n, J, G });
+  xs = [fresh(n), fresh(n)]; k = 0;
+  for (let i = 0; i < J; i++) { if (i === J - 1) prevFront = [front(xs[0]), front(xs[1])]; frozen(xs[0]); immediate(xs[1]); k++; }
+  draw();
+}
+root.querySelector('[data-op=n]').addEventListener('input', e => { n = Math.round(+e.target.value) || 12; nv.textContent = n; reset(); });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'one') { stop(); one(); }
+  else if (op === 'reset') reset();
+  else if (op === 'run') run();
+  else if (op === 'play') {
+    if (timer) { stop(); return; }
+    b.classList.add('on'); b.textContent = '暂停';
+    timer = setInterval(() => { one(); if (k >= 3000 || Math.max(err(xs[0]), err(xs[1])) < 1e-3) stop(); }, 200);
+  }
+});
+reset();
+}
+</script>
+</figure>
+<h2 id="同一个现象的两个面孔">同一个现象的两个面孔</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>求解器</th>
+<th>参数</th>
+<th>建议起点</th>
+<th>传的是什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Vellum</td>
+<td>Constraint Iterations</td>
+<td>几何直径（最远两点间的边数）</td>
+<td>约束修正</td>
+</tr>
+<tr class="even">
+<td>Gas Project Non Divergent（松弛法）</td>
+<td>Iterations</td>
+<td>约等于体积宽度（体素数）</td>
+<td>压力</td>
+</tr>
+</tbody>
+</table></div>
+<p>两边都是：一个元素只和相邻元素通信，一遍迭代信息只走一步（一条边或一格）。</p>
+<p>为什么压力非得这样全局地解，而平流可以逐点回溯取样：平流是双曲型，有实特征线，沿特征线往回找就行；压力是椭圆型，没有实特征线，“压力只能解全局线性系统”（见 <a href="pde.html">PDE 三类型</a>）。全局系统用局部迭代去解，就撞上这一页的限制。</p>
+<h2 id="够得着-收敛了">够得着 ≠ 收敛了</h2>
+<p>迭代次数 ≈ 宽度 n 只是信息能到达对面的下限，不代表已经收敛。</p>
+<p>松弛法的信息像扩散，不是直线走过去，要把低频误差真正压下去约需 n² 次：分辨率翻倍，迭代数约 ×4。Vellum 文档给直径也只是起始值，硬约束要更多。</p>
+<p>（补写）n² 从哪来：误差可以拆成不同波长的分量。一遍局部平均对短波误差压得很狠（邻居一平均就抹平了），对横跨整条链的最长波几乎没作用，每遍只把它乘上大约 1 − c/n²（c 是常数），所以要 n² 量级的遍数才能把它压掉。上面的图里点”跑到误差 &lt; 1%“，再把 n 翻倍，冻结旧态和即时回写的轮数都约 ×4，即时回写大约是冻结旧态的一半。</p>
+<h2 id="各方法怎么对付这个限制">各方法怎么对付这个限制</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>一次迭代信息走多远</th>
+<th>压到收敛约需迭代次数</th>
+<th>关键</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>冻结旧态式（Jacobi）</td>
+<td>1 步</td>
+<td>n²</td>
+<td>纯局部，全用上一轮的值</td>
+</tr>
+<tr class="even">
+<td>即时回写式（Gauss-Seidel）</td>
+<td>约 1 步（串行扫描顺着扫描方向可更远）</td>
+<td>n²，常数更好</td>
+<td>用本轮已更新的值</td>
+</tr>
+<tr class="odd">
+<td>共轭梯度 CG</td>
+<td>1 步</td>
+<td>n</td>
+<td>点积是全局的</td>
+</tr>
+<tr class="even">
+<td>PCG + 近似对称三角预条件（MIC）</td>
+<td>一次预条件扫遍全图</td>
+<td>比 CG 更少</td>
+<td>三角求解是全局串行扫描</td>
+</tr>
+<tr class="odd">
+<td>多重网格 Multigrid</td>
+<td>粗网格上一步跨很远</td>
+<td>基本与 n 无关</td>
+<td>把低频误差放到粗网格处理</td>
+</tr>
+</tbody>
+</table></div>
+<p>CG 没有绕开”每步传一格”：它只是用全局点积选步长和方向，每一步走得更有效，把 n² 降到 n。真正绕开的是多重网格。</p>
+<p>CG 的 n 也是下限决定的：k 步之后解只依赖 k 格以内的邻域，所以要穿过 n 格至少 n 步。近似对称三角预条件（MIC）能一次传遍全图，代价正是它只能单线程。这也是有限元刚度矩阵那页末尾问题的答案：网格越细条件数越大、CG 步数越多，办法就是加预条件（见<a href="fem.html">有限元刚度矩阵</a>）。</p>
+<h2 id="在-houdini-里">在 Houdini 里</h2>
+<p>Vellum / Bullet 是逐约束的即时回写式迭代，受这个限制最直接，结构越大、约束链越长、越硬，就越需要更多迭代。约束库的即时回写与冻结旧态页用一条刚体链演示过同一件事，约束写成矩阵后为什么就是在解 Ax = b，见 Constraints Dynamics 的约束矩阵形式页。</p>
+<p>Vellum 的 Smoothing Iterations 用冻结旧态式，不是为了快，而是把残留误差摊匀。</p>
+<p>FLIP / Pyro 压力投影一步要把压力传遍全局，所以用 PCG、多重网格，不用纯松弛（Gas Project Non Divergent 和它的 Multigrid 版本见 Gas Dynamics 的压力投影和多重网格页）。</p>
+<p>迭代方法的总表和”为什么一切都化成 Ax = b”见<a href="solve.html">线性求解</a>，冻结旧态和即时回写什么时候保证收敛见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<blockquote class="src"><p>原笔记（1 篇）：局部迭代：信息传播距离与迭代次数</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="solve.html"><span>← 17</span>线性求解：为什么一切都化成 Ax = b</a><a class="n" href="diag-dominant.html"><span>19 →</span>对角占优与迭代收敛</a></nav>
+</main>
+</body>
+</html>

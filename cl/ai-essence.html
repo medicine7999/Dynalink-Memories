@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 的本质：预测器加验证器 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="transformer.html" aria-label="上一篇">←</a><span class="dim mono">23 / 25</span><a href="mental.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>23</b>　方法论　·　引用 1 篇笔记</div><h1>AI 的本质：预测器加验证器</h1></div>
+<article>
+<p>现代深度学习的核心操作是不同数据域之间的高维表征映射，也就是广义的”翻译”；它只猜、不执行，“统计映射不等于内部真实执行”。所以凡是做成了的数学证明、算法构造和”让 AI 驱动 Houdini 建模”，结构都一样：预测器（不保证正确）负责出候选，验证器（证明器、编译器、确定性评估器）负责判对错，错误信息拼回上下文再猜一轮。</p>
+<h2 id="核心高维表征空间之间的翻译">核心：高维表征空间之间的翻译</h2>
+<p>不管输入是自然语言、代码、氨基酸序列还是几何控制指令，模型（尤其是 Transformer 架构）都先把它切成离散的 token，映射到高维连续向量空间，用注意力机制算元素之间的统计依赖，再按目标领域的语法或结构规则解码输出。</p>
+<p>领域的区别只在源和目标是什么。分子结构预测（如 AlphaFold）把一维的氨基酸符号序列（加上共进化信息）映射成三维空间里的原子相对距离、角度和坐标，源和目标都是生物 / 几何表征，不输出自然语言。代码分析与生成（LLM）在有严格语法和控制流语义的形式语言（C / Rust 内核代码、<code>bpy</code>、<code>hou</code> Python 或 VEX）和自然语言之间做序列到序列的映射。</p>
+<p>能力边界就在这里：“统计映射不等于内部真实执行。”模型输出结构时并没有在内部跑分子力场积分，输出代码时也没有在内部编译或求值几何拓扑；表现高度依赖训练数据分布覆盖得多全，碰到分布外（OOD）的问题，或者没有静态统计规律可循的深层动态状态，准确率就会下降。</p>
+<h2 id="为什么有些数学任务能被证明和构造">为什么有些数学任务能被证明和构造</h2>
+<p>神经网络本身没有独立的公理化推演能力。定理证明、算法构造、组合优化这类任务能有进展，是因为任务结构恰好匹配”序列预测 + 外部严格验证”。</p>
+<p>这类问题通常有两个特征。一是组合搜索空间庞大，纯穷举或无引导的符号搜索会组合爆炸，例如几何证明里加哪条辅助线、张量分解里选哪组基底。二是瓶颈在”方向 / 候选预测”：缺的不是基础推导规则，而是在当前状态下猜下一步最可能走通的动作、策略或构造代码。模型承担的是”前瞻性候选生成”，本质仍是条件概率预测：根据当前状态的表征，预测下一步操作的分布。</p>
+<p>于是工作流由两部分耦合成闭环。预测器（神经网络 / LLM）根据当前状态生成高概率的候选步骤、构造代码或证明策略，不保证逻辑正确。验证器（形式化证明器 / 编译器 / 确定性评估器）用严格的公理规则、编译器或数值 / 逻辑检查器判断候选是否合法、是否达标；合法的保留并进入下一轮搜索，非法的丢掉，或者作为反馈重新喂给预测器。<a href="lean4.html">Lean 4</a> 的类型检查器就是这种验证器的现成例子。</p>
+<p>适用边界也由这两部分决定。容易发挥作用的是：搜索空间大，存在低成本且严格的自动验证器，难点在启发式剪枝或候选构造。受限的是：要提出全新基本概念、重构公理体系的创造性数学工作，或者单步验证代价极高、形成不了快速反馈闭环的问题。</p>
+<figure class="f-cl-ai-essence box"><span class="tag">图 · 预测器加验证器</span>
+<style>
+.f-cl-ai-essence{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-ai-essence svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-ai-essence .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-ai-essence button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-ai-essence button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-ai-essence button.main,.f-cl-ai-essence button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-ai-essence .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:6.8em}
+.f-cl-ai-essence .ro span{display:block;color:var(--mute)}
+.f-cl-ai-essence .ro code{color:var(--acc);font:inherit}
+.f-cl-ai-essence .nd{fill:var(--plane);fill-opacity:.35;stroke:var(--rule);stroke-width:1}
+.f-cl-ai-essence .nd.on{fill:var(--accfill);fill-opacity:1;stroke:var(--accfill)}
+.f-cl-ai-essence .nd.off{stroke-dasharray:3 3;opacity:.45}
+.f-cl-ai-essence .nn{font:13px sans-serif;fill:var(--ink);pointer-events:none}
+.f-cl-ai-essence .ns{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute);pointer-events:none}
+.f-cl-ai-essence .nn.on,.f-cl-ai-essence .ns.on{fill:var(--accink)}
+.f-cl-ai-essence .ed{stroke:var(--faint);stroke-width:1;fill:none}
+.f-cl-ai-essence .ed.on{stroke:var(--acc);stroke-width:1.4}
+.f-cl-ai-essence .ed.off{opacity:.25}
+.f-cl-ai-essence .ah{fill:var(--faint)}
+.f-cl-ai-essence .ah.on{fill:var(--acc)}
+.f-cl-ai-essence .el{font:11px sans-serif;fill:var(--faint)}
+.f-cl-ai-essence .el.on{fill:var(--mute)}
+.f-cl-ai-essence .tok{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-cl-ai-essence .tok.bad{fill:var(--hbd);filter:none}
+.f-cl-ai-essence .tg{fill:var(--accfill)}
+.f-cl-ai-essence .tg.hin{fill:none;stroke:var(--hin)}
+.f-cl-ai-essence .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-ai-essence .tt.hin{fill:var(--hin)}
+.f-cl-ai-essence .cap{font:12px sans-serif;fill:var(--mute)}
+.f-cl-ai-essence .ok{fill:var(--hfl)}
+.f-cl-ai-essence .bad{fill:var(--hbd)}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="闭环：意图进入预测器，预测器写脚本交给宿主执行，验证器检查结果，不通过就把错误日志拼回上下文再预测，通过才交付">
+<g class="f-cl-ai-essence-st"></g>
+<g class="f-cl-ai-essence-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="step">单步 ▸</button>
+<button type="button" data-op="play">▶ 走完一圈</button>
+<button type="button" data-op="reset">重来</button>
+<button type="button" data-op="ver">去掉验证器</button>
+</div>
+<p class="ro" id="f-cl-ai-essence-ro"></p>
+<figcaption>一个玩具例子：让大模型在 Houdini 里"在原点做一个盒子"。紫色节点是当前这一步，概率的一侧（预测器）不保证正确，确定性的一侧（宿主执行、验证器）负责算和判；不通过的结果变成错误日志拼回上下文，再猜一轮。按"去掉验证器"再走一遍，看第一轮的报错原样交出去。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-ai-essence');
+const st = root.querySelector('.f-cl-ai-essence-st'), dy = root.querySelector('.f-cl-ai-essence-dy');
+const ro = root.querySelector('#f-cl-ai-essence-ro');
+const W = 172, H = 56;
+const N = {
+  pred: { x: 30, y: 78, n: '预测器 · 大模型', s: '猜脚本，不执行' },
+  host: { x: 338, y: 78, n: '宿主执行 · Houdini', s: '确定性几何计算' },
+  ver:  { x: 338, y: 216, n: '验证器', s: '报错 / 点面数 / 包围盒' },
+  ctx:  { x: 30, y: 216, n: '上下文', s: '' },
+};
+const cx = k => N[k].x + W / 2, cyy = k => N[k].y + H / 2;
+// 边：起点、终点（折线点）、标签
+const E = {
+  in:   { p: [[116, 34], [116, 78]], l: '意图：在原点做一个盒子', lx: 126, ly: 52 },
+  ph:   { p: [[202, 106], [338, 106]], l: 'hou / VEX 脚本', lx: 222, ly: 98 },
+  hv:   { p: [[424, 134], [424, 216]], l: '结果 + 日志', lx: 432, ly: 180 },
+  vc:   { p: [[338, 244], [202, 244]], l: '错误日志 / 偏差', lx: 222, ly: 236 },
+  cp:   { p: [[116, 216], [116, 134]], l: '拼回上下文', lx: 126, ly: 180 },
+  out:  { p: [[424, 272], [424, 318]], l: '通过 → 交付', lx: 432, ly: 302 },
+  hout: { p: [[510, 106], [524, 106], [524, 318], [440, 318]], l: '', lx: 0, ly: 0 },
+};
+// 场景：三轮
+const S_FULL = [
+  { node: 'pred', edge: 'in', r: 1, k: 1, t: '意图编码：把"在原点做一个盒子"切成 token，对上"基元创建"这类几何操作概念', ctx: 0 },
+  { node: 'pred', edge: null, r: 1, k: 2, t: '预测脚本：<code>hou.node("/obj").createNode("box")</code>', ctx: 0 },
+  { node: 'host', edge: 'ph', r: 1, k: 3, t: '宿主执行：/obj 下没有 box 这种节点类型，执行失败', ctx: 0, bad: true },
+  { node: 'ver', edge: 'hv', r: 1, k: 4, t: '验证：API 报错 Invalid node type name → 不通过', ctx: 0, bad: true },
+  { node: 'ctx', edge: 'vc', r: 1, k: 5, t: '拼回：日志 1"/obj 下不能直接建 box，要先建 geo"', ctx: 1 },
+  { node: 'pred', edge: 'cp', r: 2, k: 2, t: '预测脚本：<code>geo = obj.createNode("geo"); box = geo.createNode("box"); box.parm("ty").set(0.5)</code>', ctx: 1 },
+  { node: 'host', edge: 'ph', r: 2, k: 3, t: '宿主执行：成功，生成 8 个点、6 个面', ctx: 1 },
+  { node: 'ver', edge: 'hv', r: 2, k: 4, t: '验证：点数 8 ✓　面数 6 ✓　包围盒中心 (0, 0.5, 0) ✗ → 不通过', ctx: 1, bad: true },
+  { node: 'ctx', edge: 'vc', r: 2, k: 5, t: '拼回：日志 2"包围盒中心偏了 0.5，要求在原点"', ctx: 2 },
+  { node: 'pred', edge: 'cp', r: 3, k: 2, t: '预测脚本：去掉 <code>ty</code> 那一行，中心留在 (0, 0, 0)', ctx: 2 },
+  { node: 'host', edge: 'ph', r: 3, k: 3, t: '宿主执行：成功，生成 8 个点、6 个面', ctx: 2 },
+  { node: 'ver', edge: 'hv', r: 3, k: 4, t: '验证：点数 8 ✓　面数 6 ✓　包围盒中心 (0, 0, 0) ✓　连通 ✓ → 通过', ctx: 2 },
+  { node: 'done', edge: 'out', r: 3, k: 5, t: '交付：通过验证的才交出去', ctx: 2, done: true },
+];
+const S_NOVER = [
+  S_FULL[0], S_FULL[1], S_FULL[2],
+  { node: 'done', edge: 'hout', r: 1, k: 4, t: '没有验证器：执行报错的结果原样交出去，模型自己并不知道它错了', ctx: 0, done: true, bad: true },
+];
+const LOGS = ['日志 1：/obj 下不能直接建 box', '日志 2：包围盒中心偏 0.5'];
+const NAMES = { pred: '预测器', host: '宿主执行', ver: '验证器', ctx: '上下文', done: '交付' };
+let useVer = true, i = 0, timer = null, anim = null, tok = null;
+const seq = () => useVer ? S_FULL : S_NOVER;
+
+function tw(s) { let w = 0; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s, cls) { const w = tw(s) + 12; return `<rect class="tg ${cls || ''}" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt ${cls || ''}" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function pathD(p) { return 'M' + p.map(q => q.join(' ')).join('L'); }
+function head(p, cls) {
+  const [a, b] = [p[p.length - 2], p[p.length - 1]];
+  const dx = Math.sign(b[0] - a[0]), dyy = Math.sign(b[1] - a[1]);
+  const x = b[0], y = b[1];
+  const pts = dx ? [[x - 7 * dx, y - 4], [x, y], [x - 7 * dx, y + 4]] : [[x - 4, y - 7 * dyy], [x, y], [x + 4, y - 7 * dyy]];
+  return `<path class="ah ${cls}" d="M${pts.map(q => q.join(' ')).join('L')}Z"/>`;
+}
+
+function staticLayer() {
+  let s = tag(124, N.pred.y + H + 6, '概率 · 不保证正确', 'hin');
+  s += tag(270, N.ver.y + H + 6, '确定性 · 低成本 · 严格', '');
+  s += `<text class="cap" x="30" y="${N.ctx.y + H + 20}">模型只猜脚本，坐标由宿主算</text>`;
+  st.innerHTML = s;
+}
+
+function draw() {
+  const cur = seq()[i];
+  let s = '';
+  for (const k in E) {
+    if (k === 'hout' && useVer) continue;
+    const e = E[k], on = cur.edge === k;
+    const off = !useVer && (k === 'hv' || k === 'vc' || k === 'cp' || k === 'out');
+    s += `<path class="ed${on ? ' on' : ''}${off ? ' off' : ''}" d="${pathD(e.p)}"/>` + head(e.p, on ? 'on' : '');
+    if (e.l) s += `<text class="el${on ? ' on' : ''}" x="${e.lx}" y="${e.ly}">${e.l}</text>`;
+  }
+  for (const k in N) {
+    const n = N[k], on = cur.node === k, off = !useVer && (k === 'ver' || k === 'ctx');
+    const sub = k === 'ctx' ? `日志 ${cur.ctx} 条` : n.s;
+    s += `<rect class="nd${on ? ' on' : ''}${off ? ' off' : ''}" x="${n.x}" y="${n.y}" width="${W}" height="${H}"/>`;
+    s += `<text class="nn${on ? ' on' : ''}" x="${n.x + 10}" y="${n.y + 23}">${n.n}</text>`;
+    s += `<text class="ns${on ? ' on' : ''}" x="${n.x + 10}" y="${n.y + 42}">${sub}</text>`;
+  }
+  // 交付终点
+  const dn = cur.node === 'done';
+  s += `<circle class="${dn ? (cur.bad ? 'bad' : 'ok') : 'ah'}" cx="424" cy="322" r="${dn ? 6 : 3.5}"/>`;
+  if (tok) s += `<circle class="tok${tok.bad ? ' bad' : ''}" cx="${tok.x.toFixed(1)}" cy="${tok.y.toFixed(1)}" r="5"/>`;
+  dy.innerHTML = s;
+  readout(cur);
+}
+
+function readout(cur) {
+  const logs = LOGS.slice(0, cur.ctx);
+  ro.innerHTML = `第 ${cur.r} 轮 · 五步里的第 ${cur.k} 步 · ${NAMES[cur.node]}${useVer ? '' : '（没有验证器）'}` +
+    `<span>${cur.t}</span>` +
+    `<span>上下文里：${logs.length ? logs.join('；') : '只有原始意图'}</span>`;
+}
+
+function along(p, f) {
+  let L = 0; const seg = [];
+  for (let k = 1; k < p.length; k++) { const l = Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); seg.push(l); L += l; }
+  let d = f * L;
+  for (let k = 0; k < seg.length; k++) { if (d <= seg[k] || k === seg.length - 1) { const t = seg[k] ? Math.min(1, d / seg[k]) : 1; return { x: p[k][0] + (p[k + 1][0] - p[k][0]) * t, y: p[k][1] + (p[k + 1][1] - p[k][1]) * t }; } d -= seg[k]; }
+  return { x: p[0][0], y: p[0][1] };
+}
+
+function stepTo(j, done) {
+  const S = seq();
+  if (j >= S.length) { if (done) done(); return; }
+  const cur = S[j], prevBad = j > 0 && S[j - 1].bad;
+  if (anim) cancelAnimationFrame(anim);
+  if (!cur.edge) { i = j; tok = null; draw(); if (done) done(); return; }
+  const p = E[cur.edge].p, t0 = performance.now(), dur = 520;
+  const frame = now => {
+    const f = Math.min(1, (now - t0) / dur);
+    const q = along(p, f); tok = { x: q.x, y: q.y, bad: prevBad || cur.bad };
+    if (f >= 1) { i = j; tok = null; anim = null; draw(); if (done) done(); return; }
+    draw(); anim = requestAnimationFrame(frame);
+  };
+  anim = requestAnimationFrame(frame);
+}
+
+function stopPlay() { if (timer) { clearTimeout(timer); timer = null; } const b = root.querySelector('[data-op=play]'); b.classList.remove('on'); b.textContent = '▶ 走完一圈'; }
+function play() {
+  const b = root.querySelector('[data-op=play]'); b.classList.add('on'); b.textContent = '❚❚ 暂停';
+  const next = () => {
+    if (i >= seq().length - 1) { stopPlay(); return; }
+    stepTo(i + 1, () => { timer = setTimeout(next, 650); });
+  };
+  if (i >= seq().length - 1) { i = 0; draw(); }
+  next();
+}
+function reset() { stopPlay(); if (anim) { cancelAnimationFrame(anim); anim = null; } tok = null; i = 0; draw(); }
+
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'step') { stopPlay(); if (i < seq().length - 1) stepTo(i + 1); }
+  else if (op === 'play') { if (timer || anim) { stopPlay(); return; } play(); }
+  else if (op === 'reset') reset();
+  else if (op === 'ver') { useVer = !useVer; b.classList.toggle('on', !useVer); b.textContent = useVer ? '去掉验证器' : '装回验证器'; reset(); }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="驱动-houdini-blender-建模的五步闭环">驱动 Houdini / Blender 建模的五步闭环</h2>
+<p>让大模型控制 Blender 或 Houdini 生成顶点和面（primitive）时，分工很清楚：大模型只负责脚本层面的序列预测，宿主引擎负责确定性的几何计算和拓扑构建。Dynalink 里让 AI 驱动节点的就是这个闭环（分拣时的判断，原页没写 Dynalink）。</p>
+<ol type="1">
+<li>意图编码与语义对齐：把自然语言需求切成 token、提取高维特征，在向量空间里和几何操作概念（基元创建、布尔、倒角、阵列、节点连接、属性读写）对上。</li>
+<li>自回归预测控制脚本：模型通常不逐点预测海量浮点坐标，而是预测程序化控制代码（Blender 的 <code>bpy</code> / <code>bmesh</code>，Houdini 的 <code>hou</code> 脚本和 VEX）。这一步是纯粹的序列概率预测。</li>
+<li>宿主引擎确定性执行：Blender 或 Houdini 的解释器和几何核心执行这段代码，分配内存，算出精确坐标，构建 mesh 数据结构，生成真实的顶点和面。</li>
+<li>解释器与几何状态验证：宿主返回执行结果和验证信号，包括语法 / API 报错，以及 mesh 统计（点数、面数、包围盒、拓扑连通性检查）或视口渲染反馈。</li>
+<li>状态更新与迭代重预测：把错误日志或几何偏差摘要拼进上下文，触发下一轮脚本预测和执行，直到通过验证、满足要求。</li>
+</ol>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>执行方</th>
+<th>输入</th>
+<th>输出</th>
+<th>核心机制</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. 语义对齐</td>
+<td>大模型</td>
+<td>自然语言指令</td>
+<td>内部高维表征</td>
+<td>特征提取与概念对齐</td>
+</tr>
+<tr class="even">
+<td>2. 脚本生成</td>
+<td>大模型</td>
+<td>内部高维表征</td>
+<td><code>bpy</code> / <code>hou</code> / VEX 代码文本</td>
+<td>序列概率预测（翻译）</td>
+</tr>
+<tr class="odd">
+<td>3. 几何生成</td>
+<td>Blender / Houdini 内核</td>
+<td>控制代码</td>
+<td>顶点坐标与面拓扑数据</td>
+<td>确定性几何计算</td>
+</tr>
+<tr class="even">
+<td>4. 状态验证</td>
+<td>解释器 / 检查脚本</td>
+<td>生成结果与日志</td>
+<td>报错信息 / 几何属性摘要</td>
+<td>形式化规则与状态校验</td>
+</tr>
+<tr class="odd">
+<td>5. 迭代修正</td>
+<td>大模型 + 宿主闭环</td>
+<td>历史代码 + 反馈信号</td>
+<td>修正后的控制代码</td>
+<td>启发式搜索与闭环迭代</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 2 步和第 3 步的分界，就是第一节那句”统计映射不等于内部真实执行”落在工程上的样子：坐标由宿主算，模型只猜脚本；第 4 步就是第二节的验证器，点数、面数、包围盒这些检查越便宜越严格，闭环转得越快（补写）。</p>
+<blockquote class="src"><p>原笔记（1 篇）：AI 的本质：表征映射、启发式预测与”预测器-验证器”架构</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="transformer.html"><span>← 22</span>Transformer与还原论</a><a class="n" href="mental.html"><span>24 →</span>心理模型</a></nav>
+</main>
+</body>
+</html>

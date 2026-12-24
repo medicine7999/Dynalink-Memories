@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>范畴论与布尔巴基：修正，不是颠覆 · Computing Language 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="semantic.html" aria-label="上一篇">←</a><span class="dim mono">19 / 25</span><a href="physics.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>19</b>　方法论　·　引用 2 篇笔记</div><h1>范畴论与布尔巴基：修正，不是颠覆</h1></div>
+<article>
+<p>范畴论对布尔巴基路线是深刻的范式修正与超越，但并不等于彻底的”颠覆”。两者在追求抽象和统一上一脉相承，分歧在基础工具：布尔巴基从集合和元素自下而上搭结构，范畴论不看对象内部，只研究对象之间的映射（态射）。连续介质力学的理性力学是站在布尔巴基这一边的例子，因为它离不开连续体内部点与点之间的微积分。</p>
+<h2 id="视角与方法的对比">视角与方法的对比</h2>
+<p>布尔巴基以集合论为底层逻辑，通过元素与集合的包含关系自下而上构建结构，再用少数几种基本结构复合出各种数学对象（原页说”三大基本结构”，一般指代数结构、序结构、拓扑结构，补写）。范畴论则以对象与态射（Objects and Morphisms）为基本单元，摒弃对对象内部元素细节的关注，转而研究结构之间的映射与关系。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>布尔巴基</th>
+<th>范畴论</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>研究基石</td>
+<td>集合论：元素与集合的包含关系，自下而上</td>
+<td>对象与态射：不看内部元素，只看映射与关系</td>
+</tr>
+<tr class="even">
+<td>结构定义的方式</td>
+<td>集合加附加结构（如集合 + 二元运算 = 群）</td>
+<td>全局泛性质（Universal Properties）、函子（Functors）与自然变换（Natural Transformations）</td>
+</tr>
+<tr class="odd">
+<td>对”相等”的理解</td>
+<td>传统的严格等式（Equality）</td>
+<td>更宽泛且自然的同构（Isomorphism）与等价（Equivalence）</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后一行可以这么记：在范畴论里，两个对象只要有一对来回的态射、复合起来都等于”什么也不做”，就当成一样的东西，至于内部元素叫什么名字不重要（补写）。这和<a href="perspective.html">视角主义</a>那页说的是同一种动作：换一个视角，丢掉一部分细节，换来能跨领域对照的语言。</p>
+<figure class="f-cl-category box"><span class="tag">图 · 看元素还是看箭头</span>
+<style>
+.f-cl-category{margin:2.2em 0;padding:34px 20px 18px}
+.f-cl-category svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-cl-category .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-cl-category button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-cl-category button:hover{border-color:var(--acc);color:var(--acc)}
+.f-cl-category button.main,.f-cl-category button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-cl-category .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);min-height:5.1em}
+.f-cl-category .ro span{display:block;color:var(--mute)}
+.f-cl-category .ob{fill:var(--plane);fill-opacity:.4;stroke:var(--rule);stroke-width:1}
+.f-cl-category .ob.obk{fill:var(--hov);fill-opacity:1;stroke:var(--ink)}
+.f-cl-category .obn{font:italic 17px Georgia,serif;fill:var(--ink)}
+.f-cl-category .el{fill:var(--mute)}
+.f-cl-category .el.hot{fill:var(--acc);filter:drop-shadow(0 0 4px var(--glow))}
+.f-cl-category .elt{font:italic 13px Georgia,serif;fill:var(--mute)}
+.f-cl-category .mf{stroke:var(--acc);stroke-width:1;fill:none}
+.f-cl-category .mg{stroke:var(--hfl);stroke-width:1;fill:none}
+.f-cl-category .hf{fill:var(--acc)}
+.f-cl-category .hg{fill:var(--hfl)}
+.f-cl-category .hc{fill:var(--mute)}
+.f-cl-category .mc{stroke:var(--mute);stroke-width:1;fill:none;stroke-dasharray:5 4}
+.f-cl-category .af{stroke:var(--acc);stroke-width:1.6;fill:none}
+.f-cl-category .ag{stroke:var(--hfl);stroke-width:1.6;fill:none}
+.f-cl-category .ac{stroke:var(--mute);stroke-width:1.6;fill:none;stroke-dasharray:6 4}
+.f-cl-category .ml{font:italic 15px Georgia,serif;fill:var(--ink)}
+.f-cl-category .hit{fill:transparent;cursor:pointer}
+.f-cl-category .sel{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:2 2}
+.f-cl-category .pk{fill:var(--acc);filter:drop-shadow(0 0 5px var(--glow))}
+.f-cl-category .pk2{fill:#8fe3f5;filter:drop-shadow(0 0 5px var(--glow))}
+.f-cl-category .tg{fill:var(--accfill)}
+.f-cl-category .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-cl-category .cap{font:13px sans-serif;fill:var(--mute)}
+.f-cl-category .ma{font:italic 13px Georgia,serif;fill:var(--mute)}
+</style>
+<svg viewBox="0 0 540 300" role="img" aria-label="三个对象 A、B、C 和态射 f、g 以及它们的复合 g∘f；可以在打开对象看元素的集合论视角，和只看箭头的范畴论视角之间切换">
+<g class="f-cl-category-st"></g>
+<g class="f-cl-category-dy"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-m="el">集合论视角 · 看元素</button>
+<button type="button" data-m="ar">范畴论视角 · 只看箭头</button>
+<button type="button" data-op="walk">▶ 走一遍复合</button>
+<button type="button" data-op="next">换一个元素</button>
+</div>
+<p class="ro" id="f-cl-category-ro"></p>
+<figcaption>A、B、C 三个对象，f 从 A 到 B，g 从 B 到 C，g∘f 是"先 f 后 g"。集合论视角打开对象，看元素一个个怎么对应；范畴论视角把对象当黑箱，只留箭头和箭头怎么复合。"走一遍复合"让一个点沿 f 再沿 g 走，另一个点直接沿 g∘f 走，两条路落到同一处，这就是"图交换"。</figcaption>
+<script>
+{
+const root = document.querySelector('.f-cl-category');
+const st = root.querySelector('.f-cl-category-st'), dy = root.querySelector('.f-cl-category-dy');
+const ro = root.querySelector('#f-cl-category-ro');
+const OB = { A: [110, 214], B: [270, 96], C: [430, 214] };
+const EL = {
+  A: [['1', 0, -24], ['2', 0, 0], ['3', 0, 24]],
+  B: [['a', 0, -15], ['b', 0, 15]],
+  C: [['x', 0, -15], ['y', 0, 15]],
+};
+const f = { '1': 'a', '2': 'a', '3': 'b' }, g = { a: 'y', b: 'x' };
+const ARW = {
+  f: '态射 f：A → B。范畴论不问它把哪个元素送到哪里，只记它从哪来、到哪去',
+  g: '态射 g：B → C',
+  gf: '复合 g∘f：A → C，规定为"先 f 后 g"；复合满足结合律，每个对象还有一个"什么也不做"的恒等态射（补写）',
+};
+let mode = 'el', elem = 2, pick = null, anim = null, pk = null;
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function ep(o, name) { const e = EL[o].find(d => d[0] === name); return [OB[o][0] + e[1], OB[o][1] + e[2]]; }
+function head(x1, y1, x2, y2, cls) {
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 7;
+  const p1 = [x2 - s * Math.cos(a - 0.4), y2 - s * Math.sin(a - 0.4)], p2 = [x2 - s * Math.cos(a + 0.4), y2 - s * Math.sin(a + 0.4)];
+  return `<polygon class="${cls}" points="${x2},${y2} ${p1[0].toFixed(1)},${p1[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}"/>`;
+}
+function shrink(p, q, r1, r2) {
+  const dx = q[0] - p[0], dy_ = q[1] - p[1], L = Math.hypot(dx, dy_);
+  return [p[0] + dx / L * r1, p[1] + dy_ / L * r1, q[0] - dx / L * r2, q[1] - dy_ / L * r2];
+}
+function tag(x, y, s) { let w = 12; for (const ch of s) w += ch.charCodeAt(0) > 255 ? 11.5 : 7; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+
+function draw() {
+  const R = mode === 'el' ? 46 : 22;
+  let s = `<text class="cap" x="14" y="22">${mode === 'el' ? '集合论视角：打开对象，看里面的元素怎么对应' : '范畴论视角：对象是黑箱，只看箭头和箭头的复合'}</text>`;
+  for (const k in OB) {
+    s += `<circle class="ob${mode === 'ar' ? ' obk' : ''}" cx="${OB[k][0]}" cy="${OB[k][1]}" r="${R}"/>`;
+    const lx = OB[k][0] + (k === 'B' ? -R - 22 : (k === 'A' ? -R - 22 : R + 8)), ly = OB[k][1] + 6;
+    s += `<text class="obn" x="${lx}" y="${ly}">${k}</text>`;
+  }
+  if (mode === 'el') {
+    const hotA = String(elem + 1), hotB = f[hotA], hotC = g[hotB];
+    for (const a in f) {
+      const p = ep('A', a), q = ep('B', f[a]), c = shrink(p, q, 5, 6);
+      s += `<line class="mf" x1="${c[0]}" y1="${c[1]}" x2="${c[2]}" y2="${c[3]}"/>` + head(c[0], c[1], c[2], c[3], 'hf');
+    }
+    for (const b in g) {
+      const p = ep('B', b), q = ep('C', g[b]), c = shrink(p, q, 5, 6);
+      s += `<line class="mg" x1="${c[0]}" y1="${c[1]}" x2="${c[2]}" y2="${c[3]}"/>` + head(c[0], c[1], c[2], c[3], 'hg');
+    }
+    for (const k in EL) EL[k].forEach(e => {
+      const p = ep(k, e[0]), hot = (k === 'A' && e[0] === hotA) || (k === 'B' && e[0] === hotB) || (k === 'C' && e[0] === hotC);
+      s += `<circle class="el${hot ? ' hot' : ''}" cx="${p[0]}" cy="${p[1]}" r="${hot ? 4.5 : 3.5}"/>`;
+      s += `<text class="elt" x="${p[0] + (k === 'C' ? 9 : (k === 'A' ? -16 : 9))}" y="${p[1] + 4}">${e[0]}</text>`;
+    });
+    s += `<text class="ml" x="176" y="140" style="fill:var(--acc)">f</text><text class="ml" x="358" y="140" style="fill:var(--hfl)">g</text>`;
+    s += `<text class="ma" x="326" y="274">A = {1, 2, 3}，B = {a, b}，C = {x, y}</text>`;
+  } else {
+    const cf = shrink(OB.A, OB.B, R + 4, R + 6), cg = shrink(OB.B, OB.C, R + 4, R + 6), cc = shrink(OB.A, OB.C, R + 4, R + 6);
+    s += `<line class="af" x1="${cf[0]}" y1="${cf[1]}" x2="${cf[2]}" y2="${cf[3]}"/>` + head(cf[0], cf[1], cf[2], cf[3], 'hf');
+    s += `<line class="ag" x1="${cg[0]}" y1="${cg[1]}" x2="${cg[2]}" y2="${cg[3]}"/>` + head(cg[0], cg[1], cg[2], cg[3], 'hg');
+    s += `<line class="ac" x1="${cc[0]}" y1="${cc[1]}" x2="${cc[2]}" y2="${cc[3]}"/>` + head(cc[0], cc[1], cc[2], cc[3], 'hc');
+    s += `<text class="ml" x="172" y="146">f</text><text class="ml" x="360" y="146">g</text><text class="ml" x="256" y="244">g∘f</text>`;
+    s += `<rect class="hit" data-a="f" x="150" y="120" width="60" height="60"/><rect class="hit" data-a="g" x="330" y="120" width="60" height="60"/><rect class="hit" data-a="gf" x="200" y="196" width="140" height="56"/>`;
+    if (pick) { const B = { f: [160, 126, 34, 30], g: [348, 126, 34, 30], gf: [246, 226, 50, 26] }[pick]; s += `<rect class="sel" x="${B[0]}" y="${B[1]}" width="${B[2]}" height="${B[3]}"/>`; }
+    s += tag(372, 262, '图交换：g∘f = 先 f 后 g');
+  }
+  st.innerHTML = s;
+  let d = '';
+  if (pk) { pk.forEach((p, i) => { if (p) d += `<circle class="${i ? 'pk2' : 'pk'}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5"/>`; }); }
+  dy.innerHTML = d;
+  root.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('main', b.dataset.m === mode));
+  readout();
+}
+function readout() {
+  if (mode === 'el') {
+    const a = String(elem + 1);
+    ro.innerHTML = `集合论视角　元素 ${a}：沿 f 再沿 g 是 ${a} → ${f[a]} → ${g[f[a]]}；直接沿 g∘f 是 ${a} → ${g[f[a]]}` +
+      `<span>f 把 1、2 送到 a，3 送到 b；g 把 a 送到 y，b 送到 x</span>` +
+      `<span>布尔巴基这边：对象是集合加附加结构，要看清元素才能说清映射</span>`;
+  } else {
+    ro.innerHTML = `范畴论视角　${pick ? ARW[pick] : '只看对象 A、B、C 和态射 f、g、g∘f，不问对象里面有什么'}` +
+      `<span>对象的性质由它和别的对象之间的态射来刻画（泛性质），而不是由内部元素来定义</span>` +
+      `<span>点 f、g 或 g∘f 看它的意思</span>`;
+  }
+}
+function pathPts() {
+  if (mode === 'el') { const a = String(elem + 1); return [[ep('A', a), ep('B', f[a]), ep('C', g[f[a]])], [ep('A', a), ep('C', g[f[a]])]]; }
+  return [[OB.A, OB.B, OB.C], [OB.A, OB.C]];
+}
+function along(pts, t) {
+  const n = pts.length - 1, k = Math.min(n - 1, Math.floor(t * n)), u = t * n - k;
+  return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * u, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * u];
+}
+function stopWalk() { if (anim) cancelAnimationFrame(anim); anim = null; const b = root.querySelector('[data-op=walk]'); b.classList.remove('on'); b.textContent = '▶ 走一遍复合'; }
+function walk() {
+  const P = pathPts();
+  if (reduce) { pk = [P[0][2] || P[0][P[0].length - 1], P[1][1]]; draw(); return; }
+  const b = root.querySelector('[data-op=walk]'); b.classList.add('on'); b.textContent = '❚❚ 停';
+  const t0 = performance.now(), T = 2400;
+  const frame = now => {
+    const t = Math.min(1, (now - t0) / T);
+    pk = [along(P[0], t), along(P[1], t)];
+    draw();
+    if (t < 1) anim = requestAnimationFrame(frame); else stopWalk();
+  };
+  anim = requestAnimationFrame(frame);
+}
+root.querySelector('svg').addEventListener('click', e => {
+  const t = e.target.closest('.hit'); if (!t || !t.dataset.a) return;
+  pick = t.dataset.a; draw();
+});
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m) { stopWalk(); pk = null; mode = b.dataset.m; pick = null; draw(); return; }
+  if (b.dataset.op === 'walk') { if (anim) { stopWalk(); return; } walk(); }
+  else if (b.dataset.op === 'next') { stopWalk(); pk = null; if (mode === 'ar') mode = 'el'; elem = (elem + 1) % 3; draw(); }
+});
+draw();
+}
+</script>
+</figure>
+<h2 id="范畴论对布尔巴基路线的冲击">范畴论对布尔巴基路线的冲击</h2>
+<p>“集合论基础”的局限。布尔巴基试图将所有数学归结为集合论，但处理大范畴（如”所有集合组成的范畴”“所有拓扑空间组成的范畴”）时，这些总体本身太大，不能当作集合（朴素地谈”所有集合的集合”会撞上自指集合悖论（罗素悖论），公理化集合论则干脆不承认它是集合），迫使数学家寻找超越传统集合论的新基础，如 Grothendieck 引入的”宇宙”概念，或后来的同伦类型论。（原文写作”集合论陷入罗素悖论等逻辑困境”，公理化集合论本身并没有陷入悖论，难处在于大范畴装不进集合，这里改正。）</p>
+<p>内部成员的叛离。曾参与布尔巴基工作的亚历山大·格罗滕迪克（Alexander Grothendieck）将范畴论与同调代数引入代数几何，创造了概形（Schemes）与层论（Sheaves）的宏大新体系。这一发展超出了布尔巴基最初预设的”三大基本结构”框架，《数学原本》也未能将范畴论完全整合吸收。一般认为这是格罗滕迪克后来退出布尔巴基小组的原因之一（待查）。（原文写作”核心成员”，并说这”最终导致”他退出；他参加过布尔巴基的工作，但不是创始核心，退出的因果也只是流传说法，这里改正。）</p>
+<p>构造理念的转向。布尔巴基强调”从一般到特殊”的自顶向下演绎；范畴论提供了一种跨领域的”横向联动”语言，能够直接将代数拓扑中的概念（如同调）转译为代数几何或数论中的概念。</p>
+<h2 id="继承与延续">继承与延续</h2>
+<p>本质目的一致：两者均致力于消解数学各分支之间的壁垒，寻找数学的统一语言。</p>
+<p>历史演化是递进的：范畴论并非对布尔巴基的否定，而是布尔巴基追求”高度抽象与结构化”这一思想的自然延续。没有布尔巴基对代数结构与拓扑结构的严格整理，范畴论也缺乏抽象出通用关系的土壤。（原文写作”必然产物”，语气收一收。）</p>
+<p>所以结论是：范式修正与超越，不等于彻底颠覆。</p>
+<h2 id="一个例子理性力学站在布尔巴基这边">一个例子：理性力学站在布尔巴基这边</h2>
+<p>这一节原在连续介质假设那页的第二节，两页本来在用同一个对比，挪到这里合成一份。</p>
+<p>20 世纪中叶，特鲁斯德尔（Truesdell）与诺尔（Noll）指出当时工程界的连续介质力学在数学与逻辑体系上不够严谨，存在大量经验主义拼凑。他们发起理性力学运动，引入现代张量分析、微分几何与公理化方法重建了连续介质力学的数学基础。（原文接着说”这一体系成为现代高阶有限元与计算力学软件的底层理论”，说得太满，这里删去。）</p>
+<p>理性力学在方法论上属于布尔巴基学派的结构主义路线，而非范畴论路线。它是公理化演绎：从少数基本公理（质量、动量、能量守恒，熵增原理，标架无关性）出发进行严格推演。它是基本结构的复合：拓扑与微分流形结构，连续体被视为欧氏空间中的嵌入，形变由光滑映射描述；张量与代数结构，通过张量描述应力与应变，构建本构方程，借用邻域不平衡算子（拉普拉斯 ∇²）描述动量与热量的扩散；分析与测度结构，守恒律以积分形式定义，经通量守恒定理（高斯散度定理：边界流出总量 = 内部散度总和）导出局部偏微分方程。</p>
+<p>它不属于范畴论，因为核心研究对象是连续体内部点与点之间的变形梯度与应力分布，高度依赖集合内部元素的微积分性质，而非不同力学系统之间的态射、函子或泛性质。用上面的对比表说，它要的正是范畴论丢掉的那部分：对象内部的元素。</p>
+<p>它也有抽象的界限：布尔巴基学派追求纯粹形式化并剥离物理直观；而连续介质力学必须描述真实物理世界，依赖实验测定的本构参数，因此无法走向绝对的纯数学抽象。</p>
+<p>连续介质假设那页的其余部分（连续是离散粒子的统计平均、学科架构）在<a href="physics.html">物理理论层级</a>；第四节（连续与离散的对偶、离散微分几何）去了 Geometry Context。</p>
+<blockquote class="src"><p>原笔记（2 篇）：范畴论、连续介质假设</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="semantic.html"><span>← 18</span>语义元：拆解编程术语</a><a class="n" href="physics.html"><span>20 →</span>物理理论层级：从粒子到场到有效理论</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>局部拉伸矩阵与局部曲率矩阵 · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="derivative.html" aria-label="上一篇">←</a><span class="dim mono">08 / 22</span><a href="autodiff.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>08</b>　局部线性化　·　引用 2 篇笔记</div><h1>局部拉伸矩阵与局部曲率矩阵</h1></div>
+<article>
+<p>两个矩阵都在做同一件事：在一点附近把映射局部线性化。局部拉伸矩阵 J（Jacobian）是一阶，把映射在这点附近近似成一个线性变换；局部曲率矩阵 H（Hessian）是二阶，告诉你这点附近是碗、倒碗还是马鞍。两者用一句话连起来：H = J(∇f)，局部曲率矩阵就是梯度的局部拉伸矩阵。</p>
+<p>你在原页边上写过一句”多变量函数不就完了”。确实如此：J 就是一元导数 f′ 搬到多变量、多输出的函数上，H 就是二阶导 f″ 搬到多变量上，下面只按这个思路写，定义只留一份。</p>
+<h2 id="局部拉伸矩阵多维的一阶导数">局部拉伸矩阵：多维的一阶导数</h2>
+<p>局部拉伸矩阵是标量函数一阶导数在多维空间（多变量和向量值函数）中的直接推广，本质就是描述多维空间下的局部线性变化率矩阵。对 f: ℝⁿ → ℝᵐ，它是一个 m×n 的矩阵，元素 J_ij = ∂f_i/∂x_j。</p>
+<p>它的严格来历是微分映射。f 在点 x0 处的微分是一个线性映射 Df(x0): ℝⁿ → ℝᵐ，满足</p>
+<pre class="txt"><code>f(x0 + Δx) = f(x0) + Df(x0) Δx + o(|Δx|)</code></pre>
+<p>这个线性映射在坐标基底下的矩阵表示就是局部拉伸矩阵。所以它是 f 在 x0 处的最佳线性逼近，在多变量微积分里完全替代了一阶导数的角色。和<a href="derivative.html">导数、微分与积分</a>那页对上：一元时 df = f′ dx，多元时 df = J dx。</p>
+<p>读法（以三个输入 x1、x2、x3、两个输出 y1、y2 为例，J 是 2×3）：行对应输出，第一行记录 y1 分别受 x1、x2、x3 变化影响的速率；列对应输入，第一列记录单独改变 x1 时对 y1 和 y2 造成的影响。元素 J_ij 的直接含义是：其他输入保持不变，只让 x_j 增加 1 个单位，y_i 大约增减这么多（这只在线性近似下成立，原文没写”线性近似下”，这里补上）。核心用法就一条：给一个微小的输入变化 Δx，</p>
+<pre class="txt"><code>Δy = J Δx</code></pre>
+<p>直接算出所有输出的增量。这正是”都是在局部线性化一个映射”。</p>
+<blockquote>
+<p>在 XPBD 里用来求解约束的那个”约束矩阵”，本质上是局部拉伸矩阵（一阶导数矩阵），对照表里叫约束敏感度矩阵：每个自由度动一下，约束误差变多少。见 Constraints Dynamics 的约束矩阵形式页。</p>
+</blockquote>
+<p>一串映射复合起来时，整体的局部拉伸矩阵是各段的乘积，这就是链式法则，见<a href="autodiff.html">计算图、链式法则与自动微分</a>。</p>
+<figure class="f-na-jacobian box"><span class="tag">图 · 陡峭与弯曲</span>
+<style>
+.f-na-jacobian{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-jacobian svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-jacobian .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-jacobian button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-jacobian button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-jacobian button.main,.f-na-jacobian button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-jacobian .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-jacobian .ro span{display:block;color:var(--mute)}
+.f-na-jacobian .tg{fill:var(--accfill)}
+.f-na-jacobian .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-jacobian .fr{fill:none;stroke:var(--rule);stroke-width:1}
+.f-na-jacobian .ax{stroke:var(--line);stroke-width:1}
+.f-na-jacobian .ct{fill:none;stroke:var(--faint);stroke-width:.9}
+.f-na-jacobian .c0{fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 3}
+.f-na-jacobian .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-jacobian .nm{font:12px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-na-jacobian .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-jacobian .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-jacobian .mp{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--acc)}
+.f-na-jacobian .mn{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--hbd)}
+.f-na-jacobian .gr{stroke:#8fe3f5;stroke-width:1.8;fill:none}
+.f-na-jacobian .grh{fill:#8fe3f5}
+.f-na-jacobian .ep{stroke:var(--acc);stroke-width:2}
+.f-na-jacobian .en{stroke:var(--hbd);stroke-width:2}
+.f-na-jacobian .epd{fill:var(--acc)}
+.f-na-jacobian .end{fill:var(--hbd)}
+.f-na-jacobian .tr{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:2 3}
+.f-na-jacobian .trd{fill:var(--faint)}
+.f-na-jacobian .pt{fill:var(--acc);stroke:var(--accink);stroke-width:1;filter:drop-shadow(0 0 4px var(--glow));cursor:grab}
+.f-na-jacobian .hit{fill:transparent;cursor:crosshair;touch-action:none}
+.f-na-jacobian .br{fill:none;stroke:var(--mute);stroke-width:1}
+</style>
+<svg viewBox="0 0 540 340" role="img" aria-label="左边是一个二元函数的等高线，可以拖动紫点；青色箭头是梯度，两条线是局部曲率矩阵的两个主方向，紫色表示向上弯，红色表示向下弯；右边是这一点的梯度、局部曲率矩阵和特征值">
+<defs><clipPath id="f-na-jacobian-clip"><rect x="14" y="20" width="300" height="300"/></clipPath></defs>
+<g class="f-na-jacobian-st"></g>
+<g class="f-na-jacobian-dy"></g>
+<rect class="hit f-na-jacobian-hit" x="14" y="20" width="300" height="300"/>
+</svg>
+<div class="ctl">
+<button type="button" class="on" data-op="fn" data-k="0">例子 3x²+2xy+5y²</button>
+<button type="button" data-op="fn" data-k="1">马鞍 x²+3xy−y²</button>
+<button type="button" data-op="fn" data-k="2">双谷</button>
+<button type="button" class="main" data-op="newton">切线迭代一步</button>
+<button type="button" data-op="reset">重置点</button>
+</div>
+<p class="ro" id="f-na-jacobian-ro"></p>
+<figcaption>左边是二元函数 f(x, y) 的等高线，拖动或点一下换位置。青色箭头是梯度 ∇f（标量函数的局部拉伸矩阵，只有一行），总是垂直于等高线、指向上坡；穿过紫点的两条线是局部曲率矩阵 H 的两个特征向量，也就是主曲率方向，线越长弯得越厉害，紫色是向上弯、红色是向下弯。H 由页里那三个差分式（h = 0.001）算出。"例子"里 H 处处是 [[6, 2], [2, 10]]，特征值 8 ± 2√2；"双谷"里 H 随位置变，中间是马鞍、两边是碗。按"切线迭代一步"走 x − H⁻¹∇f：二次函数一步就落到临界点。</figcaption>
+<script>
+{
+/*CORE*/
+const FN = [
+  { n: '例子 f = 3x² + 2xy + 5y²', f: (x, y) => 3 * x * x + 2 * x * y + 5 * y * y, lv: [0.6, 2.4, 5.4, 9.6, 15, 21.6, 29.4, 38.4], z: -1, p: [1.2, 1.1] },
+  { n: '马鞍 f = x² + 3xy − y²', f: (x, y) => x * x + 3 * x * y - y * y, lv: [-10.5, -9, -7.5, -6, -4.5, -3, -1.5, 1.5, 3, 4.5, 6, 7.5, 9, 10.5], z: 0, p: [1.1, -0.6] },
+  { n: '双谷 f = (x² − 1)² + 1.5(y − 0.4x)²', f: (x, y) => (x * x - 1) ** 2 + 1.5 * (y - 0.4 * x) ** 2, lv: [0.08, 0.3, 0.6, 1.6, 2.5, 4, 6, 9, 13, 18], z: 1, p: [0.35, 0.9] },
+];
+const H_ = 1e-3;
+function grad(f, x, y) { return [(f(x + H_, y) - f(x - H_, y)) / (2 * H_), (f(x, y + H_) - f(x, y - H_)) / (2 * H_)]; }
+function hess(f, x, y) {                     // 页里的三个差分式
+  const h = H_, c = f(x, y);
+  const fxx = (f(x + h, y) - 2 * c + f(x - h, y)) / (h * h);
+  const fyy = (f(x, y + h) - 2 * c + f(x, y - h)) / (h * h);
+  const fxy = (f(x + h, y + h) - f(x - h, y + h) - f(x + h, y - h) + f(x - h, y - h)) / (4 * h * h);
+  return [fxx, fxy, fyy];
+}
+function eig([a, b, c]) {                    // 对称 2×2：特征值实、特征向量正交
+  const m = (a + c) / 2, d = Math.sqrt(((a - c) / 2) ** 2 + b * b), l1 = m + d, l2 = m - d;
+  let v1 = Math.abs(b) > 1e-9 ? [l1 - c, b] : (a >= c ? [1, 0] : [0, 1]);
+  const n = Math.hypot(v1[0], v1[1]); v1 = [v1[0] / n, v1[1] / n];
+  return { l1, l2, v1, v2: [-v1[1], v1[0]] };
+}
+function newton(f, x, y) {                   // x − H⁻¹ ∇f
+  const [gx, gy] = grad(f, x, y), [a, b, c] = hess(f, x, y), det = a * c - b * b;
+  if (Math.abs(det) < 1e-9) return [x, y];
+  return [x - (c * gx - b * gy) / det, y - (-b * gx + a * gy) / det];
+}
+/*CORE-END*/
+const root = document.querySelector('.f-na-jacobian');
+const st = root.querySelector('.f-na-jacobian-st'), dy = root.querySelector('.f-na-jacobian-dy');
+const hit = root.querySelector('.f-na-jacobian-hit'), svg = root.querySelector('svg');
+const ro = root.querySelector('#f-na-jacobian-ro');
+const CX = 164, CY = 170, S = 75, D = 2;
+const px = x => CX + x * S, py = y => CY - y * S;
+let k = 0, P = FN[0].p.slice(), trail = [], drag = false;
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x}" y="${y}" width="${w}" height="18"/><text class="tt" x="${x + 6}" y="${y + 13}">${s}</text>`; }
+function contours(f, levels, z) {            // 等值线：逐格找穿过的边，连成线段
+  const N = 64, h = 2 * D / N, g = [];
+  for (let j = 0; j <= N; j++) { g.push([]); for (let i = 0; i <= N; i++) g[j].push(f(-D + i * h, -D + j * h)); }
+  let s = '';
+  for (const lv of levels) {
+    let d = '';
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], v = c.map(([a, b]) => g[b][a] - lv), pts = [];
+      for (let e = 0; e < 4; e++) {
+        const a = e, b = (e + 1) % 4;
+        if ((v[a] < 0) !== (v[b] < 0)) {
+          const t = v[a] / (v[a] - v[b]);
+          const X = -D + (c[a][0] + t * (c[b][0] - c[a][0])) * h, Y = -D + (c[a][1] + t * (c[b][1] - c[a][1])) * h;
+          pts.push([px(X), py(Y)]);
+        }
+      }
+      for (let q = 0; q + 1 < pts.length; q += 2) d += `M${pts[q][0].toFixed(1)} ${pts[q][1].toFixed(1)}L${pts[q + 1][0].toFixed(1)} ${pts[q + 1][1].toFixed(1)}`;
+    }
+    s += `<path class="${lv === z ? 'c0' : 'ct'}" d="${d}"/>`;
+  }
+  return s;
+}
+function staticLayer() {
+  const F = FN[k];
+  let s = `<g clip-path="url(#f-na-jacobian-clip)">`;
+  s += `<line class="ax" x1="14" x2="314" y1="${CY}" y2="${CY}"/><line class="ax" x1="${CX}" x2="${CX}" y1="20" y2="320"/>`;
+  s += contours(F.f, F.lv.concat(F.z > -1 && F.lv.indexOf(F.z) < 0 ? [F.z] : []), F.z) + `</g>`;
+  s += `<rect class="fr" x="14" y="20" width="300" height="300"/>`;
+  [-2, -1, 1, 2].forEach(t => { s += `<text class="lt" x="${px(t)}" y="333" text-anchor="middle">${t}</text>`; });
+  s += `<text class="mt" x="318" y="${CY + 4}">x</text><text class="mt" x="${CX + 5}" y="15">y</text>`;
+  s += tag(338, 20, '局部拉伸矩阵 J = ∇fᵀ') + tag(338, 86, '局部曲率矩阵 H') + tag(338, 176, '特征值 = 主曲率');
+  st.innerHTML = s;
+}
+function arrow(x1, y1, x2, y2) {
+  const dx = x2 - x1, dyy = y2 - y1, L = Math.hypot(dx, dyy); if (L < 2) return '';
+  const ux = dx / L, uy = dyy / L, bx = x2 - ux * 8, by = y2 - uy * 8;
+  return `<path class="gr" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${bx.toFixed(1)} ${by.toFixed(1)}"/><path class="grh" d="M${x2.toFixed(1)} ${y2.toFixed(1)}L${(bx - uy * 4).toFixed(1)} ${(by + ux * 4).toFixed(1)}L${(bx + uy * 4).toFixed(1)} ${(by - ux * 4).toFixed(1)}Z"/>`;
+}
+const n2 = v => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(2), sg = v => (v >= 0 ? ' ' : '') + n2(v);
+function draw() {
+  const F = FN[k], [x, y] = P, fv = F.f(x, y), [gx, gy] = grad(F.f, x, y), H = hess(F.f, x, y), E = eig(H);
+  const ox = px(x), oy = py(y);
+  let s = `<g clip-path="url(#f-na-jacobian-clip)">`;
+  if (trail.length) {
+    const all = trail.concat([P]);
+    s += `<path class="tr" d="${all.map((p, i) => (i ? 'L' : 'M') + px(p[0]).toFixed(1) + ' ' + py(p[1]).toFixed(1)).join('')}"/>`;
+    trail.forEach(p => { s += `<circle class="trd" cx="${px(p[0]).toFixed(1)}" cy="${py(p[1]).toFixed(1)}" r="3"/>`; });
+  }
+  [[E.l1, E.v1, '₁'], [E.l2, E.v2, '₂']].forEach(([l, v, sub]) => {
+    const len = 16 + 46 * Math.min(1, Math.abs(l) / 12), pos = l >= 0, cl = pos ? 'ep' : 'en';
+    const ax = ox + v[0] * len, ay = oy - v[1] * len, bx = ox - v[0] * len, by = oy + v[1] * len;
+    s += `<line class="${cl}" x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"/>`;
+    s += `<circle class="${pos ? 'epd' : 'end'}" cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.5"/><circle class="${pos ? 'epd' : 'end'}" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="2.5"/>`;
+    s += `<text class="${pos ? 'mp' : 'mn'}" x="${(ax + v[0] * 8 - 5).toFixed(1)}" y="${(ay - v[1] * 8 + 4).toFixed(1)}">λ${sub}</text>`;
+  });
+  const g = Math.hypot(gx, gy);
+  if (g > 1e-4) { const len = 18 + 58 * (1 - Math.exp(-g / 6)); s += arrow(ox, oy, ox + gx / g * len, oy - gy / g * len); }
+  s += `</g><circle class="pt" cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="6"/>`;
+  // 右栏
+  s += `<text class="nm" x="342" y="62">[ ${sg(gx)}  ${sg(gy)} ]</text>`;
+  s += `<path class="br" d="M346 108h-4v42h4M512 108h4v42h-4"/>`;
+  s += `<text class="nm" x="352" y="125">${sg(H[0]).padStart(7)}  ${sg(H[1]).padStart(7)}</text><text class="nm" x="352" y="143">${sg(H[1]).padStart(7)}  ${sg(H[2]).padStart(7)}</text>`;
+  s += `<text class="${E.l1 >= 0 ? 'mp' : 'mn'}" x="342" y="214">λ₁ = ${n2(E.l1)}</text><text class="${E.l2 >= 0 ? 'mp' : 'mn'}" x="342" y="236">λ₂ = ${n2(E.l2)}</text>`;
+  const eps = 0.02, typ = E.l2 > eps ? '两向都上弯：碗' : E.l1 < -eps ? '两向都下弯：倒碗' : (E.l1 > eps && E.l2 < -eps) ? '一上一下：马鞍' : '有一向几乎不弯';
+  s += `<text class="zh" x="342" y="262">${typ}</text>`;
+  s += `<text class="nm" x="342" y="290">tr H = ∇²f = ${n2(H[0] + H[2])}</text><text class="nm" x="342" y="310">det H = ${n2(H[0] * H[2] - H[1] * H[1])}</text>`;
+  if (k === 0) s += `<text class="lt" x="342" y="330">λ = 8 ± 2√2，处处相同</text>`;
+  dy.innerHTML = s;
+  const crit = g < 1e-3 ? '　这里 ∇f = 0，是临界点' : '';
+  ro.innerHTML = `${F.n}　点 (${n2(x)}, ${n2(y)})　f = ${n2(fv)}<br>∇f = (${n2(gx)}, ${n2(gy)})　|∇f| = ${n2(g)}　H = [[${n2(H[0])}, ${n2(H[1])}], [${n2(H[1])}, ${n2(H[2])}]]<br>λ₁ = ${n2(E.l1)}　λ₂ = ${n2(E.l2)}　${typ}${crit}` +
+    `<span>一阶管陡峭（青色箭头），二阶管弯曲（两条主方向线）。切线迭代已走 ${trail.length} 步。</span>`;
+}
+function setP(x, y) { P = [Math.max(-D, Math.min(D, x)), Math.max(-D, Math.min(D, y))]; draw(); }
+function evP(e) { const r = svg.getBoundingClientRect(), sc = 540 / (r.width || 540); const X = (e.clientX - r.left) * sc, Y = (e.clientY - r.top) * sc; return [(X - CX) / S, (CY - Y) / S]; }
+hit.addEventListener('pointerdown', e => { drag = true; trail = []; if (hit.setPointerCapture) hit.setPointerCapture(e.pointerId); const p = evP(e); setP(p[0], p[1]); });
+hit.addEventListener('pointermove', e => { if (!drag) return; const p = evP(e); setP(p[0], p[1]); });
+hit.addEventListener('pointerup', () => { drag = false; });
+hit.addEventListener('pointercancel', () => { drag = false; });
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'fn') {
+    k = +b.dataset.k || 0; root.querySelectorAll('[data-op=fn]').forEach(x => x.classList.toggle('on', x === b));
+    P = FN[k].p.slice(); trail = []; staticLayer(); draw();
+  } else if (op === 'newton') {
+    const q = newton(FN[k].f, P[0], P[1]); trail.push(P.slice()); if (trail.length > 12) trail.shift(); setP(q[0], q[1]);
+  } else if (op === 'reset') { P = FN[k].p.slice(); trail = []; draw(); }
+});
+staticLayer(); draw();
+}
+</script>
+</figure>
+<h2 id="局部曲率矩阵梯度的局部拉伸矩阵">局部曲率矩阵：梯度的局部拉伸矩阵</h2>
+<p>对标量函数 f(x1, …, xn)，局部曲率矩阵是所有二阶偏导排成的 n×n 方阵：</p>
+<pre class="txt"><code>H_ij = ∂²f / ∂x_i ∂x_j
+
+二维时  H = | f_xx  f_xy |
+            | f_yx  f_yy |</code></pre>
+<p>二阶偏导在该点及邻域连续时，混合偏导与求导次序无关（克莱罗，Clairaut），f_xy = f_yx，所以 H 是实对称矩阵：可以正交对角化，特征值全是实数。这一条是后面能用特征值判极值的前提。</p>
+<p>和局部拉伸矩阵的关系就是核心式</p>
+<pre class="txt"><code>H(f) = J(∇f)      ∇f = [∂f/∂x1, ∂f/∂x2, …, ∂f/∂xn]ᵀ</code></pre>
+<p>对梯度再求一次局部拉伸矩阵，第 i 行是 ∂f/∂x_i 对各个 x_j 的偏导，正好就是二阶偏导矩阵。有些书写成 J(∇f)ᵀ，只是行列排列约定不同；H 对称，两种写法是同一个矩阵。注意向量值函数没有”一个”局部曲率矩阵，每个输出分量各有一个。</p>
+<p>你的直觉版原话：“它就是把一个函数的所有二阶偏导数像’像素点’或者’网格点’一样排列成一个矩阵，用来精确捕捉函数在某一点的’弯曲程度’和’弯曲方向’。”也就是一个”弯曲探测器”。一阶偏导告诉你表面有多陡峭（切线斜率），只管当前是往上走还是往下走；二阶偏导告诉你表面有多弯曲，管的是”陡峭程度的变化快慢”：特别弯的地方（像一个尖锐的山谷）二阶导数极大，平缓的地方（像平原）接近 0。矩阵里对角线上的两个数（左上、右下）分别记录纯粹沿 x 轴和纯粹沿 y 轴方向的弯曲，反对角线上的两个数记录扭曲的程度（交叉偏导），也就是往斜方扭动时的变化。</p>
+<p>原页的命名对照表（和你的叫法一致，“几何意义”一行就是现在用的名字）：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层面</th>
+<th>一阶（Jacobian）</th>
+<th>二阶（Hessian）</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>纯数学定义</td>
+<td>一阶导数矩阵（Matrix of First Derivatives）/ 微分映射矩阵（Differential Map Matrix）</td>
+<td>二阶导数矩阵 / 第二变分形式</td>
+</tr>
+<tr class="even">
+<td>算子观点</td>
+<td>导数算子矩阵 / 梯度算子矩阵</td>
+<td>二阶导数算子矩阵</td>
+</tr>
+<tr class="odd">
+<td>几何意义</td>
+<td>局部线性化矩阵（局部拉伸矩阵）</td>
+<td>局部曲率矩阵</td>
+</tr>
+</tbody>
+</table></div>
+<p>常用微分算子都能从这两个矩阵里读出来：标量场的梯度就是它的局部拉伸矩阵（只有一行）；向量场的散度 = 它的局部拉伸矩阵的迹，旋度 = 它的反对称部分；邻域不平衡算子 ∇²f = tr H，局部曲率矩阵的迹（原文写作”梯度、散度、旋度、拉普拉斯就是对 Jacobian、Hessian 的抽象”，说得太宽，这里改成逐个对应）。迹这条线接<a href="laplacian.html">邻域不平衡算子</a>。</p>
+<p>你在页边的另一条评论是”关联流体的曲率算法”：液面的曲率就是从这里来的，表面张力要的离散曲率见 Gas Dynamics 的表面张力页。</p>
+<h2 id="极值判定碗倒碗马鞍">极值判定：碗、倒碗、马鞍</h2>
+<p>流程六步：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>阶段</th>
+<th>内容</th>
+<th>数学意义</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>①</td>
+<td>求梯度 ∇f</td>
+<td>函数上升最快方向</td>
+</tr>
+<tr class="even">
+<td>②</td>
+<td>令 ∇f = 0</td>
+<td>找到平衡点（候选极值）</td>
+</tr>
+<tr class="odd">
+<td>③</td>
+<td>局部曲率矩阵 H</td>
+<td>曲率信息的集中表示</td>
+</tr>
+<tr class="even">
+<td>④</td>
+<td>二阶局部逐阶多项式逼近（泰勒展开）</td>
+<td>局部近似函数形状</td>
+</tr>
+<tr class="odd">
+<td>⑤</td>
+<td>二次型 Q(h)</td>
+<td>局部”碗形”或”马鞍形”描述</td>
+</tr>
+<tr class="even">
+<td>⑥</td>
+<td>判定类型</td>
+<td>极小、极大或鞍点的最终判断</td>
+</tr>
+</tbody>
+</table></div>
+<p>在 x0 附近展开到二阶：</p>
+<pre class="txt"><code>f(x) ≈ f(x0) + ∇f(x0)ᵀ (x − x0) + ½ (x − x0)ᵀ H(x0) (x − x0)</code></pre>
+<p>如果 x0 是临界点（∇f(x0) = 0），一阶项消失，附近的形状完全由二次型 Q(h) = hᵀ H h（h = x − x0）决定：</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>H 的特征值</th>
+<th>H 的性质</th>
+<th>二次型符号</th>
+<th>临界点类型</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>全部 &gt; 0</td>
+<td>正定</td>
+<td>对所有 h ≠ 0 为正</td>
+<td>局部极小值</td>
+</tr>
+<tr class="even">
+<td>全部 &lt; 0</td>
+<td>负定</td>
+<td>对所有 h ≠ 0 为负</td>
+<td>局部极大值</td>
+</tr>
+<tr class="odd">
+<td>有正有负</td>
+<td>不定</td>
+<td>正负不一</td>
+<td>鞍点</td>
+</tr>
+<tr class="even">
+<td>存在零特征值</td>
+<td>半正定 / 半负定</td>
+<td>不确定</td>
+<td>需更高阶分析</td>
+</tr>
+</tbody>
+</table></div>
+<p>二维时常见的判别式 D = f_xx·f_yy − f_xy² 就是 2×2 局部曲率矩阵的行列式：D &gt; 0 且 f_xx &gt; 0 为极小，D &gt; 0 且 f_xx &lt; 0 为极大，D &lt; 0 为鞍点，D = 0 不确定。</p>
+<p>几何上：特征向量是主曲率方向，特征值是该方向上的弯曲程度。各方向都向上弯（正定），表面像个碗，当前点是谷底；各方向都向下弯（负定），“像个头盔一样向下弯曲”，当前点是山顶；一个方向向上弯、另一个方向向下弯（不定），就是马鞍面。之所以这个矩阵恰好能判极值，是因为它整合了所有方向的二阶信息，而对称矩阵的谱定理保证它能正交对角化，正定与否直接看特征值符号。</p>
+<h2 id="例子f-3x²-2xy-5y²">例子：f = 3x² + 2xy + 5y²</h2>
+<pre class="txt"><code>∂f/∂x = 6x + 2y     →  f_xx = 6
+∂f/∂y = 2x + 10y    →  f_yy = 10
+f_xy = f_yx = 2
+
+H = | 6   2 |
+    | 2  10 |
+
+det(H − λI) = (6 − λ)(10 − λ) − 4 = λ² − 16λ + 56 = 0
+λ = 8 ± 2√2  ≈  10.83, 5.17</code></pre>
+<p>（原文写作 λ = 8 ± √5，算错了，由 λ² − 16λ + 56 = 0 得 8 ± 2√2，这里改正；结论不变。）两个特征值都为正，H 正定，唯一临界点 (0, 0) 是局部极小值。用二维判别式也一样：D = 6·10 − 2² = 56 &gt; 0 且 f_xx = 6 &gt; 0。</p>
+<h2 id="切线迭代用曲率修正梯度">切线迭代：用曲率修正梯度</h2>
+<p>局部曲率矩阵是数值优化里二阶信息的来源。切线迭代（Newton）找临界点的更新是</p>
+<pre class="txt"><code>x_{k+1} = x_k − H(x_k)⁻¹ ∇f(x_k)</code></pre>
+<p>近似曲率切线迭代（拟牛顿，如 BFGS）用 H 的近似代替精确值。这类方法用曲率修正梯度方向，比只用梯度的一阶方法更快逼近最优解。对上面那种二次函数，二阶展开就是它本身，所以一步就跳到临界点；但它找的是临界点，碰上马鞍也会跳到鞍点上（补写）。每一步其实是解一个线性方程 H Δx = −∇f，接<a href="solve.html">线性求解</a>那页”非线性靠切线迭代，每一步都在切线上解线性方程”。</p>
+<h2 id="离散局部曲率矩阵">离散局部曲率矩阵</h2>
+<p>在步长为 h 的二维 Volume 格子上，用相邻点做二阶展开再相加抵消一阶项，得到三个二阶偏导的差分式：</p>
+<pre class="txt"><code>f_xx ≈ [ f(x+h, y) − 2f(x, y) + f(x−h, y) ] / h²
+f_yy ≈ [ f(x, y+h) − 2f(x, y) + f(x, y−h) ] / h²
+f_xy ≈ [ f(x+h, y+h) − f(x−h, y+h) − f(x+h, y−h) + f(x−h, y−h) ] / (4h²)</code></pre>
+<p>五点差分格式本质上是离散局部曲率矩阵的迹的展开结果：把 f_xx 与 f_yy 相加（即取迹），合并同类项就是标准的五点格式。差分模板怎么变成稀疏矩阵的一行，见<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　密切圆页只有一个 HTML 附件（surface_tangent_plane_principal_circles_volume.html），这里看不到；这里先按”它是曲面 + 切平面 + 两个主曲率圆，建议当本页配图”写，本页的图暂用等高线版，你打开确认后要改就说。</p>
+</blockquote>
+<blockquote class="src"><p>原笔记（2 篇）：黑塞矩阵：极值判定、曲率与雅可比关系、雅可比矩阵</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="derivative.html"><span>← 07</span>导数、微分与积分</a><a class="n" href="autodiff.html"><span>09 →</span>计算图、链式法则与自动微分</a></nav>
+</main>
+</body>
+</html>

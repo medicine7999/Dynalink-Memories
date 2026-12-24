@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>带朝向的杆 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="dop.html" aria-label="上一篇">←</a><span class="dim mono">10 / 12</span><a href="pop-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>10</b>　杆　·　引用 2 篇笔记</div><h1>带朝向的杆</h1></div>
+<article>
+<p>Wire 和 Vellum Hair 对一根线的建模很接近：都是一串带朝向的小段，每个点除了位置还带一个坐标轴，所以弯曲和扭转都能直接表示。两者最大的区别在求解方式：Wire 解力（力 → 速度 → 位置），Vellum 解约束（直接改位置，速度由位移反推）。</p>
+<h2 id="wire-一步怎么算">Wire 一步怎么算</h2>
+<p>Wire Solver 可以看成一串带朝向的小刚体：每个点除了位置 P 和速度 v，还维护朝向 orient（四元数）和角速度 angvel，相邻点之间用一根拉伸弹簧加一根旋转弹簧连起来。力学上这叫带朝向杆模型。注意 SideFX 没有公开内部算法，下面是根据它维护的属性和参数推断的。</p>
+<p>离散步骤（概念示意，不是源码）：</p>
+<pre class="txt"><code>stretch_force(p[i], p[i+1], rest_len)   → 线性力（Linear spring constant，抗拉伸）
+bend_torque(q[i], q[i+1], rest_rel_q)   → 力矩（Angular spring constant，抗弯）
+couple(p, q)                            → 段方向与点朝向对齐
+damping(v, angvel)                      → 阻尼力 / 力矩
+(v, angvel) = integrate(力, 力矩, m, I, dt)
+(p, q)      = advance(p, q, v, angvel, dt)</code></pre>
+<p>前四行都在算力或力矩，后两行先把力积分成速度、再把速度推进成位置和朝向。</p>
+<p>关键是 couple：线段方向和点朝向不一致时互相拉回，力矩才能转化成位置移动，线才会弹直。没有 couple 的话，旋转弹簧只会让每个点的坐标轴转来转去，点的位置感觉不到；有了它，朝向和线段方向被绑在一起，转朝向就等于掰线段。</p>
+<p>因为每个点自带坐标轴，扭转可以直接表示；普通质点弹簧链只有位置，弯曲和扭转只能间接表达（比如靠隔一个点连一根弹簧来抗弯）。</p>
+<p>调参的坑：Angular spring constant = 0 可以做松软的绳子，但必须给 Angular damping；两者都为 0 时朝向自由度完全没有约束，wire 会发疯。</p>
+<figure class="f-rod box"><span class="tag">图 · 带朝向的杆</span>
+<style>
+.f-rod{margin:2.2em 0;padding:34px 20px 18px}
+.f-rod svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.f-rod .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-rod button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-rod button:hover{border-color:var(--acc);color:var(--acc)}
+.f-rod button.main,.f-rod button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-rod input[type=range]{accent-color:var(--acc);width:120px}
+.f-rod label{display:inline-flex;align-items:center;gap:6px;font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);min-height:36px}
+.f-rod label b{font-weight:400;color:var(--ink);min-width:2.8em}
+.f-rod .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-rod .ro span{display:block;color:var(--mute)}
+.f-rod [hidden]{display:none!important}
+.f-rod .mono{font:11px ui-monospace,Menlo,Consolas,monospace}
+.f-rod .zh{font-size:12px;fill:var(--mute)}
+.f-rod .sym{font:italic 13px Georgia,serif;fill:var(--ink)}
+.f-rod .tg rect{fill:var(--accfill)}
+.f-rod .tg text{font:600 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;fill:var(--accink)}
+</style>
+<svg viewBox="0 0 540 360" role="img" aria-label="带朝向的杆交互图：拖动把线弄弯，看 Wire 和 Vellum 怎样让它弹回">
+<g id="f-rod-tick"></g>
+<g id="f-rod-leg"></g>
+<g id="f-rod-rod"></g>
+</svg>
+<div class="ctl">
+<button id="f-rod-m-wire" class="on">Wire · 解力</button>
+<button id="f-rod-m-vel">Vellum · 解约束</button>
+<button id="f-rod-couple" class="on">couple 开</button>
+</div>
+<div class="ctl">
+<button id="f-rod-play" class="main">暂停</button>
+<button id="f-rod-step">单步</button>
+<button id="f-rod-bend">弯一下</button>
+<label id="f-rod-l-kb">Angular spring <input type="range" id="f-rod-kb" min="0" max="4000" step="50" value="1500"><b id="f-rod-kb-v"></b></label>
+<label id="f-rod-l-cb">Angular damping <input type="range" id="f-rod-cb" min="0" max="400" step="10" value="300"><b id="f-rod-cb-v"></b></label>
+<label id="f-rod-l-it" hidden>每步迭代 <input type="range" id="f-rod-it" min="1" max="40" step="1" value="3"><b id="f-rod-it-v"></b></label>
+</div>
+<p class="ro" id="f-rod-ro"></p>
+<figcaption>七个点组成一根悬臂的线，左端固定（位置和朝向都锁住），每个点画着自己的坐标轴：紫色是朝向 orient，灰色短轴和它垂直。拖任意一点把线弄弯再松手。Wire 模式按力的链条走：拉伸弹簧、弯曲力矩、couple、阻尼，再积分出速度和位置；关掉 couple，朝向和线段各转各的，线不会弹直。把 Angular spring 和 Angular damping 都拉到 0，朝向上没有任何约束（图里每步给朝向加一点很小的扰动，代表数值误差），线就停不下来地乱甩。Vellum 模式每步直接把位置和朝向投影回去，速度由位移反推；把每步迭代调到 1 或 2，约束每步都解不到位，同样的线拖起来更软、松手后回弹更慢。</figcaption>
+<script>
+{
+  const F = document.querySelector('.f-rod');
+  const $ = id => F.querySelector('#f-rod-' + id);
+  const svg = F.querySelector('svg');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const tw = s => { let w = 0; for (const ch of s) w += /[\u3000-\u9fff\uff00-\uffef]/.test(ch) ? 10.5 : 6.4; return w; };
+  const tag = (x, y, s) => '<g class="tg"><rect x="' + x + '" y="' + (y - 11) + '" width="' + (tw(s) + 12).toFixed(1) + '" height="16"/><text x="' + (x + 6) + '" y="' + (y + 1) + '">' + s + '</text></g>';
+  const TAU = 2 * Math.PI;
+  const wrap = a => (isFinite(a) ? a - TAU * Math.round(a / TAU) : 0);
+
+  /* ---------- 纯数值：一串带朝向的点（2D 玩具模型） ---------- */
+  const N = 7, L = 1;
+  const S = { px: [], py: [], vx: [], vy: [], th: [], om: [], drag: -1, tx: 0, ty: 0,
+    mode: 'wire', couple: true, kb: 1500, cb: 300, iters: 3, g: 3, ks: 3000, kc: 3000, I: 0.5, cl: 6, noise: 80, seed: 7, alpha: 1 / 20000, vdamp: 0.04 };
+  const rnd = () => { S.seed = (S.seed * 16807) % 2147483647; return S.seed / 2147483647 - 0.5; };
+  function bend(amt) {                     // 弯成一段圆弧，朝向和出射线段一致
+    let x = 0, y = 0;
+    for (let i = 0; i < N; i++) {
+      S.px[i] = x; S.py[i] = y; S.vx[i] = S.vy[i] = S.om[i] = 0;
+      if (i < N - 1) { const a = (i + 0.5) * amt; x += L * Math.cos(a); y += L * Math.sin(a); }
+    }
+    for (let i = 0; i < N; i++) { const j = i < N - 1 ? i : i - 1; S.th[i] = i === 0 ? 0 : Math.atan2(S.py[j + 1] - S.py[j], S.px[j + 1] - S.px[j]); }
+  }
+  function wireStep(dt) {                  // 力 → 速度 → 位置
+    const fx = new Array(N).fill(0), fy = new Array(N).fill(0), tq = new Array(N).fill(0);
+    for (let i = 1; i < N; i++) fy[i] -= S.g;
+    for (let i = 0; i < N - 1; i++) {
+      const dx = S.px[i + 1] - S.px[i], dy = S.py[i + 1] - S.py[i], l = Math.hypot(dx, dy) || 1e-9, ux = dx / l, uy = dy / l;
+      // stretch_force：线性弹簧（带一点沿段方向的阻尼）
+      const rv = (S.vx[i + 1] - S.vx[i]) * ux + (S.vy[i + 1] - S.vy[i]) * uy, f = S.ks * (l - L) + S.cl * rv;
+      fx[i] += f * ux; fy[i] += f * uy; fx[i + 1] -= f * ux; fy[i + 1] -= f * uy;
+      // bend_torque + damping：相邻两点朝向之差
+      const t = S.kb * wrap(S.th[i + 1] - S.th[i]) + S.cb * (S.om[i + 1] - S.om[i]);
+      tq[i] += t; tq[i + 1] -= t;
+      // couple：段方向 φ 与点朝向 θ 互相拉回
+      if (S.couple) {
+        const ph = Math.atan2(dy, dx), nx = -uy, ny = ux;
+        const ks = i === N - 2 ? [i, i + 1] : [i];
+        for (const k of ks) {
+          const T = S.kc * wrap(ph - S.th[k]), Fp = T / l;
+          tq[k] += T;
+          fx[i + 1] -= Fp * nx; fy[i + 1] -= Fp * ny; fx[i] += Fp * nx; fy[i] += Fp * ny;
+        }
+      }
+    }
+    for (let i = 1; i < N; i++) {          // integrate，然后 advance
+      S.vx[i] += fx[i] * dt; S.vy[i] += fy[i] * dt;
+      S.om[i] += tq[i] / S.I * dt + S.noise * rnd() * Math.sqrt(dt);
+      S.om[i] = Math.max(-80, Math.min(80, S.om[i]));
+      if (i === S.drag) { S.vx[i] = S.vy[i] = 0; S.px[i] = S.tx; S.py[i] = S.ty; continue; }
+      S.px[i] += S.vx[i] * dt; S.py[i] += S.vy[i] * dt; S.th[i] = wrap(S.th[i] + S.om[i] * dt);
+    }
+  }
+  function vellumStep(dt) {                // predict → project ×N → 速度由位移反推
+    const ox = S.px.slice(), oy = S.py.slice(), ot = S.th.slice();
+    for (let i = 1; i < N; i++) { S.vy[i] -= S.g * dt; S.px[i] += S.vx[i] * dt; S.py[i] += S.vy[i] * dt; S.th[i] += S.om[i] * dt; }
+    if (S.drag > 0) { S.px[S.drag] = S.tx; S.py[S.drag] = S.ty; }
+    const w = i => (i === 0 || i === S.drag ? 0 : 1), wq = i => (i === 0 ? 0 : 1 / (L * L));
+    const at = S.alpha / (dt * dt), lam = new Array(N).fill(0);   // 弯曲用柔度 α（XPBD），每步 λ 清零
+    for (let it = 0; it < S.iters; it++) {
+      for (let i = 0; i < N - 1; i++) {    // 即时回写：逐个约束直接改位置
+        const w0 = w(i), w1 = w(i + 1);
+        if (S.couple) {                    // 拉伸剪切：段方向 = 点 i 的朝向（同时管长度）
+          const ux = Math.cos(S.th[i]), uy = Math.sin(S.th[i]), nx = -uy, ny = ux;
+          const cx = (S.px[i + 1] - S.px[i]) / L - ux, cy = (S.py[i + 1] - S.py[i]) / L - uy;
+          const cu = cx * ux + cy * uy, cn = cx * nx + cy * ny, Au = (w0 + w1) / (L * L), An = Au + wq(i);
+          const lu = Au > 0 ? cu / Au : 0, ln = An > 0 ? cn / An : 0, lx = lu * ux + ln * nx, ly = lu * uy + ln * ny;
+          S.px[i] += w0 * lx / L; S.py[i] += w0 * ly / L; S.px[i + 1] -= w1 * lx / L; S.py[i + 1] -= w1 * ly / L;
+          S.th[i] += wq(i) * ln;
+          if (i === N - 2) S.th[i + 1] = Math.atan2(S.py[i + 1] - S.py[i], S.px[i + 1] - S.px[i]);
+        } else {                           // 只有长度约束
+          const dx = S.px[i + 1] - S.px[i], dy = S.py[i + 1] - S.py[i], l = Math.hypot(dx, dy) || 1e-9, c = (l - L) / ((w0 + w1) || 1);
+          S.px[i] += w0 * c * dx / l; S.py[i] += w0 * c * dy / l; S.px[i + 1] -= w1 * c * dx / l; S.py[i + 1] -= w1 * c * dy / l;
+        }
+        const a = wq(i), b = wq(i + 1);      // 弯曲：相邻朝向一致，Δλ = (−C − α̃λ)/(w + α̃)
+        if (a + b > 0) { const C = wrap(S.th[i + 1] - S.th[i]), dl = (-C - at * lam[i]) / (a + b + at); lam[i] += dl; S.th[i] -= a * dl; S.th[i + 1] += b * dl; }
+      }
+    }
+    const kd = 1 - S.vdamp;                // 速度由位移反推，再乘一点阻尼（相当于 damping ratio）
+    for (let i = 1; i < N; i++) { S.vx[i] = kd * (S.px[i] - ox[i]) / dt; S.vy[i] = kd * (S.py[i] - oy[i]) / dt; S.om[i] = kd * wrap(S.th[i] - ot[i]) / dt; }
+    if (S.drag > 0) { S.vx[S.drag] = S.vy[S.drag] = 0; S.om[S.drag] = 0; }
+  }
+  bend(0.15);
+  function step(frame) { if (S.mode === 'wire') { const n = 32; for (let k = 0; k < n; k++) wireStep(frame / n); } else vellumStep(frame); }
+  function stats() {
+    let mis = 0, mi = 1, om = 0, bendSum = 0;
+    for (let i = 0; i < N; i++) {
+      const j = i < N - 1 ? i : i - 1, ph = Math.atan2(S.py[j + 1] - S.py[j], S.px[j + 1] - S.px[j]), e = Math.abs(wrap(ph - S.th[i]));
+      if (i > 0 && e > mis) { mis = e; mi = i; }
+      om = Math.max(om, Math.abs(S.om[i]));
+      if (i < N - 1) bendSum += Math.abs(wrap(S.th[i + 1] - S.th[i]));
+    }
+    return { tip: -S.py[N - 1], mis: mis * 180 / Math.PI, mi, om, bend: bendSum * 180 / Math.PI };
+  }
+
+  /* ---------- 画图 ---------- */
+  const OX = 120, OY = 128, SC = 36;
+  const X = x => OX + x * SC, Y = y => OY - y * SC;
+  const f2 = v => v.toFixed(1);
+  function drawTick() {
+    const items = S.mode === 'wire' ? ['stretch_force', 'bend_torque', 'couple', 'damping', 'integrate', 'advance'] : ['predict', 'project ×N（即时回写）', 'v = Δx / dt'];
+    let x = 14, s = '';
+    items.forEach((t, k) => {
+      const w = tw(t), isC = t === 'couple', off = isC && !S.couple;
+      s += '<text x="' + x + '" y="24" class="mono" style="fill:' + (off ? 'var(--faint)' : (isC || t.startsWith('project') ? 'var(--acc)' : 'var(--mute)')) + '">' + t + '</text>';
+      if (off) s += '<line x1="' + x + '" y1="20" x2="' + (x + w) + '" y2="20" style="stroke:var(--faint)"/>';
+      x += w + 8;
+      if (k < items.length - 1) { s += '<text x="' + x + '" y="24" class="mono" style="fill:var(--faint)">›</text>'; x += 14; }
+    });
+    s += '<text x="526" y="24" class="mono" text-anchor="end" style="fill:var(--faint)">' + (S.mode === 'wire' ? '力 → 速度 → 位置' : '直接改位置') + '</text>';
+    s += '<line x1="14" y1="34" x2="526" y2="34" style="stroke:var(--line)"/>';
+    $('tick').innerHTML = s;
+  }
+  function drawLegend() {
+    const x = 372, y = 262;
+    let s = '';
+    s += '<line x1="' + x + '" y1="' + y + '" x2="' + (x + 18) + '" y2="' + y + '" style="stroke:var(--acc);stroke-width:1.4"/><path d="M' + (x + 18) + ' ' + (y - 3) + ' L' + (x + 23) + ' ' + y + ' L' + (x + 18) + ' ' + (y + 3) + 'Z" style="fill:var(--acc)"/>';
+    s += '<text x="' + (x + 30) + '" y="' + (y + 4) + '" class="zh">朝向 orient</text>';
+    s += '<line x1="' + x + '" y1="' + (y + 22) + '" x2="' + (x + 22) + '" y2="' + (y + 22) + '" style="stroke:var(--ink);stroke-width:1.6"/>';
+    s += '<text x="' + (x + 30) + '" y="' + (y + 26) + '" class="zh">线段方向</text>';
+    s += '<path d="M' + (x + 2) + ' ' + (y + 52) + ' A16 16 0 0 0 ' + (x + 14) + ' ' + (y + 40) + '" style="fill:none;stroke:#8fe3f5;stroke-width:1.2"/>';
+    s += '<text x="' + (x + 30) + '" y="' + (y + 50) + '" class="sym">φ − θ</text><text x="' + (x + 72) + '" y="' + (y + 50) + '" class="zh">couple 要拉回的差</text>';
+    s += tag(386, 58, '拖任意一点');
+    $('leg').innerHTML = s;
+  }
+  function drawRod() {
+    let s = '';
+    // 固定端：墙和锁住的朝向
+    s += '<line x1="' + (OX - 8) + '" y1="' + (OY - 26) + '" x2="' + (OX - 8) + '" y2="' + (OY + 26) + '" style="stroke:var(--mute);stroke-width:1.2"/>';
+    for (let k = -2; k <= 2; k++) s += '<line x1="' + (OX - 8) + '" y1="' + (OY + k * 10) + '" x2="' + (OX - 16) + '" y2="' + (OY + k * 10 + 8) + '" style="stroke:var(--mute);stroke-width:.8"/>';
+    s += '<text x="' + (OX - 22) + '" y="' + (OY + 44) + '" class="zh" style="font-size:11px">根部锁死</text>';
+    // 线段
+    let d = '';
+    for (let i = 0; i < N; i++) d += (i ? ' L' : 'M') + X(S.px[i]).toFixed(1) + ' ' + Y(S.py[i]).toFixed(1);
+    s += '<path d="' + d + '" style="fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round"/>';
+    // couple 差角
+    const st = stats();
+    if (st.mis > 4) {
+      const i = st.mi, j = i < N - 1 ? i : i - 1, ph = Math.atan2(S.py[j + 1] - S.py[j], S.px[j + 1] - S.px[j]), th = S.th[i];
+      const cx = X(S.px[i]), cy = Y(S.py[i]), r = 26, e = wrap(ph - th);
+      const ax = cx + r * Math.cos(th), ay = cy - r * Math.sin(th), bx = cx + r * Math.cos(ph), by = cy - r * Math.sin(ph);
+      s += '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' A' + r + ' ' + r + ' 0 0 ' + (e > 0 ? 0 : 1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1) + '" style="fill:none;stroke:#8fe3f5;stroke-width:1.2"/>';
+      const mid = th + e / 2;
+      s += '<text x="' + (cx + 40 * Math.cos(mid)).toFixed(1) + '" y="' + (cy - 40 * Math.sin(mid) + 4).toFixed(1) + '" class="sym" text-anchor="middle" style="fill:#8fe3f5">φ − θ</text>';
+    }
+    // 每个点的坐标轴和圆点
+    for (let i = 0; i < N; i++) {
+      const cx = X(S.px[i]), cy = Y(S.py[i]), c = Math.cos(S.th[i]), sn = Math.sin(S.th[i]);
+      const tx = cx + 16 * c, ty = cy - 16 * sn;
+      s += '<line x1="' + cx.toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + (cx - 9 * sn).toFixed(1) + '" y2="' + (cy - 9 * c).toFixed(1) + '" style="stroke:var(--mute);stroke-width:1"/>';
+      s += '<line x1="' + cx.toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + tx.toFixed(1) + '" y2="' + ty.toFixed(1) + '" style="stroke:var(--acc);stroke-width:1.4"/>';
+      s += '<path d="M' + (tx + 5 * c).toFixed(1) + ' ' + (ty - 5 * sn).toFixed(1) + ' L' + (tx - 3 * sn).toFixed(1) + ' ' + (ty - 3 * c).toFixed(1) + ' L' + (tx + 3 * sn).toFixed(1) + ' ' + (ty + 3 * c).toFixed(1) + 'Z" style="fill:var(--acc)"/>';
+      s += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (i === S.drag ? 6 : 4.2) + '" style="fill:' + (i === S.drag ? 'var(--acc)' : 'var(--ink)') + '"/>';
+    }
+    $('rod').innerHTML = s;
+  }
+  function readout() {
+    const st = stats();
+    let h = '';
+    if (S.mode === 'wire') h += 'Wire 解力 · couple ' + (S.couple ? '开' : '关') + ' · Angular spring ' + S.kb + ' · Angular damping ' + S.cb;
+    else h += 'Vellum 解约束 · 每步迭代 ' + S.iters + ' 次 · ' + (S.couple ? '拉伸剪切约束开（对应 couple）' : '只有长度约束（couple 关）');
+    h += '<span>末端' + (st.tip >= 0 ? '比根部低 ' : '比根部高 ') + Math.abs(st.tip).toFixed(2) + ' L　弯曲总量 Σ|θᵢ₊₁ − θᵢ| = ' + st.bend.toFixed(0) + '°</span>';
+    h += '<span>段方向与朝向最大差 max|φ − θ| = ' + st.mis.toFixed(1) + '°　最大角速度 |angvel| = ' + st.om.toFixed(1) + ' rad/s</span>';
+    $('ro').innerHTML = h;
+  }
+  function draw() { drawTick(); drawRod(); readout(); }
+
+  /* ---------- 交互 ---------- */
+  let playing = !reduce;
+  const setPlay = on => { playing = on; $('play').textContent = on ? '暂停' : '播放'; $('play').classList.toggle('main', !on); };
+  $('play').addEventListener('click', () => setPlay(!playing));
+  $('step').addEventListener('click', () => { setPlay(false); step(1 / 60); draw(); });
+  $('bend').addEventListener('click', () => { bend(0.15); draw(); });
+  const setMode = m => {
+    S.mode = m; $('m-wire').classList.toggle('on', m === 'wire'); $('m-vel').classList.toggle('on', m === 'vellum');
+    $('l-kb').hidden = $('l-cb').hidden = m !== 'wire'; $('l-it').hidden = m !== 'vellum';
+    for (let i = 0; i < N; i++) S.om[i] = 0;
+    bend(0.15); draw();
+  };
+  $('m-wire').addEventListener('click', () => setMode('wire'));
+  $('m-vel').addEventListener('click', () => setMode('vellum'));
+  $('couple').addEventListener('click', () => { S.couple = !S.couple; $('couple').textContent = 'couple ' + (S.couple ? '开' : '关'); $('couple').classList.toggle('on', S.couple); draw(); });
+  const bind = (id, key) => { const el = $(id), out = $(id + '-v'); const upd = () => { S[key] = +el.value; out.textContent = el.value; readout(); }; el.addEventListener('input', upd); upd(); };
+  bind('kb', 'kb'); bind('cb', 'cb'); bind('it', 'iters');
+  const toSvg = e => { const b = svg.getBoundingClientRect(); return [(e.clientX - b.left) * 540 / b.width, (e.clientY - b.top) * 360 / b.height]; };
+  svg.addEventListener('pointerdown', e => {
+    const [x, y] = toSvg(e); let best = -1, bd = 24;
+    for (let i = 1; i < N; i++) { const d = Math.hypot(X(S.px[i]) - x, Y(S.py[i]) - y); if (d < bd) { bd = d; best = i; } }
+    if (best < 0) return;
+    S.drag = best; S.tx = (x - OX) / SC; S.ty = (OY - y) / SC;
+    if (svg.setPointerCapture) svg.setPointerCapture(e.pointerId);
+    e.preventDefault(); draw();
+  });
+  svg.addEventListener('pointermove', e => {
+    if (S.drag < 0) return;
+    const [x, y] = toSvg(e);
+    S.tx = (Math.max(10, Math.min(530, x)) - OX) / SC; S.ty = (OY - Math.max(40, Math.min(350, y))) / SC;
+    if (S.mode === 'vellum') { S.px[S.drag] = S.tx; S.py[S.drag] = S.ty; }
+    if (!playing) { step(1 / 60); }
+    draw();
+  });
+  const end = () => { if (S.drag >= 0) { S.drag = -1; draw(); } };
+  svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+
+  let acc = 0, last = 0;
+  const loop = now => {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+    if (playing) { acc += dt; let k = 0; while (acc >= 1 / 60 && k < 3) { step(1 / 60); acc -= 1 / 60; k++; } if (k === 3) acc = 0; draw(); }
+    requestAnimationFrame(loop);
+  };
+  setPlay(playing);
+  drawLegend();
+  draw();
+  requestAnimationFrame(loop);
+}
+</script>
+</figure>
+<h2 id="wire-解力vellum-解约束">Wire 解力，Vellum 解约束</h2>
+<p>把两者的一步并排写：</p>
+<pre class="txt"><code>Wire:
+力/力矩 = f(p, q, v, angvel)              # 弹簧、阻尼
+(v, angvel) = integrate(力/力矩, dt)
+(p, q) = advance(v, angvel, dt)
+
+Vellum（XPBD）:
+(p*, q*) = predict(p, q, v, angvel, dt)   # 先按惯性走
+repeat N 次:
+    (p*, q*) = project(p*, q*, 约束)       # 逐个约束直接改位置（即时回写式约束迭代）
+(v, angvel) = ((p*, q*) − 旧状态) / dt     # 速度由位移反推</code></pre>
+<p>Wire 的刚度由弹簧系数决定，想改位置必须经过力 → 速度 → 位置这条链。Vellum 每次迭代直接把点挪到满足约束的地方，速度是挪完之后算出来的；迭代次数或 substep 不够时约束没解到位，材料看起来就变软。这正是解力和解约束的分界：一个在力那一层施加影响，一个在位置那一层（三种层次的对照见 <a href="layers.html">位置层与速度层</a>，即时回写的写回方式见 <a href="iterate.html">即时回写与冻结旧态</a>）。</p>
+<p>朝向这一层两者没有本质差别。Vellum Hair 维持长度和朝向，包含扭转（扭力会让它屈曲），需要 orient 属性。在位置层的做法里，Wire 的 couple 对应拉伸剪切约束（stretch-shear，限制线段端点与旋转之间的剪切）；Blender 的 XPBD Solver 是这样实现的（待查），Vellum 内部具体怎么写未确认。Vellum String 类型不处理扭转，是不带朝向的绳子。</p>
+<p>点上的朝向 orient 和角速度 angvel 与位置、速度的一一对应关系见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<h2 id="怎么选">怎么选</h2>
+<p>默认用 Vellum：布料、毛发、软体统一一套约束，碰撞和自碰撞好调，能接 groom 工作流。Wire 适合要速度的弯曲弹性效果、可断裂的梁结构（比如倒塌的脚手架）、大片草这类细长物体。</p>
+<h2 id="文献谱系">文献谱系</h2>
+<p>这个模型不是图形学提出的，出自力学：Cosserat 兄弟 1909《Théorie des corps déformables》。引入图形学：Pai 2002 “STRANDS”（Eurographics）。离散实现里最接近 couple 思路的：Spillmann &amp; Teschner 2007 “CoRdE”（SCA）。把带朝向杆放进 XPBD 的论文：“Position and orientation based Cosserat rods”（给 XPBD 加入四元数旋转）。另一条路线 Bergou 2008 “Discrete Elastic Rods”（SIGGRAPH）用中心线加扭转角，不给每个点独立朝向、不可剪切，通常不算带朝向杆；Bertails 2006 “Super-Helices” 用分段螺旋表示。</p>
+<blockquote class="src"><p>原笔记（2 篇）：Wire vs Vellum Hair：解力 vs 解约束、Wire Solver 原理：带朝向杆</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="dop.html"><span>← 09</span>DOP 数据树</a><a class="n" href="pop-step.html"><span>11 →</span>POP 一步的流程</a></nav>
+</main>
+</body>
+</html>

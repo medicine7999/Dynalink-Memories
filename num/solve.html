@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>线性求解：为什么一切都化成 Ax = b · Numerical Analysis 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Numerical Analysis 笔记</a><span class="sp"></span><a href="fem.html" aria-label="上一篇">←</a><span class="dim mono">17 / 22</span><a href="local-iter.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>17</b>　求解　·　引用 4 篇笔记</div><h1>线性求解：为什么一切都化成 Ax = b</h1></div>
+<article>
+<p>计算机解线性方程组 Ax = b 又快又稳：硬件最擅长成批的乘加，步数、误差、解都能事先预测。非线性问题则靠切线迭代，每一步都在切线上解一个线性方程 J Δx = −f，所以隐式积分、约束求解、压力投影最后都落到 Ax = b 上，线性求解器是整个数值计算的底座。</p>
+<p>先把这一页的内容排成一段流水线（补写：把下面几节的做法串成伪代码）：</p>
+<pre class="txt"><code># 线性：一次求解
+x = solve(A, b)                       # 直接拆分：A = L·U → 前代 → 回代，步数固定
+                                      # 迭代：x ← M·x + c，直到残差够小（ρ(M) &lt; 1 才会收敛）
+
+# 非线性：f(x) = 0，套一层切线迭代
+repeat:
+    J  = local_stretch(f, x)          # 局部拉伸矩阵
+    Δx = solve(J, −f(x))              # 每一步都是一个线性方程组
+    α  = line_search(f, x, Δx)        # 可选：离解远时保证 |f| 下降；不用就 α = 1
+    x  = x + α·Δx
+until |f(x)| 足够小</code></pre>
+<h2 id="为什么偏偏是线性">为什么偏偏是线性</h2>
+<p>硬件最擅长的就是它。线性代数拆到底只有一种操作：乘加 a ← a + x·y。矩阵乘向量、点积、消元都是它的循环，而且没有分支，每个元素做的事完全一样，适合 SIMD 和 GPU 上成千上万个线程同时做同一件事；内存访问规整（连续数组、固定步长），缓存和预取效率高；一条 FMA 指令一次完成乘加，CPU 的 AVX-512 一次处理 16 个 float，GPU 的 Tensor Core 一次算一小块矩阵乘加。所以是线性运算的形状正好对上了硬件的形状，吞吐量才这么高。</p>
+<p>要分清两种情况。稠密矩阵乘计算量大、数据复用多，能把 SIMD / Tensor Core 跑满。稀疏矩阵（比如压力的有源平衡方程，每行只有 7 个非零）每读一个数只做一两次乘加，瓶颈在显存 / 内存带宽，而不在算力。稀疏矩阵有成熟的算法：迭代法里的共轭梯度 CG / 带预条件的 PCG（对称正定时用）和多重网格，压力投影用的就是这一类；存储上只存非零元（CSR 等），或者干脆不存矩阵，直接按差分模板算 Ax（matrix-free）。</p>
+<p>步数可预测。直接法（上下三角拆分 LU、对称三角拆分 Cholesky）运算量固定，例如上下三角拆分约 (2/3)n³ 次运算，跑多久事先就知道。共轭梯度在精确算术下 n 步内一定收敛到精确解，实际要几步取决于条件数 κ，预条件的作用就是降低 κ。对比非线性：切线迭代要几步、会不会发散，取决于初值，事先说不准。</p>
+<p>舍入误差可控、可预测。舍入误差不会消失，但它的影响有清楚的上界：</p>
+<pre class="txt"><code>‖δx‖ / ‖x‖ ≲ κ(A) · ε_machine</code></pre>
+<p>误差放大倍数由条件数 κ(A) 决定，事先就能估计。带选主元的上下三角拆分、QR 等算法是”向后稳定”的：算出的解恰好是一个和原问题非常接近的问题的精确解。所以说”有效抑制”不准确，准确的说法是：误差被放大多少是可预测的；κ 很大（病态）时照样会被放大很多。</p>
+<p>解是确定的：方阵满秩（非奇异）时解存在且唯一。非线性方程可能多解、掉进局部最优，或者迭代发散、程序崩溃。</p>
+<p>接近奇异时也有成熟的处理手段：选主元（消元时挑绝对值最大的元素当主元，避免除以接近 0 的数）；预条件（把病态矩阵变得好解）；正则化（用 A + λI 代替 A，把接近奇异的矩阵推离奇异）；秩亏或非方阵时用 SVD / 伪逆求最小二乘解（见<a href="decomp.html">矩阵分解</a>）。流体里的例子：全封闭的 Pyro 容器四面都是定斜率边界，压力矩阵奇异，压力只能确定到差一个常数，处理办法是固定一个参考值或去掉常数分量（见<a href="poisson.html">有源平衡方程</a>）。</p>
+<h2 id="线性迭代">线性迭代</h2>
+<p>迭代：不断重复同一个计算，让结果逐步逼近目标。解 Ax = b 时，把方程改写成不动点形式反复代入：</p>
+<pre class="txt"><code>x⁽ᵏ⁺¹⁾ = M·x⁽ᵏ⁾ + c          收敛条件：M 的谱半径 ρ(M) &lt; 1</code></pre>
+<p>它不是总能收敛。A 严格对角占优时，冻结旧态式和即时回写式都保证收敛；A 对称正定时，即时回写式保证收敛（原文写作”Jacobi / Gauss-Seidel 在 A 对角占优或对称正定时才保证收敛”，这里改正：这两条都是充分条件不是必要条件，而且对称正定只保证即时回写式，冻结旧态式在对称正定矩阵上也可能发散），细节见<a href="diag-dominant.html">对角占优与迭代收敛</a>。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>做法</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>冻结旧态、归并修正式迭代（Jacobi）</td>
+<td>拆成对角 + 其余项，每个分量只用上一轮的值独立更新</td>
+<td>简单、容易并行，但慢</td>
+</tr>
+<tr class="even">
+<td>即时回写式迭代（Gauss-Seidel）</td>
+<td>用本轮已经更新的分量</td>
+<td>通常比冻结旧态式收敛快，但有顺序依赖</td>
+</tr>
+<tr class="odd">
+<td>超量松弛（SOR）</td>
+<td>即时回写式加松弛因子 ω</td>
+<td>ω 选得好能明显加速</td>
+</tr>
+<tr class="even">
+<td>共轭梯度 CG</td>
+<td>对称正定矩阵；等价于最小化 ½xᵀAx − bᵀx</td>
+<td>稀疏对称正定矩阵上很高效；加预条件就是 PCG</td>
+</tr>
+<tr class="odd">
+<td>多重网格 Multigrid</td>
+<td>在粗细网格之间来回</td>
+<td>专治冻结旧态式、即时回写式消不掉的低频误差</td>
+</tr>
+</tbody>
+</table></div>
+<p>为什么这几种方法迭代次数差那么多、Vellum 和 Gas Project 的 Iterations 为什么要随尺寸加，见<a href="local-iter.html">局部迭代</a>。</p>
+<h2 id="非线性迭代每一步都在切线上解线性方程">非线性迭代：每一步都在切线上解线性方程</h2>
+<p>切线迭代（牛顿迭代法）求解非线性方程，每一步都是在切线上求解线性方程 J Δx = −f（原文写作 Ax = b，这里写成它具体解的那个方程）。</p>
+<p>解 f(x) = 0 或 min f(x) 时，每一步在当前点做线性（或二次）近似，解这个近似问题，再挪过去。求根时用局部拉伸矩阵：J Δx = −f(x)。优化时用局部曲率矩阵：H Δx = −∇f。局部曲率矩阵就是梯度的局部拉伸矩阵，所以两者其实是同一个方法用在不同的函数上（见<a href="jacobian.html">局部拉伸矩阵与局部曲率矩阵</a>）。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　对照表还没收超量松弛（SOR）、一阶近似曲率切线迭代（Gauss–Newton）、带阻尼的切线迭代（Levenberg–Marquardt）、近似拉伸矩阵切线迭代（Broyden）这几个名字；这里先按分拣清单的建议名写，你要改就说。</p>
+</blockquote>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>一阶信息</th>
+<th>二阶信息</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>切线迭代（求根）</td>
+<td>局部拉伸矩阵</td>
+<td>—</td>
+<td>收敛快，但要好的初值</td>
+</tr>
+<tr class="even">
+<td>切线迭代（优化）</td>
+<td>梯度</td>
+<td>局部曲率矩阵</td>
+<td>同上</td>
+</tr>
+<tr class="odd">
+<td>一阶近似曲率切线迭代（Gauss–Newton）</td>
+<td>局部拉伸矩阵</td>
+<td>用 JᵀJ 近似局部曲率矩阵</td>
+<td>非线性最小二乘</td>
+</tr>
+<tr class="even">
+<td>带阻尼的切线迭代（Levenberg–Marquardt）</td>
+<td>局部拉伸矩阵</td>
+<td>JᵀJ + λI</td>
+<td>在一阶近似曲率切线迭代和梯度下降之间切换，更稳</td>
+</tr>
+<tr class="odd">
+<td>近似拉伸矩阵切线迭代（Broyden）</td>
+<td>近似局部拉伸矩阵</td>
+<td>—</td>
+<td>不显式计算局部拉伸矩阵，省代价</td>
+</tr>
+<tr class="even">
+<td>梯度下降 Gradient Descent</td>
+<td>只用梯度</td>
+<td>—</td>
+<td>一阶，步进式收敛</td>
+</tr>
+</tbody>
+</table></div>
+<p>两者的关系：非线性每一步都在解线性方程组。反过来看，线性系统 Ax − b 的局部拉伸矩阵就是 A 本身，切线迭代对它一步就到。把非线性问题拆成一串线性方程组，就能把上一节那些好处全部用上。</p>
+<figure class="f-na-solve box"><span class="tag">图 · 每一步都在切线上解线性方程</span>
+<style>
+.f-na-solve{margin:2.2em 0;padding:34px 20px 18px}
+.f-na-solve svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-na-solve .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-na-solve button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-na-solve button:hover{border-color:var(--acc);color:var(--acc)}
+.f-na-solve button.main,.f-na-solve button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-na-solve .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-na-solve .ro span{display:block;color:var(--mute)}
+.f-na-solve .tg{fill:var(--accfill)}
+.f-na-solve .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-na-solve .ax{stroke:var(--rule);stroke-width:1}
+.f-na-solve .tk{stroke:var(--rule);stroke-width:1}
+.f-na-solve .tl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-na-solve .mt{font:italic 13px Georgia,"Times New Roman",serif;fill:var(--mute)}
+.f-na-solve .zh{font:12px sans-serif;fill:var(--mute)}
+.f-na-solve .c1{fill:none;stroke:var(--acc);stroke-width:1.8}
+.f-na-solve .c2{fill:none;stroke:var(--hin);stroke-width:1.8}
+.f-na-solve .l1{stroke:var(--acc);stroke-width:1.1;stroke-dasharray:5 4;opacity:.9}
+.f-na-solve .l2{stroke:var(--hin);stroke-width:1.1;stroke-dasharray:5 4;opacity:.9}
+.f-na-solve .rt{fill:none;stroke:var(--hfl);stroke-width:1.4}
+.f-na-solve .pth{fill:none;stroke:var(--ink);stroke-width:1;opacity:.45}
+.f-na-solve .pd{fill:var(--mute)}
+.f-na-solve .cur{fill:var(--ink)}
+.f-na-solve .st{fill:var(--acc);stroke:var(--accink);stroke-width:1.5;cursor:grab;touch-action:none;filter:drop-shadow(0 0 4px var(--glow))}
+.f-na-solve .hit{fill:transparent;cursor:grab;touch-action:none}
+.f-na-solve .tgt{fill:none;stroke:var(--acc);stroke-width:1.5}
+.f-na-solve .seg{stroke:var(--acc);stroke-width:1;opacity:.6}
+.f-na-solve .tr{fill:var(--faint)}
+.f-na-solve .acc{fill:var(--acc)}
+.f-na-solve .ldr{stroke:var(--acc);stroke-width:.8;fill:none}
+</style>
+<svg viewBox="0 0 540 350" role="img" aria-label="两条零值曲线的交点是方程组的根；从当前点出发，两个方程各自线性化成一条虚直线，两条直线的交点就是切线迭代的下一步">
+<defs><clipPath id="f-na-solve-clip"><rect x="0" y="0" width="540" height="326"/></clipPath></defs>
+<g class="f-na-solve-st"></g>
+<g class="f-na-solve-dy" clip-path="url(#f-na-solve-clip)"></g>
+<g class="f-na-solve-ov"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" data-op="one">走一步</button>
+<button type="button" data-op="ten">走 10 步</button>
+<button type="button" data-op="reset">回到起点</button>
+<button type="button" data-op="ls">线搜索：关</button>
+<button type="button" data-op="far">换个远的起点</button>
+</div>
+<p class="ro" id="f-na-solve-ro"></p>
+<figcaption>紫色实线是 f₁ = 0，蓝色实线是 f₂ = 0，两线交点（绿圈）是方程组的根。从当前点出发，把两个方程各自线性化，各得一条虚直线（f₁ 和 f₂ 在这点的切线近似为 0 的地方）；两条直线的交点就是解 J·Δx = −f 得到的下一步，这就是"每一步都在切线上解线性方程"。线搜索关着时从默认起点走，点会来回乱跳；打开线搜索，步子太大就减半（小灰点是试过的位置），两三步就进了根附近，之后每步误差的位数翻倍。紫色起点可以拖动。</figcaption>
+<script>
+{
+/*CORE*/
+const K = 2.2, C0 = 0.4, B = 0.6, Q = 0.12;
+function F(x, y) { return [Math.atan(K * (x - C0)) + B * y, y - Q * x * x + 0.5]; }
+function J(x, y) { const t = K * (x - C0); return [[K / (1 + t * t), B], [-2 * Q * x, 1]]; }
+function nrm(f) { return Math.hypot(f[0], f[1]); }
+function newton(p, ls) {                       // 一步切线迭代：解 J·Δx = −f，可选线搜索（步长减半，直到 |f| 够下降）
+  const f = F(p[0], p[1]), j = J(p[0], p[1]);
+  const det = j[0][0] * j[1][1] - j[0][1] * j[1][0];
+  const dx = (-f[0] * j[1][1] + f[1] * j[0][1]) / det, dy = (-f[1] * j[0][0] + f[0] * j[1][0]) / det;
+  const n0 = nrm(f), tried = [];
+  let a = 1;
+  if (ls && n0 > 1e-13) {
+    while (a > 1 / 64 && nrm(F(p[0] + a * dx, p[1] + a * dy)) >= (1 - 0.5 * a) * n0) { tried.push(a); a /= 2; }
+  }
+  return { f, j, det, d: [dx, dy], a, tried, next: [p[0] + a * dx, p[1] + a * dy] };
+}
+/*CORE-END*/
+
+const root = document.querySelector('.f-na-solve');
+const svg = root.querySelector('svg');
+const st = root.querySelector('.f-na-solve-st'), dy = root.querySelector('.f-na-solve-dy'), ov = root.querySelector('.f-na-solve-ov');
+const ro = root.querySelector('#f-na-solve-ro');
+const X = x => 270 + x * 48, Y = y => 175 - y * 55;
+const XI = sx => (sx - 270) / 48, YI = sy => (175 - sy) / 55;
+const STARTS = [[1.5, 0], [2.2, 1.5], [3.2, -1.5], [-2.5, 1.5]];
+let si = 0, start = STARTS[0].slice(), path, ls = false, last = null;
+
+function tw(s) { let w = 0; for (const c of s) w += c.charCodeAt(0) > 255 ? 11.5 : 7; return w; }
+function tag(x, y, s) { const w = tw(s) + 12; return `<rect class="tg" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="18"/><text class="tt" x="${(x + 6).toFixed(1)}" y="${(y + 13).toFixed(1)}">${s}</text>`; }
+function poly(fn, cls) {
+  let d = '', pen = false;
+  for (let x = -5.8; x <= 5.8; x += 0.04) {
+    const y = fn(x), sy = Y(y);
+    if (sy < -40 || sy > 380) { pen = false; continue; }
+    d += (pen ? 'L' : 'M') + X(x).toFixed(1) + ' ' + sy.toFixed(1); pen = true;
+  }
+  return `<path class="${cls}" d="${d}"/>`;
+}
+function staticLayer() {
+  let s = `<line class="ax" x1="0" x2="540" y1="${Y(0)}" y2="${Y(0)}"/><line class="ax" x1="${X(0)}" x2="${X(0)}" y1="0" y2="326"/>`;
+  for (let i = -5; i <= 5; i++) if (i) s += `<line class="tk" x1="${X(i)}" x2="${X(i)}" y1="${Y(0) - 3}" y2="${Y(0) + 3}"/><text class="tl" x="${X(i)}" y="${Y(0) + 15}" text-anchor="middle">${i}</text>`;
+  for (let j = -2; j <= 2; j++) if (j) s += `<line class="tk" x1="${X(0) - 3}" x2="${X(0) + 3}" y1="${Y(j)}" y2="${Y(j)}"/><text class="tl" x="${X(0) - 7}" y="${Y(j) + 4}" text-anchor="end">${j}</text>`;
+  s += `<text class="mt" x="530" y="${Y(0) - 6}" text-anchor="end">x</text><text class="mt" x="${X(0) + 6}" y="14">y</text>`;
+  s += poly(x => -Math.atan(K * (x - C0)) / B, 'c1') + poly(x => Q * x * x - 0.5, 'c2');
+  s += `<text class="mt" x="148" y="33">f₁ = 0</text><text class="mt" x="530" y="104" text-anchor="end">f₂ = 0</text>`;
+  for (const r of [[0.5297, -0.4663], [-4.9813, 2.4776]]) s += `<circle class="rt" cx="${X(r[0]).toFixed(1)}" cy="${Y(r[1]).toFixed(1)}" r="7"/>`;
+  s += `<text class="zh" x="${X(0.53) + 10}" y="${Y(-0.47) + 18}">根</text><text class="zh" x="${X(-4.98) + 10}" y="${Y(2.48) + 4}">根</text>`;
+  s += `<line class="ax" x1="0" x2="540" y1="326" y2="326"/>`;
+  s += `<text class="mt" x="8" y="343">f₁ = atan(2.2(x − 0.4)) + 0.6y　　f₂ = y − 0.12x² + 0.5</text>`;
+  st.innerHTML = s;
+}
+function lineThrough(p, g, fv, cls) {              // 线性化：fv + g·(q − p) = 0，画成一条直线
+  const c = g[0] * p[0] + g[1] * p[1] - fv;
+  let a, b;
+  if (Math.abs(g[1]) > Math.abs(g[0])) { a = [-6, (c + 6 * g[0]) / g[1]]; b = [6, (c - 6 * g[0]) / g[1]]; }
+  else { a = [(c + 3.5 * g[1]) / g[0], -3.5]; b = [(c - 3.5 * g[1]) / g[0], 3.5]; }
+  const ok = v => isFinite(v) && Math.abs(v) < 1e4;
+  if (!ok(a[0]) || !ok(a[1]) || !ok(b[0]) || !ok(b[1])) return '';
+  return `<line class="${cls}" x1="${X(a[0]).toFixed(1)}" y1="${Y(a[1]).toFixed(1)}" x2="${X(b[0]).toFixed(1)}" y2="${Y(b[1]).toFixed(1)}"/>`;
+}
+function clampPt(p) { const sx = X(p[0]), sy = Y(p[1]); const cx = Math.min(532, Math.max(8, sx)), cy = Math.min(318, Math.max(8, sy)); return [cx, cy, cx !== sx || cy !== sy]; }
+function reset() { path = [start.slice()]; last = null; draw(); }
+function step() {
+  const p = path[path.length - 1];
+  if (nrm(F(p[0], p[1])) < 1e-14 || path.length > 60) return;
+  last = newton(p, ls);
+  if (!isFinite(last.next[0]) || !isFinite(last.next[1])) return;
+  path.push(last.next); draw();
+}
+function draw() {
+  const p = path[path.length - 1], pre = newton(p, ls);
+  let s = '', o = '';
+  s += `<path class="pth" d="${path.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join('')}"/>`;
+  path.slice(1, -1).forEach(q => { const c = clampPt(q); s += `<circle class="pd" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="2.6"/>`; });
+  if (nrm(pre.f) > 1e-9 && isFinite(pre.det) && Math.abs(pre.det) > 1e-12) {
+    s += lineThrough(p, pre.j[0], pre.f[0], 'l1') + lineThrough(p, pre.j[1], pre.f[1], 'l2');
+    const full = [p[0] + pre.d[0], p[1] + pre.d[1]], cf = clampPt(full), cp = clampPt(p);
+    s += `<line class="seg" x1="${cp[0].toFixed(1)}" y1="${cp[1].toFixed(1)}" x2="${cf[0].toFixed(1)}" y2="${cf[1].toFixed(1)}"/>`;
+    pre.tried.forEach(a => { const t = clampPt([p[0] + a * pre.d[0], p[1] + a * pre.d[1]]); s += `<circle class="tr" cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="2.4"/>`; });
+    if (pre.a < 1) { const t = clampPt(pre.next); s += `<circle class="acc" cx="${t[0].toFixed(1)}" cy="${t[1].toFixed(1)}" r="3"/>`; }
+    s += `<circle class="tgt" cx="${cf[0].toFixed(1)}" cy="${cf[1].toFixed(1)}" r="6"/>`;
+    if (!cf[2]) {
+      const lx = cf[0] > 400 ? cf[0] - 90 : cf[0] + 14, ly = cf[1] < 40 ? cf[1] + 10 : cf[1] - 28;
+      o += `<path class="ldr" d="M${cf[0].toFixed(1)} ${cf[1].toFixed(1)}L${(lx + (cf[0] > 400 ? 76 : 0)).toFixed(1)} ${(ly + 9).toFixed(1)}"/>` + tag(lx, ly, '切线交点');
+    } else o += `<text class="zh" x="${cf[0] > 270 ? 528 : 12}" y="${cf[1] > 175 ? 316 : 22}" text-anchor="${cf[0] > 270 ? 'end' : 'start'}">交点在视野外</text>`;
+  }
+  const c0 = clampPt(path[0]);
+  s += `<circle class="st" cx="${c0[0].toFixed(1)}" cy="${c0[1].toFixed(1)}" r="7"/>`;
+  if (path.length > 1) { const c = clampPt(p); s += `<circle class="cur" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4.5"/>`; if (c[2]) o += `<text class="zh" x="${c[0] > 270 ? 528 : 12}" y="${c[1] > 175 ? 300 : 38}" text-anchor="${c[0] > 270 ? 'end' : 'start'}">当前点在视野外</text>`; }
+  o += `<circle class="hit" cx="${c0[0].toFixed(1)}" cy="${c0[1].toFixed(1)}" r="16"/>`;
+  dy.innerHTML = s; ov.innerHTML = o;
+  const fx = v => (Math.abs(v) < 1e4 ? v.toFixed(3) : v.toExponential(1));
+  const jj = pre.j.map(r => r.map(v => v.toFixed(2)).join(' ')).join('; ');
+  const lsTxt = last ? (ls ? `上一步线搜索 α = ${last.a === 1 ? '1' : '1/' + Math.round(1 / last.a)}${last.tried.length ? '（试过 ' + last.tried.map(a => a === 1 ? '1' : '1/' + Math.round(1 / a)).join('、') + ' 都不够下降）' : '（全步就够）'}` : '线搜索关：每步都走全步 α = 1') : (ls ? '线搜索开：全步不下降就减半' : '线搜索关：每步都走全步 α = 1');
+  ro.innerHTML = `第 ${path.length - 1} 步　x = (${fx(p[0])}, ${fx(p[1])})　|f| = ${nrm(F(p[0], p[1])).toExponential(2)}` +
+    `<span>J = [${jj}]　解 J·Δx = −f 得 Δx = (${fx(pre.d[0])}, ${fx(pre.d[1])})</span><span>${lsTxt}</span>`;
+}
+function toWorld(e) { const r = svg.getBoundingClientRect(); const sx = (e.clientX - r.left) * 540 / (r.width || 540), sy = (e.clientY - r.top) * 350 / (r.height || 350); return [Math.max(-5.4, Math.min(5.4, XI(sx))), Math.max(-2.7, Math.min(2.7, YI(sy)))]; }
+let drag = false;
+ov.addEventListener('pointerdown', e => { if (!e.target.classList || !e.target.classList.contains('hit')) return; drag = true; if (ov.setPointerCapture) try { ov.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault(); });
+ov.addEventListener('pointermove', e => { if (!drag) return; start = toWorld(e); reset(); });
+const end = () => { drag = false; };
+ov.addEventListener('pointerup', end); ov.addEventListener('pointercancel', end);
+root.querySelector('.ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const op = b.dataset.op;
+  if (op === 'one') step();
+  else if (op === 'ten') { for (let k = 0; k < 10; k++) step(); }
+  else if (op === 'reset') reset();
+  else if (op === 'ls') { ls = !ls; b.classList.toggle('on', ls); b.textContent = '线搜索：' + (ls ? '开' : '关'); reset(); }
+  else if (op === 'far') { si = (si + 1) % STARTS.length; start = STARTS[si].slice(); reset(); }
+});
+staticLayer(); reset();
+}
+</script>
+</figure>
+<h2 id="线搜索控制步长不是必须的">线搜索：控制步长，不是必须的</h2>
+<p>线搜索（line search）是为了保证数值算法的稳定性和收敛性而对步长进行控制的策略。仅靠局部模型（局部逐阶多项式逼近，或者纯粹的切线迭代一步）算出的步长，不一定能让目标函数值下降；线搜索沿这一步的方向找一个确保函数值下降的步长，换来稳定性和全局收敛。用到它的方法有最速下降、共轭梯度、近似曲率切线迭代（拟牛顿）、切线迭代。</p>
+<p>原页写”基于梯度的迭代方法每一步都需要调用 line-search 来确定”，你在旁边批了一句：“不是必须的”。照你的批注改：线性共轭梯度的步长有解析式，不用搜；切线迭代在解附近可以直接走全步（α = 1），这时收敛最快；线搜索主要是为了离解远、局部模型不可信时也能收敛。原页”在陡峭区域小步、平缓区域大步”一句删掉（步长大小由下降条件决定，不按陡缓分）；末尾那段残缺的”2. 数值方法层”跨层对照图也删掉，第 1 层缺失，“直接受限于 GPU 无分支架构的强制约束”说得过头：GPU 能分支，只是同一组线程走不同分支时有代价。</p>
+<h2 id="在模拟里对应什么">在模拟里对应什么</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>方法</th>
+<th>解什么</th>
+<th>例子</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>冻结旧态 / 即时回写 / PCG / 多重网格</td>
+<td>有源平衡方程</td>
+<td>FLIP / Pyro 压力投影（见<a href="poisson.html">有源平衡方程</a>）</td>
+</tr>
+<tr class="even">
+<td>迭代投影</td>
+<td>逐个满足约束</td>
+<td>XPBD 的 constraint solver</td>
+</tr>
+<tr class="odd">
+<td>隐式时间积分</td>
+<td>每一步解一个（非）线性方程</td>
+<td>隐式黏性、终点斜率一步法（backward Euler）的有限元</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="残差不是误差">残差不是误差</h2>
+<p>残差 r = b − Ax 量”方程差多少”，误差 e = x* − x 量”解差多少”，两者的关系是 r = Ae。残差也不是损失的梯度：最小二乘里梯度 = Jᵀr。同一个量在不同领域的叫法：数值分析叫残差（Residual），图形和物理模拟叫约束违背量（Constraint Violation），机器学习和信号处理里是损失里被平方的那一项（预测误差）。迭代求解器判断停不停，看的是残差，因为 x* 不知道。</p>
+<p>原页按四层给术语归位：条件数、谱半径、复杂度属于数值方法层里的分析子层，不和物理、数学混；直接法 / 迭代法、共轭梯度、GMRES 这些求解方法属于数值方法层（来自数值分析中的”数值线性代数”一章）。</p>
+<blockquote class="src"><p>原笔记（4 篇）：线性方程组解法、迭代Iteration、牛顿迭代法、线性搜索</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="fem.html"><span>← 16</span>有限元刚度矩阵</a><a class="n" href="local-iter.html"><span>18 →</span>局部迭代：信息传播距离与迭代次数</a></nav>
+</main>
+</body>
+</html>

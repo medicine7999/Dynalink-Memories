@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bullet 约束种类与参数 · 约束动力学笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-step.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="build-graph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>06</b>　Bullet　·　引用 5 篇笔记</div><h1>Bullet 约束种类与参数</h1></div>
+<article>
+<p>一条约束就是一个两点 polygon：两个点是锚点，这条 prim 是约束本身。用哪种约束由 <code>constraint_name</code> 匹配 Relationship 节点的 Data Name 决定，约束哪类自由度由 <code>constraint_type</code> 决定——name 选种类，type 选自由度。Bullet 下真正独立的种类是 Glue、Hard、Soft、Cone Twist、Slider、Spring；Pin、Hinge 是用 Hard 拼的，Motor 是挂在 Hard 和 Cone Twist 上的参数组。</p>
+<h2 id="一条约束长什么样">一条约束长什么样</h2>
+<p>两点 polygon 必须保留，删掉 prim 就等于删掉约束。（用户在这句旁批注”存疑”。可以这样确认：在 SOP Solver 里删一个约束 prim，看下一帧两块是否分开。）</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>层级</th>
+<th>属性</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Point（锚点）</td>
+<td><code>name</code> <code>P</code> <code>orient</code> <code>anchor_id</code> <code>anchor_type</code> <code>condof</code> <code>condir</code> <code>v</code> <code>w</code></td>
+<td>挂在哪个物体、挂在哪、朝向、裁剪哪些自由度</td>
+</tr>
+<tr class="even">
+<td>Primitive（约束）</td>
+<td><code>constraint_name</code> <code>constraint_type</code> <code>next_constraint_name</code> 以及 <code>strength</code> <code>stiffness</code> 等参数覆盖</td>
+<td>用哪种约束、约束哪类自由度、参数逐条调整</td>
+</tr>
+<tr class="odd">
+<td>Primitive（solver 回写）</td>
+<td><code>force</code> <code>distance</code> <code>torque</code> <code>angle</code> <code>impact</code>，以及 <code>broken</code> 组</td>
+<td>上一步的受力和状态，用来在 SOP Solver 里做断裂逻辑</td>
+</tr>
+</tbody>
+</table></div>
+<p>参数覆盖规则：prim 上和约束参数同名的属性，float 类型是乘以 Relationship 节点上的参数值，其他类型是直接覆盖。</p>
+<h2 id="最容易混的两个属性">最容易混的两个属性</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>属性</th>
+<th>取值</th>
+<th>决定什么</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>constraint_name</code></td>
+<td>Relationship 节点的 Data Name，如 Glue、Hard、Soft、ConeTwist</td>
+<td>用哪种约束。名字匹配不到就不创建约束</td>
+</tr>
+<tr class="even">
+<td><code>constraint_type</code></td>
+<td><code>position</code> / <code>rotation</code> / <code>all</code>，缺省为 <code>position</code></td>
+<td>约束哪类自由度：只管位置、只管旋转、或两者</td>
+</tr>
+</tbody>
+</table></div>
+<p>两者都可以在 SOP Solver 里动态修改；<code>next_constraint_name</code> 用于断开瞬间切换种类（如 glue 断开后变 soft）。</p>
+<h2 id="锚点的四种类型">锚点的四种类型</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>类型</th>
+<th>触发条件</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>World Space</td>
+<td><code>name</code> 为空</td>
+<td>固定在世界坐标 <code>P</code>。Bullet 的 glue 不支持世界锚点。<code>name</code> 写错（非空但无效）会直接跳过这条约束</td>
+</tr>
+<tr class="even">
+<td>Relative Offset</td>
+<td><code>name</code> 有效，<code>anchor_id</code> 为 -1 或不存在</td>
+<td>相对物体质心的偏移，随物体旋转。约束网络默认就是这种</td>
+</tr>
+<tr class="odd">
+<td>Point</td>
+<td><code>name</code> 有效，<code>anchor_id</code> 指向有效点或顶点</td>
+<td>绑定到物体几何上的某个点；<code>anchor_type</code> 设为 vertex 时按顶点号找。几何拓扑会变时用 <code>anchor_pid</code> / <code>anchor_vid</code> 匹配</td>
+</tr>
+<tr class="even">
+<td>Agent</td>
+<td><code>anchor_type</code> 为 agent</td>
+<td>挂到 agent 骨骼的某个 transform，用 <code>local_P</code> / <code>local_orient</code> 定位</td>
+</tr>
+</tbody>
+</table></div>
+<p>锚点类型只决定”挂在哪里”，和约束的是位置还是旋转无关。约束线怎么生成见 <a href="build-graph.html">约束图怎么建</a>，约束数据怎么挂进 DOP 见 <a href="dop.html">DOP 数据树</a>。</p>
+<h2 id="bullet-下可用的约束种类">Bullet 下可用的约束种类</h2>
+<p>先看自由度：一个刚体在三维空间里有 6 个自由度（3 个平移、3 个旋转）。约束做的事就是给每个自由度选一种状态：锁死（范围为 0）、自由（不限制）、限位（在 lowerLimit 到 upperLimit 之间）。各种约束就是这 6 个自由度上三种状态的不同组合。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>种类</th>
+<th>本质</th>
+<th>关键参数</th>
+<th>会自动断吗</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Glue</td>
+<td>强度范围内把几块视为一个复合刚体，不走约束方程</td>
+<td><code>strength</code>、half-life、传播次数</td>
+<td>会。<code>impact</code> 是累积冲量（随传播和半衰期变化），超过 <code>strength</code> 即断，进入 broken 组</td>
+<td>破碎</td>
+</tr>
+<tr class="even">
+<td>Hard</td>
+<td>两端锚点必须重合，冲量求解</td>
+<td>rest length、CFM、ERP、Angular Motor</td>
+<td>不会（需 SOP Solver 删 prim）</td>
+<td>刚性连接、pin、hinge</td>
+</tr>
+<tr class="odd">
+<td>Soft</td>
+<td>隐式弹簧，用频率和阻尼比描述，与质量无关</td>
+<td>stiffness（Hz）、damping ratio、plasticity</td>
+<td>不会</td>
+<td>可弯曲、可永久形变的连接</td>
+</tr>
+<tr class="even">
+<td>Cone Twist</td>
+<td>独立的约束种类，旋转限制在椭圆锥内，用摆动 + 扭转描述</td>
+<td>max twist / out / up、softness、bias、relaxation、平移范围、Motor</td>
+<td>不会自己断（用户批注：“其实可以断裂的”）</td>
+<td>布娃娃关节、链条、车轮</td>
+</tr>
+<tr class="odd">
+<td>Slider</td>
+<td>独立的约束种类，沿一根轴的相对运动</td>
+<td>沿轴的平移/旋转范围</td>
+<td>不会</td>
+<td>活塞、滑轨</td>
+</tr>
+<tr class="even">
+<td>Spring</td>
+<td>显式线性弹簧 F = k·x，刚度与质量相关</td>
+<td>strength、damping、rest length</td>
+<td>不会</td>
+<td>Bullet 下一般改用 Soft，更稳定</td>
+</tr>
+</tbody>
+</table></div>
+<p>关于用户那条”其实可以断裂的”批注，两句话合起来才完整：Bullet 只会自动打断 Glue；Cone Twist、Hard 等不会自己断，但可以在 DOP 里的 SOP Solver 按回写的 <code>angle</code>、<code>torque</code> 自己删掉 prim 来断开，做法见 <a href="breaking.html">断裂与阈值</a>。</p>
+<p>Soft 底层对应的是 Bullet 的 <code>btGeneric6DofSpring2Constraint</code>，面板上 Stiffness 默认 10、Damping Ratio 默认 1（1 对应临界阻尼）（待查）。和 Hard 的区别是：Hard 让你通过 CFM / ERP 间接调硬度，Soft 把这层换算藏在后台，直接用刚度和阻尼比来调。CFM 和 ERP 在矩阵里加在哪见 <a href="matrix.html">约束的矩阵形式</a>。</p>
+<figure class="f-bullet-types box"><span class="tag">图 · 约束锁哪些自由度</span>
+<style>
+.f-bullet-types{margin:2.2em 0;padding:34px 20px 18px}
+.f-bullet-types svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.f-bullet-types .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-bullet-types button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-bullet-types button:hover{border-color:var(--acc);color:var(--acc)}
+.f-bullet-types button.main,.f-bullet-types button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-bullet-types input[type=range]{accent-color:var(--acc)}
+.f-bullet-types label{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);display:flex;align-items:center;gap:6px}
+.f-bullet-types .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-bullet-types .ro span{display:block;color:var(--mute)}
+.f-bullet-types .it{cursor:pointer}
+.f-bullet-types .it rect{fill:transparent;stroke:none}
+.f-bullet-types .it:hover rect{fill:var(--hov)}
+.f-bullet-types .it.on rect{fill:var(--hov)}
+.f-bullet-types .it .bar{fill:transparent}
+.f-bullet-types .it.on .bar{fill:var(--acc)}
+.f-bullet-types .it text.nm{font:12.5px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-bullet-types .it.on text.nm{fill:var(--acc);font-weight:600}
+.f-bullet-types .it text.sb{font:11px system-ui,sans-serif;fill:var(--mute)}
+.f-bullet-types .it:focus{outline:none}
+.f-bullet-types .it:focus-visible rect{stroke:var(--acc);stroke-width:1}
+.f-bullet-types .sep{stroke:var(--line);stroke-width:1}
+.f-bullet-types .bA{fill:var(--plane);stroke:var(--ink);stroke-width:1.2}
+.f-bullet-types .bB{fill:var(--plane);stroke:var(--ink);stroke-width:1.2;cursor:grab}
+.f-bullet-types .bTop{fill:var(--hov);stroke:var(--ink);stroke-width:1}
+.f-bullet-types .hat{stroke:var(--faint);stroke-width:1}
+.f-bullet-types .com{fill:var(--ink)}
+.f-bullet-types .anc{fill:none;stroke:var(--acc);stroke-width:1.5}
+.f-bullet-types .ancd{fill:var(--acc)}
+.f-bullet-types .cone{fill:var(--hov);stroke:var(--acc);stroke-width:1;stroke-dasharray:4 3}
+.f-bullet-types .rail{stroke:var(--acc);stroke-width:1.2}
+.f-bullet-types .lim{stroke:var(--acc);stroke-width:2}
+.f-bullet-types .res{stroke:var(--hbd);stroke-width:1.2;stroke-dasharray:3 3}
+.f-bullet-types .tgt{fill:none;stroke:var(--hbd);stroke-width:1.2}
+.f-bullet-types .spr{fill:none;stroke:var(--hin);stroke-width:1.4}
+.f-bullet-types .seam{stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3}
+.f-bullet-types .hull{fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:6 4}
+.f-bullet-types .hd{fill:none;stroke:var(--mute);stroke-width:1}
+.f-bullet-types .lt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-bullet-types .cn{font:12px system-ui,sans-serif;fill:var(--mute)}
+.f-bullet-types .mi{font:italic 13px Georgia,serif;fill:var(--mute)}
+.f-bullet-types .tb{fill:var(--accfill)}
+.f-bullet-types .tl{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-bullet-types .ld{stroke:var(--acc);stroke-width:.8}
+.f-bullet-types .cell rect{stroke-width:1}
+.f-bullet-types .cell.try rect{stroke-width:2.2}
+.f-bullet-types .cell .h{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-bullet-types .cell .s{font:600 12px system-ui,sans-serif}
+.f-bullet-types .k-lock rect{fill:var(--hbd);fill-opacity:.08;stroke:var(--hbd)} .f-bullet-types .k-lock .s{fill:var(--hbd)}
+.f-bullet-types .k-free rect{fill:var(--hfl);fill-opacity:.08;stroke:var(--hfl)} .f-bullet-types .k-free .s{fill:var(--hfl)}
+.f-bullet-types .k-lim rect{fill:var(--hov);stroke:var(--acc)} .f-bullet-types .k-lim .s{fill:var(--acc)}
+.f-bullet-types .k-tbd rect{fill:none;stroke:var(--mute);stroke-dasharray:3 3} .f-bullet-types .k-tbd .s{fill:var(--mute)}
+.f-bullet-types .k-soft rect{fill:var(--hin);fill-opacity:.08;stroke:var(--hin);stroke-dasharray:5 2} .f-bullet-types .k-soft .s{fill:var(--hin)}
+.f-bullet-types .k-glue rect{fill:var(--accfill);fill-opacity:.16;stroke:var(--acc)} .f-bullet-types .k-glue .s{fill:var(--acc)}
+</style>
+<svg viewBox="0 0 540 360" role="img" aria-label="左边选约束种类，右边两块刚体用该约束相连，拖动右边那块看哪些自由度被锁住；下面六格显示三个平移、三个旋转的状态">
+<g id="f-bullet-types-list"></g>
+<line class="sep" x1="110" y1="12" x2="110" y2="254"/>
+<g id="f-bullet-types-stage"></g>
+<g id="f-bullet-types-cells"></g>
+</svg>
+<div class="ctl">
+<button type="button" class="main" id="f-bullet-types-demo">暂停演示</button>
+<button type="button" id="f-bullet-types-reset">复位</button>
+<label>扭转（绕 B 的长轴，出纸面） <input type="range" id="f-bullet-types-tw" min="-60" max="60" step="1" value="0"><b id="f-bullet-types-twv">0°</b></label>
+</div>
+<p class="ro" id="f-bullet-types-ro"></p>
+<figcaption>左边选约束种类，右边 A 固定、B 用这条约束挂在 A 上，紫色圆圈是锚点。拖 B（或看自动演示）：能跟着走的方向就是自由，走到边界停下的是限位，完全不动的是锁死；红色虚线是被约束挡掉的那部分拖动。纸面只画得出两个平移和绕 z 的转动，绕 B 长轴的扭转用下面的滑块试。下方六格是 3 个平移、3 个旋转的状态（x 沿 B 的轴，z 出纸面）；Slider 的旋转笔记里未核实，标"待查"。</figcaption>
+<script>
+{
+const R = document.querySelector('.f-bullet-types');
+const S = R.querySelector('svg');
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => R.querySelector('#f-bullet-types-' + id);
+const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const tx = (g, a, s) => { const t = el('text', a, g); t.textContent = s; return t; };
+const tag = (g, x, y, s) => { const w = [...s].reduce((a, c) => a + (c.charCodeAt(0) > 0x2e80 ? 11.6 : 6.9), 0) + 12; el('rect', { class: 'tb', x, y: y - 13, width: w, height: 18 }, g); tx(g, { class: 'tl', x: x + 6, y }, s); return w; };
+const D2R = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------------- 每种约束的数据（来自本页笔记）
+const T = {
+  pin: { nm: 'Pin', sb: '用 Hard 拼', dof: ['lock', 'lock', 'lock', 'free', 'free', 'free'],
+    hou: 'constraint_name = Hard　constraint_type = position　condof = 3（不能平移）',
+    ess: 'Pin（球铰）= Hard + position：锚点必须重合，位置锁死，旋转自由', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+  hinge: { nm: 'Hinge', sb: '用 Hard 拼', dof: ['lock', 'lock', 'lock', 'lock', 'lock', 'free'],
+    hou: '两条 prim：Hard + position + condof 3；Hard + rotation + condof 2，condir = 转轴（这里是 z）',
+    ess: 'Hinge（合页）用 Hard 拼：位置锁死，旋转只留绕转轴一个；也可以沿转轴放两个 pin', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+  slider: { nm: 'Slider', sb: '独立种类', dof: ['lim', 'lock', 'lock', 'tbd', 'tbd', 'tbd'],
+    hou: 'constraint_name = Slider（Slider 关系节点的 Data Name）　constraint_type / condof：笔记未写（待查）',
+    ess: '独立种类：沿一根轴的相对运动，有平移范围；只为真正限制的自由度建方程。旋转是否全锁未核实（待查）', brk: '不会自己断' },
+  cone: { nm: 'Cone Twist', sb: '独立种类', dof: ['lock', 'lock', 'lock', 'lim', 'lim', 'lim'],
+    hou: 'constraint_name = ConeTwist　constraint_type / condof：笔记未写（待查）　参数 max twist / out / up',
+    ess: '独立种类：旋转限制在椭圆锥内，拆成摆动 + 扭转（四元数），大角度也稳定；也可设平移范围，这里设为 0', brk: '不会自己断；可按回写的 angle、torque 在 SOP Solver 里删 prim' },
+  hard: { nm: 'Hard', sb: '全锁', dof: ['lock', 'lock', 'lock', 'lock', 'lock', 'lock'],
+    hou: 'constraint_name = Hard　constraint_type = all　condof = 3（位置、旋转都不能动）',
+    ess: 'Hard 全锁：3 个平移 + 3 个旋转都要满足，求解量最大；软硬通过 CFM / ERP 间接调', brk: '不会自己断，要在 SOP Solver 里删 prim' },
+  soft: { nm: 'Soft', sb: '隐式弹簧', dof: ['soft', 'soft', 'soft', 'soft', 'soft', 'soft'],
+    hou: 'constraint_name = Soft　constraint_type = all（示例）　参数 stiffness（Hz）、damping ratio、plasticity',
+    ess: 'Soft：锁住的方向换成隐式弹簧，用频率和阻尼比描述，与质量无关；松手会弹回（图里用 1.5 Hz、阻尼比 0.3 示意）', brk: '不会自己断' },
+  glue: { nm: 'Glue', sb: '合成复合体', dof: ['glue', 'glue', 'glue', 'glue', 'glue', 'glue'],
+    hou: 'constraint_name = Glue　参数 strength、half-life、传播次数',
+    ess: 'Glue 不是约束方程：在强度范围内把 A、B 合成一个复合刚体，一起平移一起转；拖哪块都是整体在动', brk: '会：impact 是累积冲量，超过 strength 即断，进 broken 组' } };
+const ORDER = ['pin', 'hinge', 'slider', 'cone', 'hard', 'soft', 'glue'];
+const KS = { lock: '锁死', free: '自由', lim: '限位', tbd: '待查', soft: '软锁', glue: '合体' };
+const DOFN = ['平移 x', '平移 y', '平移 z', '旋转 x', '旋转 y', '旋转 z'];
+const CONE = 30, TWMAX = 20, SL = [-4, 80];
+
+// ---------------- 几何（与 DOM 无关）
+const PIV = [290, 130], BL0 = 6, BL1 = 156, BH = 16, A0 = [160, 112, 124, 36];
+// pose：B 的锚点位置 p、转角 th（弧度）、扭转 tw（度）；Glue 时 off 平移整个复合体
+const rest = () => ({ p: [PIV[0], PIV[1]], th: 0, tw: 0, off: [0, 0] });
+const bw = (pose, lx, ly) => [pose.p[0] + pose.off[0] + lx * Math.cos(pose.th) - ly * Math.sin(pose.th), pose.p[1] + pose.off[1] + lx * Math.sin(pose.th) + ly * Math.cos(pose.th)];
+// 给定抓点（B 局部）和目标点，按约束求 B 的位姿
+function solve(type, g, tgt, twIn, demo) {
+  const q = rest(), ga = Math.atan2(g[1], g[0]), gl = Math.hypot(g[0], g[1]);
+  const ang = Math.atan2(tgt[1] - PIV[1], tgt[0] - PIV[0]) - ga;
+  const rot = gl > 18 ? ang : 0;
+  if (type === 'pin' || type === 'hinge') q.th = rot;
+  else if (type === 'cone') q.th = clamp(rot, -CONE * D2R, CONE * D2R);
+  else if (type === 'slider') q.p[0] = PIV[0] + clamp(tgt[0] - g[0] - PIV[0], SL[0], SL[1]);
+  else if (type === 'soft') { q.th = 0.4 * rot; const w = bw(rest(), g[0], g[1]); q.p = [PIV[0] + 0.4 * (tgt[0] - w[0]), PIV[1] + 0.4 * (tgt[1] - w[1])]; }
+  else if (type === 'glue') { const w = bw(rest(), g[0], g[1]), k = demo ? 0.45 : 1; q.off = [k * (tgt[0] - w[0]), k * (tgt[1] - w[1])]; }
+  q.tw = type === 'pin' ? twIn : type === 'cone' ? clamp(twIn, -TWMAX, TWMAX) : type === 'soft' ? 0.4 * twIn : 0;
+  return q;
+}
+
+// ---------------- 状态
+let type = 'cone', pose = rest(), twIn = 0, grab = null, tgt = null, demo = false, tDemo = 0, raf = 0, tLast = 0;
+let spring = null, tryT = 0, tryR = 0, drag0 = null;
+pose.th = 18 * D2R;
+
+// ---------------- 左边选择器
+const list = $('list'), items = {};
+ORDER.forEach((k, i) => {
+  const y = 14 + i * 34, g = el('g', { class: 'it', tabindex: 0, role: 'button', 'aria-label': T[k].nm }, list);
+  el('rect', { x: 8, y, width: 98, height: 32 }, g); el('rect', { class: 'bar', x: 8, y, width: 2, height: 32 }, g);
+  tx(g, { class: 'nm', x: 16, y: y + 14 }, T[k].nm); tx(g, { class: 'sb', x: 16, y: y + 27 }, T[k].sb);
+  const pick = () => { type = k; pose = rest(); spring = null; grab = null; if (!demo) tgt = null; pose.tw = solve(k, [BL1, 0], bw(rest(), BL1, 0), twIn).tw; draw(); };
+  g.addEventListener('click', pick); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+  items[k] = g;
+});
+
+// ---------------- 六格
+const cells = $('cells'), cg = [];
+tx(cells, { class: 'lt', x: 10, y: 272 }, '6 个自由度');
+tx(cells, { class: 'lt', x: 10, y: 287 }, 'x 沿 B 的轴');
+tx(cells, { class: 'lt', x: 10, y: 302 }, 'z 出纸面');
+for (let i = 0; i < 6; i++) {
+  const x = 116 + i * 69, g = el('g', { class: 'cell' }, cells);
+  el('rect', { x, y: 262, width: 65, height: 46 }, g);
+  tx(g, { class: 'h', x: x + 6, y: 278 }, DOFN[i]);
+  const s = tx(g, { class: 's', x: x + 6, y: 298 }, ''); cg.push({ g, s });
+}
+el('line', { class: 'sep', x1: 116, y1: 318, x2: 530, y2: 318 }, cells);
+tx(cells, { class: 'cn', x: 116, y: 338 }, '锁死 = 范围为 0　自由 = 不限制　限位 = 在上下限之间');
+
+// ---------------- 画
+const P = pts => 'M' + pts.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L') + 'Z';
+function bodyB(g, q) {
+  const c = Math.max(0.12, Math.abs(Math.cos(q.tw * D2R))), s = Math.sin(q.tw * D2R), h = BH * c;
+  if (Math.abs(s) > 0.02) { const y0 = s > 0 ? -h : h, y1 = s > 0 ? -h - 12 * Math.abs(s) : h + 12 * Math.abs(s);
+    el('path', { class: 'bTop', d: P([bw(q, BL0, y0), bw(q, BL1, y0), bw(q, BL1, y1), bw(q, BL0, y1)]) }, g); }
+  const f = el('path', { class: 'bB', d: P([bw(q, BL0, -h), bw(q, BL1, -h), bw(q, BL1, h), bw(q, BL0, h)]) }, g);
+  return f;
+}
+function spring2(g, a, b) {
+  const n = 7, dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy); if (L < 2) return;
+  const ux = dx / L, uy = dy / L; let d = 'M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1);
+  for (let i = 1; i < n; i++) { const t = i / n, o = (i % 2 ? 6 : -6); d += 'L' + (a[0] + dx * t - uy * o).toFixed(1) + ' ' + (a[1] + dy * t + ux * o).toFixed(1); }
+  d += 'L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1); el('path', { class: 'spr', d }, g);
+}
+function draw() {
+  ORDER.forEach(k => items[k].classList.toggle('on', k === type));
+  const g = $('stage'); g.innerHTML = '';
+  const q = pose, off = type === 'glue' ? q.off : [0, 0];
+  // 装饰：限位与转轴
+  if (type === 'cone') { const r = 130, a = CONE * D2R;
+    el('path', { class: 'cone', d: `M${PIV[0]} ${PIV[1]}L${PIV[0] + r * Math.cos(-a)} ${PIV[1] + r * Math.sin(-a)}A${r} ${r} 0 0 1 ${PIV[0] + r * Math.cos(a)} ${PIV[1] + r * Math.sin(a)}Z` }, g);
+    tag(g, 430, 46, '锥角 ±' + CONE + '°'); el('line', { class: 'ld', x1: 436, y1: 51, x2: PIV[0] + 118 * Math.cos(-a * .7), y2: PIV[1] + 118 * Math.sin(-a * .7) }, g); }
+  if (type === 'slider') { el('line', { class: 'rail', x1: PIV[0] - 8, y1: PIV[1], x2: 534, y2: PIV[1] }, g);
+    for (const L of SL) el('line', { class: 'lim', x1: PIV[0] + L, y1: PIV[1] - 26, x2: PIV[0] + L, y2: PIV[1] + 26 }, g);
+    tag(g, 300, 72, '只沿这根轴 · 有限位'); el('line', { class: 'ld', x1: 330, y1: 77, x2: PIV[0] + SL[1], y2: PIV[1] - 26 }, g); }
+  // A
+  const A = [[A0[0] + off[0], A0[1] + off[1]], [A0[0] + A0[2] + off[0], A0[1] + off[1]], [A0[0] + A0[2] + off[0], A0[1] + A0[3] + off[1]], [A0[0] + off[0], A0[1] + A0[3] + off[1]]];
+  if (type !== 'glue') for (let y = A0[1]; y < A0[1] + A0[3]; y += 8) el('line', { class: 'hat', x1: A0[0] - 10, y1: y + 8, x2: A0[0], y2: y }, g);
+  el('path', { class: 'bA', d: P(A) }, g);
+  el('circle', { class: 'com', cx: A0[0] + A0[2] / 2 + off[0], cy: A0[1] + A0[3] / 2 + off[1], r: 3 }, g);
+  tx(g, { class: 'lt', x: A0[0] + 6 + off[0], y: A0[1] - 6 + off[1] }, type === 'glue' ? 'A' : 'A · 固定');
+  // B
+  bodyB(g, q);
+  const bc = bw(q, (BL0 + BL1) / 2, 0); el('circle', { class: 'com', cx: bc[0], cy: bc[1], r: 3 }, g);
+  const bl = bw(q, BL1 - 14, -BH - 6); tx(g, { class: 'lt', x: bl[0], y: bl[1] }, 'B');
+  const hd = bw(q, BL1 - 10, 0); el('circle', { class: 'hd', cx: hd[0], cy: hd[1], r: 6 }, g);
+  // 锚点 / 弹簧 / 复合体
+  const anA = [PIV[0] + off[0], PIV[1] + off[1]], anB = bw(q, 0, 0);
+  if (type === 'soft') spring2(g, anA, anB);
+  if (type === 'glue') { el('line', { class: 'seam', x1: anA[0], y1: anA[1] - 22, x2: anA[0], y2: anA[1] + 22 }, g);
+    el('rect', { class: 'hull', x: A0[0] - 6 + off[0], y: A0[1] - 8 + off[1], width: BL1 + PIV[0] - A0[0] + 12, height: A0[3] + 16 }, g);
+    const cx = (A0[0] + PIV[0] + BL1) / 2 + off[0], cy = PIV[1] + off[1]; el('circle', { class: 'ancd', cx, cy, r: 4 }, g);
+    tag(g, 128, 230, '复合刚体 · 不走约束方程'); el('line', { class: 'ld', x1: 180, y1: 217, x2: cx, y2: cy + 26 }, g); }
+  else { el('circle', { class: 'anc', cx: anA[0], cy: anA[1], r: 7 }, g); el('circle', { class: 'ancd', cx: anB[0], cy: anB[1], r: 2.6 }, g); }
+  if (type === 'hinge') { tx(g, { class: 'mi', x: PIV[0] - 4, y: PIV[1] + 26 }, 'z'); tag(g, 130, 230, '转轴 z 出纸面 · 只能绕它转'); el('line', { class: 'ld', x1: 220, y1: 217, x2: PIV[0] - 4, y2: PIV[1] + 10 }, g); }
+  if (type === 'pin') { tag(g, 130, 230, '球铰 · 位置锁死，怎么转都行'); el('line', { class: 'ld', x1: 220, y1: 217, x2: PIV[0] - 4, y2: PIV[1] + 10 }, g); }
+  if (type === 'hard') { tag(g, 130, 230, '全锁 · 拖不动'); el('line', { class: 'ld', x1: 200, y1: 217, x2: PIV[0] + 40, y2: PIV[1] + 18 }, g); }
+  if (type === 'soft') { tag(g, 130, 230, '弹簧 · 松手弹回'); el('line', { class: 'ld', x1: 200, y1: 217, x2: (anA[0] + anB[0]) / 2, y2: (anA[1] + anB[1]) / 2 + 6 }, g); }
+  // 被约束挡住的部分
+  let resid = 0;
+  if (tgt && grab) { const w = bw(q, grab[0], grab[1]); resid = Math.hypot(tgt[0] - w[0], tgt[1] - w[1]);
+    if (resid > 3) { el('line', { class: 'res', x1: w[0], y1: w[1], x2: tgt[0], y2: tgt[1] }, g); el('circle', { class: 'tgt', cx: tgt[0], cy: tgt[1], r: 4 }, g); } }
+  if (Math.abs(twIn - q.tw) > 0.5) tx(g, { class: 'cn', x: 330, y: 246 }, `扭转：想要 ${twIn}°，实际 ${q.tw.toFixed(0)}°${type === 'slider' ? '（待查）' : ''}`);
+  // 六格
+  const now = performance.now(), d = T[type].dof;
+  cg.forEach((c, i) => { c.g.setAttribute('class', 'cell k-' + d[i] + (((i === 0 || i === 1 || i === 5) && now - tryT < 700) || (i === 3 && now - tryR < 900) ? ' try' : '')); c.s.textContent = KS[d[i]]; });
+  // 读数
+  const dx = (q.p[0] - PIV[0] + q.off[0]), dy = -(q.p[1] - PIV[1] + q.off[1]);
+  $('ro').innerHTML = `${T[type].nm}：B 相对锚点平移 (${dx.toFixed(0)}, ${dy.toFixed(0)})　绕 z 转 ${(-q.th / D2R).toFixed(0)}°　扭转 ${q.tw.toFixed(0)}°　被挡掉 ${resid.toFixed(0)}`
+    + `<span>Houdini：${T[type].hou}</span><span>本质：${T[type].ess}</span><span>会自动断吗：${T[type].brk}</span>`;
+}
+
+// ---------------- 拖动
+function sp(e) { const p = S.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const m = S.getScreenCTM(); const r = m ? p.matrixTransform(m.inverse()) : p; return [r.x, r.y]; }
+function toLocalB(w) { const q = pose, dx = w[0] - q.p[0] - q.off[0], dy = w[1] - q.p[1] - q.off[1]; return [dx * Math.cos(q.th) + dy * Math.sin(q.th), -dx * Math.sin(q.th) + dy * Math.cos(q.th)]; }
+S.addEventListener('pointerdown', e => {
+  const w = sp(e); let l = toLocalB(w);
+  const onB = l[0] >= BL0 - 6 && l[0] <= BL1 + 8 && Math.abs(l[1]) <= BH + 8;
+  const onA = type === 'glue' && w[0] >= A0[0] + pose.off[0] && w[0] <= PIV[0] + pose.off[0] && Math.abs(w[1] - PIV[1] - pose.off[1]) <= 26;
+  if (!onB && !onA) return;
+  if (onA) { const r = rest(); l = [w[0] - pose.off[0] - r.p[0], w[1] - pose.off[1] - r.p[1]]; }
+  setDemo(false); spring = null;
+  grab = l; drag0 = { off: pose.off.slice(), p: pose.p.slice() }; tgt = w; S.setPointerCapture(e.pointerId); e.preventDefault(); move(w);
+});
+function move(w) {
+  tgt = w; let q = solve(type, grab, w, twIn, false);
+  if (type === 'glue') { const g0 = [drag0.off[0] + PIV[0] + grab[0], drag0.off[1] + PIV[1] + grab[1]]; q.off = [drag0.off[0] + w[0] - g0[0], drag0.off[1] + w[1] - g0[1]]; }
+  if (type === 'slider') { q.p[0] = PIV[0] + clamp(w[0] - grab[0] - PIV[0], SL[0], SL[1]); }
+  pose = q; tryT = performance.now(); draw();
+}
+S.addEventListener('pointermove', e => { if (grab) move(sp(e)); });
+const release = () => { if (!grab) return; grab = null; tgt = null; if (type === 'soft') startSpring(); draw(); };
+S.addEventListener('pointerup', release); S.addEventListener('pointercancel', release);
+
+// ---------------- Soft 松手弹回（1.5 Hz，阻尼比 0.3）
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function startSpring() {
+  if (reduce) { const tw = pose.tw; pose = rest(); pose.tw = tw; return; }
+  spring = { x: [pose.p[0] - PIV[0], pose.p[1] - PIV[1], pose.th], v: [0, 0, 0] }; loop();
+}
+function stepSpring(dt) {
+  const w = 2 * Math.PI * 1.5, z = 0.3; let e = 0;
+  for (let i = 0; i < 3; i++) { spring.v[i] += (-w * w * spring.x[i] - 2 * z * w * spring.v[i]) * dt; spring.x[i] += spring.v[i] * dt; e += Math.abs(spring.x[i]) + Math.abs(spring.v[i]) * 0.05; }
+  pose.p = [PIV[0] + spring.x[0], PIV[1] + spring.x[1]]; pose.th = spring.x[2];
+  if (e < 0.05) { spring = null; pose.p = PIV.slice(); pose.th = 0; }
+}
+
+// ---------------- 自动演示：一个虚拟的手在拖 B 的末端
+function demoTarget(t) { return [PIV[0] + BL1 - 10 + 46 * Math.sin(0.8 * t), PIV[1] + 118 * Math.sin(1.1 * t)]; }
+function loop() { cancelAnimationFrame(raf); tLast = performance.now(); raf = requestAnimationFrame(frame); }
+function frame(t) {
+  const dt = Math.min(0.05, (t - tLast) / 1000); tLast = t; let more = false;
+  if (demo) { tDemo += dt; grab = [BL1 - 10, 0]; const w = demoTarget(tDemo); pose = solve(type, grab, w, twIn, true); tgt = w; tryT = t; more = true; }
+  if (spring) { stepSpring(dt); more = more || !!spring; }
+  draw(); if (more) raf = requestAnimationFrame(frame); else if (!demo) { grab = null; }
+}
+function setDemo(on) {
+  demo = on; $('demo').textContent = on ? '暂停演示' : '自动演示'; $('demo').classList.toggle('main', true);
+  if (on) { spring = null; loop(); } else { cancelAnimationFrame(raf); grab = null; tgt = null; if (spring) loop(); draw(); }
+}
+$('demo').addEventListener('click', () => setDemo(!demo));
+$('reset').addEventListener('click', () => { setDemo(false); twIn = 0; $('tw').value = 0; $('twv').textContent = '0°'; pose = rest(); spring = null; draw(); });
+$('tw').addEventListener('input', e => { twIn = +e.target.value; $('twv').textContent = twIn + '°'; pose.tw = solve(type, [BL1, 0], bw(rest(), BL1, 0), twIn).tw; tryR = performance.now(); draw(); setTimeout(draw, 950); });
+
+draw();
+if (!reduce) { tDemo = 0.9; setDemo(true); }
+}
+</script>
+</figure>
+<h2 id="pinhinge-和-condof-condir">Pin、Hinge 和 condof / condir</h2>
+<p>Pin 和 Hinge 不是独立种类，都是用 Hard 拼出来的。Pin（球铰）是 Hard 加 <code>constraint_type = position</code>，位置锁死、旋转自由。Hinge（合页）是沿转轴放两个 pin，或者用 rotation 类型约束配 <code>condof = 2</code>、<code>condir</code> = 转轴。</p>
+<p><code>condof</code> 是被约束的自由度个数（0 到 3），<code>condir</code> 给出方向。对位置约束：1 = 在平面内自由移动（condir 为法线），2 = 沿直线移动（condir 为方向），3 = 不能平移。对旋转约束：1 = 绕两个轴自由转（condir 为被锁的轴），2 = 只能绕一个轴转（condir 为转轴），3 = 不能转。</p>
+<h2 id="motor-不是一种约束">Motor 不是一种约束</h2>
+<p>Motor 是 Hard 和 Cone Twist 上的一组参数，有两种驱动方式：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>所在约束</th>
+<th>驱动目标</th>
+<th>参数</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Hard → Angular Motor</td>
+<td>目标相对角速度（速度驱动）</td>
+<td>电机轴数、Axis 1/2、Relative Angular Velocity、Max Impulse</td>
+</tr>
+<tr class="even">
+<td>Cone Twist → Motor</td>
+<td>目标姿态/位置（姿态驱动）</td>
+<td>Target Rotation / Position、Max Impulse、Correction Time，可开 soft 用频率和阻尼比</td>
+</tr>
+</tbody>
+</table></div>
+<p>汽车绑定的车轮：一个约束负责”能不能转、绕哪根轴转”，马达负责”转多快”。马达本身就是在已有约束上加一个目标速度，Max Impulse 决定马达力气。</p>
+<p>结构上的直觉：基础约束锁住的那些方向，约束强度 λ 不设上限（为了不脱离轨道，引擎可以给任意大的冲量）；马达那一行是一条目标速度约束 J_free·v = v_target，它的 λ 每次迭代后被截断到 −Max Impulse 到 +Max Impulse 之间。这就是”马达力气有限”在求解器里的样子。原笔记以 Slider 为例：Slider 锁住 3 个旋转和 2 个平移、只留 1 个平移轴，Motor 驱动的正是那根轴（待查：按约束总览，Houdini 里 Motor 只出现在 Hard 和 Cone Twist 上，Slider 是否带 Motor 未核实；Slider 是否锁 3 个旋转也未核实）。</p>
+<h2 id="底层要点">底层要点</h2>
+<p>Hard 全锁定时要同时满足 3 个平移和 3 个旋转方向的约束，求解量最大。专用约束更省：Slider、Cone Twist 只为它真正限制的自由度建方程，而不是在 6 自由度里屏蔽一部分，所以求解量更小、收敛更快。</p>
+<p>旋转描述的稳定性：通用 6 自由度约束按三个独立角度分别限制旋转。只在”部分旋转自由、带角度限制”时，接近 90° 才可能出现万向节问题（两个轴重合、丢一个自由度），表现为极限位置抖动或翻转；全锁死的 Hard 不受影响。Cone Twist 把旋转分解成摆动（定义锥的方向）和扭转（绕自身轴的自旋），基于四元数，全空间几乎没有奇异点，大角度下稳定，所以适合布娃娃这种四肢乱甩的关节。</p>
+<div class="tw"><table>
+<thead>
+<tr class="header">
+<th>特性</th>
+<th>Hard / 通用 6 自由度</th>
+<th>Cone Twist</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>旋转限制空间</td>
+<td>轴对齐的方形范围</td>
+<td>球形 / 圆锥形</td>
+</tr>
+<tr class="even">
+<td>底层数学</td>
+<td>三个独立角度</td>
+<td>摆动 + 扭转分解（四元数）</td>
+</tr>
+<tr class="odd">
+<td>主要风险</td>
+<td>部分自由带限位时接近 90° 的万向节问题</td>
+<td>相对稳定</td>
+</tr>
+<tr class="even">
+<td>适用场景</td>
+<td>机械轴、滑轨、完全刚性连接</td>
+<td>生物关节、绳索挂点、布娃娃</td>
+</tr>
+</tbody>
+</table></div>
+<p>ERP 是每一步修正多少位置误差的比例，推荐 0.1 到 0.8；CFM 让约束软一点，换取稳定性。Cone Twist 对应的旋转参数叫 Bias Factor 和 Relaxation Factor。选择上，机械结构（活塞、机械臂）用 Hard 或 Slider；生物关节、链条用 Cone Twist。</p>
+<h2 id="packed-变换的读写">Packed 变换的读写</h2>
+<p>来自一篇 2016 年的 Houdini RBD 研究笔记（cnblogs），部分说法可能已过时。Packed prim 的 <code>intrinsic:packedfulltransform</code>（4×4）只读；要改就改 <code>intrinsic:transform</code>（3×3，旋转/缩放/skew）或 <code>@P</code>，full transform 会跟着变。VEX 里用 <code>primintrinsic()</code> 读、<code>setprimintrinsic()</code> 写。Python 里 <code>hou.PackedPrim</code> 的 <code>transform()</code> 返回局部 3×3，<code>fullTransform()</code> 返回含点位移和内部变换的 4×4，<code>setTransform(m4)</code> 设置局部 3×3 和点位移。</p>
+<p>同一篇里还有两条，按当时版本写的：缩放 Packed RBD 后碰撞不更新（DOP 用的还是起始帧的 Guide Geometry），办法是把该 prim 第一个点的 <code>id</code> 设为 −1，强迫 DOP 重新计算碰撞体；“只有 Glue 约束能被 Bullet 打断”。这两条可能已过时（待查）。</p>
+<h2 id="旧笔记勘误">旧笔记勘误</h2>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>原说法</th>
+<th>实际情况</th>
+<th>出现在</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>constraint_type</code> 取 glue / soft / hard，并据此创建 Relationship</td>
+<td>种类由 <code>constraint_name</code> 匹配 Data Name 决定；<code>constraint_type</code> 只取 position / rotation / all</td>
+<td>Constraint Name &amp; Constraint Type（旧页，已删）</td>
+</tr>
+<tr class="even">
+<td>glue 对应 Hard Constraint Relationship</td>
+<td>对应 Glue Constraint Relationship</td>
+<td>Constraint Name &amp; Constraint Type（旧页，已删）</td>
+</tr>
+<tr class="odd">
+<td>hinge / slider / cone-twist 都是 hard 的速记名，类型仍是 hard</td>
+<td>Cone Twist 和 Slider 是独立种类；只有 pin、hinge 是用 Hard 拼的</td>
+<td>Constraint Name &amp; Constraint Type（旧页，已删）（与 Constraint 引言（旧页，已删）矛盾）</td>
+</tr>
+<tr class="even">
+<td>送进 DOP 前可以删掉 polyline，只保留锚点</td>
+<td>两点 polygon 就是约束本身，删了约束就没了（用户批注”存疑”，见上）</td>
+<td>Arch Point &amp; Constraint network（旧页，已删）</td>
+</tr>
+<tr class="odd">
+<td>约束属性会被复制到锚点上，求解以点为主</td>
+<td>约束属性留在 prim 上读取；点上只放锚点信息</td>
+<td>Arch Point &amp; Constraint network（旧页，已删）</td>
+</tr>
+<tr class="even">
+<td>World 锚点对应位置约束，Relative 锚点对应旋转约束</td>
+<td>没有这种对应；锚点类型只看 <code>name</code> / <code>anchor_id</code> / <code>anchor_type</code></td>
+<td>Arch Point &amp; Constraint network（旧页，已删）</td>
+</tr>
+<tr class="odd">
+<td>Glue 用约束方向矩阵和约束强度维持</td>
+<td>Glue 是把几块合成复合体，不走约束方程</td>
+<td>Glue Constraint（旧页，已删）</td>
+</tr>
+<tr class="even">
+<td>单次碰撞冲击超过 strength 就断</td>
+<td><code>impact</code> 是累积冲量，会在网络中传播、按半衰期衰减</td>
+<td>Glue Constraint（旧页，已删）</td>
+</tr>
+<tr class="odd">
+<td>两个锚点分为 Target Anchor 和 Constraint Anchor</td>
+<td>约束网络里两端对称。goal / constrained 是旧式 Constraint DOP 的说法，Cone Twist 的轴参数里仍保留</td>
+<td>Bullet Solver Attribute（旧页，已删）</td>
+</tr>
+<tr class="even">
+<td>Pin、Hinge 是约束类型</td>
+<td>它们是旧式 RBD 高层节点名；在约束网络里用 Hard 加 condof 实现</td>
+<td>Bullet Solver Attribute（旧页，已删）</td>
+</tr>
+<tr class="odd">
+<td>Motor 是独立的约束分类</td>
+<td>Motor 是 Hard（角速度）和 Cone Twist（目标姿态）上的参数组</td>
+<td>Constraint Name &amp; Constraint Type（旧页，已删）</td>
+</tr>
+<tr class="even">
+<td>Slider 用专门优化的 5×5 降秩矩阵，对缓存命中率作用巨大</td>
+<td>夸张，删掉；只保留”专用约束只为真正限制的自由度建方程”</td>
+<td>物理引擎底层约束解析</td>
+</tr>
+<tr class="odd">
+<td>Hard / Generic 6DOF 用三个独立角度描述旋转，到 90° 必然万向节死锁</td>
+<td>只在部分旋转自由且带角度限制时接近 90° 才可能出问题，全锁死的 Hard 不受影响</td>
+<td>物理引擎底层约束解析</td>
+</tr>
+</tbody>
+</table></div>
+<p>约束总览末尾还有两条待办：attachment 的方式是什么、数据之间是什么关系；约束在 DOP 里是以独立的 SIM_Data 存在、通过 Relationship / Affector 跨 Object 生效。这两条的回答在 <a href="dop.html">DOP 数据树</a>。</p>
+<blockquote class="src"><p>原笔记（5 篇）：约束总览、bullet constraint properties、Degrees of Freedom、Slider 约束与 Motor 约束的结构关系、Houdini RBD 研究笔记（要点）</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="bullet-step.html"><span>← 05</span>Bullet 一步的流程：宽相 → 窄相 → 求解</a><a class="n" href="build-graph.html"><span>07 →</span>约束图怎么建</a></nav>
+</main>
+</body>
+</html>

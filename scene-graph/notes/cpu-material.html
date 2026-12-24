@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么复杂材质还得回 CPU · Scene Graph 笔记</title>
+<style>
+:root{color-scheme:dark;
+--paper:#0c0b12;--ink:#e9e8f1;--mute:#9a97ad;--faint:#625f75;
+--rule:rgba(233,232,241,.18);--line:rgba(233,232,241,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#b1a6ff;--accfill:#6f5ce8;--accink:#fff;
+--hov:rgba(177,166,255,.10);--glow:rgba(177,166,255,.45);--link:#c3baff;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#f6f5f9;--ink:#17151f;--mute:#5f5c6f;--faint:#a19eb0;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(40,30,90,.06);--acc:#5a48d8;--accfill:#6a58e6;
+--hov:rgba(106,88,230,.09);--glow:transparent;--link:#4a3ac9;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}.pend{border:1px dashed var(--acc);padding:10px 14px;margin:1.4em 0;font-size:14.5px;line-height:1.7;color:var(--ink)}.pend b{color:var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="openpbr.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="volume-shading.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>06</b>　材质　·　引用 1 篇笔记</div><h1>为什么复杂材质还得回 CPU</h1></div>
+<article>
+<p>你在 ocean材质编译 页留的评论就是这页的结论：“复杂材质的编译和计算还得靠 CPU。”老的 Ocean Surface 是 VEX 材质，着色时现场读波谱、算置换、查泡沫粒子，Karma XPU 不执行 VEX 材质，所以只有两条路：把这段计算挪到渲染之前烘焙成贴图，或者换成渲染器自己会算的 Houdini Procedural: Ocean。</p>
+<blockquote class="pend"><p><b>按建议先定</b>　Gas Dynamics 那 4 篇渲染页是否接收、放在哪；这里先按建议接收，ocean材质编译单独成这一篇短页，你要改就说。</p>
+</blockquote>
+<p>这是 <a href="material-integral.html">材质在算什么</a> 里”描述与计算”那条线的一个实例：材质本该只是交给 Hydra 的参数，但老 Ocean 材质里夹带了一整段波谱求值的计算，这段计算归渲染器执行，而 XPU 执行不了它。CPU 和 GPU 在杂乱材质上各自便宜在哪，见 Computing Language 的 CPU 渲染器页。</p>
+<p>新老流程本质上一样：都是在渲染时、每一帧对海面 mesh 做置换。区别只是新流程把”烘焙置换图”这一步挪进了渲染器里现算。</p>
+<figure class="f-sg-cpu-material box"><span class="tag">图 · XPU 能渲 / 不能渲的路</span>
+<style>
+.f-sg-cpu-material{margin:2.2em 0;padding:34px 20px 18px}
+.f-sg-cpu-material svg{width:100%;height:auto;display:block;background-image:linear-gradient(var(--g1) 1px,transparent 1px),linear-gradient(90deg,var(--g1) 1px,transparent 1px);background-size:20px 20px}
+.f-sg-cpu-material .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.f-sg-cpu-material button{font:12px ui-monospace,Menlo,Consolas,monospace;padding:7px 11px;min-height:36px;border:1px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.f-sg-cpu-material button:hover{border-color:var(--acc);color:var(--acc)}
+.f-sg-cpu-material button.main,.f-sg-cpu-material button.on{background:var(--accfill);border-color:var(--accfill);color:var(--accink)}
+.f-sg-cpu-material .ro{margin:12px 0 0;font:13px/1.7 ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.f-sg-cpu-material .ro span{display:block;color:var(--mute)}
+.f-sg-cpu-material .nd{fill:var(--plane);stroke:var(--line);stroke-width:1}
+.f-sg-cpu-material .nd.on{stroke:var(--acc);stroke-width:1.4;filter:drop-shadow(0 0 3px var(--glow))}
+.f-sg-cpu-material .nd.sel{fill:var(--hov)}
+.f-sg-cpu-material .bh{font:600 11px ui-monospace,Menlo,Consolas,monospace;fill:var(--ink)}
+.f-sg-cpu-material .bt{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mute)}
+.f-sg-cpu-material .off .bh,.f-sg-cpu-material .off .bt{fill:var(--faint)}
+.f-sg-cpu-material .ed{stroke:var(--faint);stroke-width:1;fill:none}
+.f-sg-cpu-material .ed.on{stroke:var(--acc);stroke-width:1.6}
+.f-sg-cpu-material .eh{fill:var(--faint)}
+.f-sg-cpu-material .eh.on{fill:var(--acc)}
+.f-sg-cpu-material .div{stroke:var(--rule);stroke-width:1;stroke-dasharray:5 4}
+.f-sg-cpu-material .zh{font:12px sans-serif;fill:var(--mute)}
+.f-sg-cpu-material .rl{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--faint)}
+.f-sg-cpu-material .rl.on{fill:var(--acc)}
+.f-sg-cpu-material .ok{font:600 13px sans-serif;fill:var(--hfl)}
+.f-sg-cpu-material .no{font:600 13px sans-serif;fill:var(--hbd)}
+.f-sg-cpu-material .tg{fill:var(--accfill)}
+.f-sg-cpu-material .tt{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--accink)}
+.f-sg-cpu-material .hit{fill:transparent;cursor:pointer;touch-action:manipulation}
+</style>
+<svg viewBox="0 0 540 282" role="img" aria-label="波谱到 Karma 渲染器的三条路：老 VEX 海洋材质在着色时求值，XPU 渲不了；老流程在渲染前烘焙成贴图；新流程 Houdini Procedural: Ocean 在渲染时现算">
+<g class="f-sg-cpu-material-dy"></g>
+<g class="f-sg-cpu-material-hit"></g>
+</svg>
+<div class="ctl">
+<button type="button" data-path="A">① 直接用老 VEX 材质</button>
+<button type="button" data-path="B">② 烘焙置换（老流程）</button>
+<button type="button" data-path="C">③ Procedural: Ocean（新流程）</button>
+<button type="button" class="main" data-op="rnd">渲染器：Karma XPU</button>
+</div>
+<p class="ro" id="f-sg-cpu-material-ro"></p>
+<figcaption>从波谱到渲染器的三条路，虚线左边在渲染前做完，右边在渲染时做。老 Ocean Surface 是 VEX 材质，波谱求值夹在着色里，Karma XPU 不执行 VEX 材质；老流程把这一步挪到渲染前烘焙成贴图，新流程把它挪进渲染器里现算。切换路线和渲染器看哪条能通，点方框看那一步做什么。</figcaption>
+<script>
+{
+/*CORE*/
+// 每条路：波谱在哪一步求值、缓存什么、各渲染器能不能渲
+const PATHS = {
+  A: { name: '直接用老 Ocean Surface（VEX 材质）', when: '着色时（材质里）', cache: '无，材质现场读波谱', ok: { CPU: true, XPU: false } },
+  B: { name: '老流程：烘焙置换', when: '渲染前（Ocean Evaluate 烘焙）', cache: '每帧一张置换贴图（分辨率和帧数钉死）', ok: { CPU: true, XPU: true } },
+  C: { name: '新流程：Houdini Procedural: Ocean', when: '渲染时（程序化节点现算）', cache: '波谱模板 bgeo.sc 一帧 + 泡沫粒子序列', ok: { CPU: true, XPU: true } }
+};
+function canRender(path, rnd) { return PATHS[path].ok[rnd]; }
+/*CORE-END*/
+
+const root = document.querySelector('.f-sg-cpu-material');
+const dy = root.querySelector('.f-sg-cpu-material-dy'), hitG = root.querySelector('.f-sg-cpu-material-hit');
+const ro = root.querySelector('#f-sg-cpu-material-ro');
+const RY = { A: 66, B: 146, C: 226 };
+const NODES = [
+  { id: 'spec', x: 16, w: 84, y: 146, p: 'ABC', L: ['波谱', 'spectrum(t)'], info: '波谱是生成海浪的参数，一堆不同频率的波叠加；像公式，代入时间就能算出任意一帧。' },
+  { id: 'vex', x: 262, w: 158, y: RY.A, p: 'A', L: ['Ocean Surface', 'VEX 材质：着色时', '读波谱、算置换'], info: '老 Ocean Surface 是 VEX 材质，着色时实时读取波谱、计算置换，还会去查找泡沫粒子。Displacement、Waves、Whitecaps（由 cusp 决定）、Foam、水下体积都在这一个材质里。' },
+  { id: 'bake', x: 116, w: 122, y: RY.B, p: 'B', L: ['Ocean Evaluate', '烘焙成每帧贴图', '置换 + cusp 通道'], info: 'Ocean Evaluate SOP 打开 UV Attribute；Export to Texture 页设 Channels（置换和 cusp 存进哪些通道）、Raster Depth（16 位浮点就够）、Bake All Displacements to One Layer；按帧范围输出贴图序列。贴图像录好的视频，分辨率和帧数都固定。' },
+  { id: 'mtlx', x: 262, w: 158, y: RY.B, p: 'B', L: ['MaterialX 材质', '按 uv 读贴图', '→ 接到置换'], info: 'MaterialX 材质按 uv 读贴图接到置换上，cusp 通道当白浪遮罩；置换图的红绿蓝顺序要在材质里调整，不然浪的方向不对。折射另用 pyro preview 材质单独渲，反射、折射两层在合成里叠加，用 position 层控制折射出现的区域。' },
+  { id: 'cache', x: 116, w: 122, y: RY.C, p: 'C', L: ['缓存两样', '波谱模板 bgeo.sc', '+ 泡沫粒子序列'], info: '不再烘焙贴图，只缓存两样：波谱模板 bgeo.sc（一帧就够）和泡沫粒子序列（要完整帧数）。' },
+  { id: 'proc', x: 262, w: 158, y: RY.C, p: 'C', L: ['Procedural: Ocean', '渲染时 dice 细分', '按波谱现算偏移'], info: '渲染时：dice(mesh, camera) 近处密、远处稀 → 每个新点 offset = spectrum(t).eval(uv) → position += offset，同时生成 cusp、foam 两个 primvar。内置 Surface（默认 MaterialX）、Interior、Proxy 三个材质。' },
+  { id: 'rnd', x: 450, w: 78, y: 146, h: 212, p: 'ABC', L: [], info: '' }
+];
+const EDGES = [
+  { p: 'A', d: 'M100 140H108V66H256', hx: 262, hy: 66 },
+  { p: 'B', d: 'M100 146H110', hx: 116, hy: 146 }, { p: 'B', d: 'M238 146H256', hx: 262, hy: 146 },
+  { p: 'C', d: 'M100 152H108V226H110', hx: 116, hy: 226 }, { p: 'C', d: 'M238 226H256', hx: 262, hy: 226 },
+  { p: 'A', d: 'M420 66H444', hx: 450, hy: 66 }, { p: 'B', d: 'M420 146H444', hx: 450, hy: 146 }, { p: 'C', d: 'M420 226H444', hx: 450, hy: 226 }
+];
+const RL = { A: '① 直接用老 VEX 材质', B: '② 老流程：烘焙置换', C: '③ 新流程：渲染时现算' };
+let path = 'A', rnd = 'XPU', sel = null;
+
+function rndInfo() { return rnd === 'XPU' ? 'Karma XPU 只支持 USD Preview Surface、MaterialX 和 Karma 专用节点，VEX 材质一律不支持。' : 'Karma CPU 能执行 VEX 材质，三条路都能渲。'; }
+
+function draw() {
+  let s = '';
+  s += `<line class="div" x1="250" x2="250" y1="28" y2="258"/>`;
+  s += `<text class="zh" x="244" y="274" text-anchor="end">← 渲染前</text><text class="zh" x="256" y="274">渲染时 →</text>`;
+  ['A', 'B', 'C'].forEach(k => s += `<text class="rl${k === path ? ' on' : ''}" x="262" y="${RY[k] - 32}">${RL[k]}</text>`);
+  EDGES.forEach(e => { const on = e.p.includes(path); s += `<path class="ed${on ? ' on' : ''}" d="${e.d}"/><path class="eh${on ? ' on' : ''}" d="M${e.hx} ${e.hy}l-7 -3.5v7z"/>`; });
+  NODES.forEach(n => {
+    const on = n.p.includes(path), h = n.h || 52, y0 = n.y - h / 2;
+    s += `<g class="${on ? '' : 'off'}"><rect class="nd${on ? ' on' : ''}${sel === n.id ? ' sel' : ''}" x="${n.x}" y="${y0}" width="${n.w}" height="${h}"/>`;
+    if (n.id === 'rnd') {
+      s += `<text class="bh" x="${n.x + n.w / 2}" y="${y0 + 64}" text-anchor="middle">Karma</text><text class="bh" x="${n.x + n.w / 2}" y="${y0 + 80}" text-anchor="middle">${rnd}</text>`;
+    } else n.L.forEach((t, i) => { s += `<text class="${i ? 'bt' : 'bh'}" x="${n.x + 7}" y="${n.y - (n.L.length - 1) * 7.5 + i * 15 + 4}">${t}</text>`; });
+    s += `</g>`;
+  });
+  ['A', 'B', 'C'].forEach(k => { const ok = canRender(k, rnd); s += `<text class="${ok ? 'ok' : 'no'}" x="434" y="${RY[k] - 6}" text-anchor="middle" style="opacity:${k === path ? 1 : 0.45}">${ok ? '✓' : '✗'}</text>`; });
+  const ok = canRender(path, rnd);
+  s += `<rect class="tg" x="456" y="${RY[path] - 9}" width="66" height="18"/><text class="tt" x="489" y="${RY[path] + 4}" text-anchor="middle">${ok ? '能渲' : '渲不了'}</text>`;
+  dy.innerHTML = s;
+  let h = '';
+  NODES.forEach(n => { const hh = n.h || 52; h += `<rect class="hit" data-node="${n.id}" x="${n.x}" y="${n.y - hh / 2}" width="${n.w}" height="${hh}"/>`; });
+  hitG.innerHTML = h;
+  root.querySelectorAll('button[data-path]').forEach(b => b.classList.toggle('on', b.dataset.path === path));
+  root.querySelector('button[data-op="rnd"]').textContent = '渲染器：Karma ' + rnd;
+  const P = PATHS[path], node = NODES.find(n => n.id === sel);
+  ro.innerHTML = `${P.name}　→ Karma ${rnd}：${ok ? '能渲' : '渲不了'}`
+    + `<span>波谱求值：${P.when}　缓存：${P.cache}</span>`
+    + `<span>${node ? (node.id === 'rnd' ? rndInfo() : node.info) : (ok ? (path === 'A' ? 'Karma CPU 现场执行 VEX，复杂材质的编译和计算靠 CPU。' : '两条能通的路本质一样：每一帧对海面 mesh 做置换，区别只在置换在渲染前烘焙还是在渲染器里现算。') : rndInfo())}</span>`;
+}
+
+hitG.addEventListener('click', e => { const d = e.target && e.target.dataset; if (!d || !d.node) return; sel = sel === d.node ? null : d.node; const n = NODES.find(x => x.id === d.node); if (n && n.p.length === 1) path = n.p; draw(); });
+root.querySelectorAll('button[data-path]').forEach(b => b.addEventListener('click', () => { if (PATHS[b.dataset.path]) path = b.dataset.path; sel = null; draw(); }));
+root.querySelector('button[data-op="rnd"]').addEventListener('click', () => { rnd = rnd === 'XPU' ? 'CPU' : 'XPU'; draw(); });
+draw();
+}
+</script>
+</figure>
+<h2 id="xpu-为什么读不了老-ocean-材质">XPU 为什么读不了老 Ocean 材质</h2>
+<p>老的 Ocean Surface 是 VEX 材质，着色时实时读取波谱、计算置换，还会去查找泡沫粒子。Karma XPU 只支持 USD Preview Surface、MaterialX 和 Karma 专用节点，VEX 材质一律不支持。所以思路是把 VEX 在着色时做的计算提前算好，材质换成 XPU 能读的 MaterialX。</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>老 Ocean Surface 的部分</th>
+<th>作用</th>
+<th>XPU 下怎么处理</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Displacement 置换</td>
+<td>读波谱，算出海浪形状</td>
+<td>烘焙成贴图序列</td>
+</tr>
+<tr class="even">
+<td>Waves 海浪</td>
+<td>漫反射、反射、折射、衰减</td>
+<td>MaterialX Standard Surface 重做</td>
+</tr>
+<tr class="odd">
+<td>Whitecaps 白浪</td>
+<td>由 cusp（浪尖尖锐度）决定</td>
+<td>cusp 一起烘焙进贴图通道</td>
+</tr>
+<tr class="even">
+<td>Foam 泡沫</td>
+<td>着色时查找泡沫粒子</td>
+<td>单独处理</td>
+</tr>
+<tr class="odd">
+<td>水下体积</td>
+<td>官方建议配 Uniform Volume，负责衰减和散射</td>
+<td>换成 XPU 支持的体积材质</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="老流程烘焙置换再在合成里拼">老流程：烘焙置换，再在合成里拼</h2>
+<p>你原来记的做法：“ocean 材质是没办法用 xpu 渲染的，这个也是这些镜头最头疼的地方。方法有些考验合成。海水的折射和反射是两种材质分开处理渲染的，最后在合成中在需要的地方添加折射。”</p>
+<ol type="1">
+<li>海水反射用 MaterialX 的 standard 材质，置换图要用海洋工具提前 bake 成序列（SideFX 官方视频讲过怎么 bake，原页有链接）。</li>
+<li>置换图的红绿蓝顺序要调整，要不然置换出来的效果不对（浪的方向不对），这一步在材质里处理。</li>
+<li>折射用 pyro preview 材质单独渲染，渲的是水下的透光和深度衰减，不是泡沫粒子。</li>
+<li>反射、折射两层在合成里叠加；渲反射时带一个 position 层（P），在合成里控制折射出现的区域。</li>
+</ol>
+<p>这套是 Houdini 19.5 加 XPU 时代的做法。烘焙这一步在做什么：波谱是生成海浪的参数（一堆不同频率的波叠加），烘焙就是把每一帧的计算结果存成贴图。Ocean Evaluate SOP 打开 UV Attribute，给 mesh 加采样用的 uv；在 Export to Texture 页设 Channels（置换和 cusp 存进哪些通道）、Raster Depth（16 位浮点就够）、Bake All Displacements to One Layer（把所有层、遮罩、噪波合成一张贴图）；按帧范围输出贴图序列；MaterialX 材质里按 uv 读贴图接到置换上，cusp 通道当白浪遮罩。</p>
+<p>你的类比：“贴图像录好的视频，分辨率和帧数都固定；波谱像公式，代入时间就能算出任意一帧。”烘焙就是把公式提前播成视频，换来 XPU 能读，代价是分辨率和帧数被钉死。</p>
+<h2 id="新流程houdini-procedural-oceanhoudini-20-起">新流程：Houdini Procedural: Ocean（Houdini 20 起）</h2>
+<p>不再烘焙贴图，只缓存两样：波谱模板 bgeo.sc（一帧就够）和泡沫粒子序列（要完整帧数）。渲染时由程序化节点现算置换，支持 Karma CPU、XPU 和第三方渲染器。内置三个材质：Surface（海面）、Interior（水下体积）、Proxy（视口显示），Surface 默认是 MaterialX。老 VEX Ocean 材质在 XPU 下依然不能用。</p>
+<p>用 USD 来看两条流程的差别：</p>
+<div class="tw"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>老流程</th>
+<th>新流程</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>几何 prim</td>
+<td>2 个：海面 mesh + 水下体积</td>
+<td>2 个：海面 + 水下均匀体积</td>
+</tr>
+<tr class="even">
+<td>材质 prim</td>
+<td>Standard Surface、Pyro Preview</td>
+<td>Surface、Interior、Proxy</td>
+</tr>
+<tr class="odd">
+<td>置换数据来源</td>
+<td>逐帧贴图（材质里读）</td>
+<td>程序化 prim 引用的波谱文件</td>
+</tr>
+<tr class="even">
+<td>渲染方式</td>
+<td>两层分开渲，合成里叠</td>
+<td>两个 prim 一起渲</td>
+</tr>
+<tr class="odd">
+<td>海面附带的 primvar</td>
+<td>cusp 来自贴图通道</td>
+<td>cusp、foam 渲染时生成</td>
+</tr>
+</tbody>
+</table></div>
+<p>注意新流程的海面在渲染时才细分、置换出来，所以 Scene Graph 里看到的层级和最终渲染的几何不完全对应。</p>
+<h2 id="渲染时置换具体做什么">渲染时置换具体做什么</h2>
+<pre class="txt"><code>dice(mesh, camera, dicing_quality)      # 按相机细分低精度 mesh：近处密、远处稀
+for 每个新点:
+    offset = spectrum(t).eval(uv)       # 按当前时间的波谱单独算 XYZ 偏移
+    position += offset                  # 不只是上下起伏，浪尖会被挤尖
+    cusp, foam = ...                    # 同时生成 primvar，给材质画白浪和泡沫</code></pre>
+<p>（上面的流水线写法是按原页三步改写的。）（补写）细分出来的新点本来没有浪的信息，每个点都按当前时间的波谱单独算偏移，大浪和小波都来自同一个波谱。</p>
+<p>cusp 的来历：对水平置换求偏导得到 2×2 的局部拉伸矩阵 J（原文写作雅可比矩阵）。det J ≈ 1 是没有变形，det J &lt; 1 是被挤压（接近浪尖），det J &lt; 0 是水面翻折。Houdini 里 cusp 低于 0 表示被拉开、大于 1 表示翻折，和 cusp ≈ 1 − det J 吻合，但具体公式文档没写，属于推断。局部拉伸矩阵怎么从频谱算出来，见 Gas Dynamics 的海面求值页。</p>
+<h2 id="为什么不直接输入高精度-mesh">为什么不直接输入高精度 mesh</h2>
+<p>可以直接用。默认用渲染时置换，主要是为了大场景、长镜头。数据量：4096×4096 的 mesh 约 1680 万点，每帧约 700 MB，240 帧上百 GB（粗略估算）。精度分配：渲染时置换按相机自动分配密度。加载：Solaris 视口和 USD 场景更轻。所以小范围、短镜头直接缓存高精度 mesh 更简单；大海面、能看到地平线、长镜头时渲染时置换更划算。</p>
+<p>原页参考了 SideFX 文档的 Houdini Procedural: Ocean（Solaris 与 20.5 的 LOP 节点页）、Karma XPU、Ocean Surface 材质、Ocean Evaluate SOP，以及一篇 Karma XPU and Guided Oceans in Houdini 20 的文章。</p>
+<blockquote class="src"><p>原笔记（1 篇）：ocean材质编译</p>
+</blockquote>
+</article>
+<nav class="pn"><a href="openpbr.html"><span>← 05</span>OpenPBR 的参数结构：界面、介质与混合</a><a class="n" href="volume-shading.html"><span>07 →</span>Volume 着色：Standard Volume 与 Whitewater</a></nav>
+</main>
+</body>
+</html>

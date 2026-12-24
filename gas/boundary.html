@@ -664,7 +664,7 @@ var GasLab = (function () {
     }
     this.ro = el("p", "ro"); R.appendChild(this.ro);
     if (c.link !== false && c.focus) {
-      var a = el("a", "gl-link", "在总组合图里看这一环 →"); a.href = "../index.html#lab-" + c.focus; R.appendChild(a);
+      var a = el("a", "gl-link", "在总组合图里看这一环 →"); a.href = "../index.html#step"; R.appendChild(a);
     }
     this.sim = this.makeSim();
     this.setPanels(c.panels[this.mode] || c.panels);

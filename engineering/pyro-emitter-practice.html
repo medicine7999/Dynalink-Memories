@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="zh"><head><meta charset="utf-8"><title>发射源实践（原在 Gas 燃烧链页）</title></head>
+<body><main><p><a href="../index.html">知识架构</a> · 从 gas/burn.html 挪出的技巧</p>
+<h2 id="实践">实践</h2>
+<p>这一节是我自己的实测和观察，几乎原话（和火盆工程 pcgfire.hip 最相关）。</p>
+<p>无论如何我把场之间的计算关系，噪声处理发射源的意义，其实就是捏造一个稀疏的发射源，但是不要 animation 开的太大，那样会造成发射源一直乱发射，乱糟糟一团。</p>
+<p>真正的做法就是缓慢的随着时间产生真实燃料一样的蔓延和衰弱，注意这种移速很慢。</p>
+<p>而大的噪声制造空洞的部分，小的噪声去缓慢制造边缘发射的细节。</p>
+<p>用噪声处理完以后还有 flame life span 这些参数继续处理发射源。</p>
+<p>这里要强调一下 dop 内会模拟两种 density，一种 density 是发射源的 density，比如煤炭会直接发射 density，另一种是 flame 自身也会燃烧过程产生 density，这一步是依赖 gas burn 节点完成的。</p>
+<p>至于 temperature 场是也可以依赖 flame 燃烧产生，但最好是绘制一个 temperature，根据真实的场景的温度涂抹一个 temperature 场是最真实的，因为这个 temperature 会在 dop 内转化为浮力也就是速度场来驱动 density、flame 等。</p>
+<p>接下来是几个微解算器的 DOP 环节了。</p>
+<p>观察真实的 pyro 燃烧（原页有两张观察截图，Pasted_image_20260927220059.png 和 Pasted_image_20260927223619.png，在原页里）：</p>
+<p>所以说归根到底还要去观察现实中火焰的形态。如果不观察具体的火焰它是怎么燃烧的……比如它因为一些化学物质产生更多烟雾，不完全燃烧产生的烟雾更多一点儿。那 gasburn 这个燃烧节点它转化出来的烟雾要调的更多一点儿。</p>
+</main></body></html>

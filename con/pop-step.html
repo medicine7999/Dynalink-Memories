@@ -458,6 +458,8 @@ export vector4 @orient = {0, 0, 0, 1};</code></pre>
 <pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
 if (@age &gt; @life) i@dead = 1;</code></pre>
 <p>POP Solver 已经自动累加 age（默认开启），再手动 <span class="citation" data-cites="age">@age</span> += <span class="citation" data-cites="TimeInc">@TimeInc</span> 会加两遍，所以一般只写第二行。i@dead 设成 1 的粒子会在本子步末尾被删掉，等价于 POP Kill。（原页表格里写的是 <span class="citation" data-cites="Timeinc">@Timeinc</span>，VEX 全局变量应为 <span class="citation" data-cites="TimeInc">@TimeInc</span>，这里改正。）</p>
+<h2 id="群体行为写意图不写力">群体行为：写意图，不写力</h2>
+<p>POP Steer、Flock、Attract 这组节点换了一个思路：不直接给粒子加力，而是写"想往哪走"（运动意图），多条规则各自给出一个期望方向，按权重仲裁成一个最终方向，再交给积分阶段去转向。群集就是吸引加排斥：远了往群体中心靠，近了互相推开，排斥要找邻居，用 pcopen / pcfind 在 Point Cloud 里查。它们讲的是方向和意图，不是约束或积分，具体做法（鱼群工程）放在特效工程与技巧那边。</p>
 <blockquote class="src"><p>原笔记（6 篇）：POP Solver 流程、Reap Particle、POP Spin（角速度）、POP Drag阻尼项、POP Source、POP 节点目录</p>
 </blockquote>
 </article>

@@ -74,8 +74,6 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <div class="top"><div class="lbl"><b>11</b>　选算子　·　引用 2 篇笔记</div><h1>PDE 三类型：平流、扩散、压力投影</h1></div>
 <article>
 <p>二阶线性 PDE 按判别式 B² − 4AC 的符号分成双曲、抛物、椭圆三类，判据和高中圆锥曲线是同一个结构，归根到底是问”特征方程在实数域里有没有实解”。对做模拟的人，这个分类的用处是它决定了信息怎么传、能用什么方法解：双曲有实特征线，平流能沿线逐点回溯；抛物把差异摊平；椭圆没有实特征线，压力只能解全局线性系统。黏性流体动量方程一帧里的三步，正好一步一类。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　对照表没收的几个名字；这里先按清单的建议写：Cauchy 动量方程 → 应力形式的动量方程，SOR → 超量松弛，其余（麦克斯韦、皮卡等）写描述名并在括号里留一次原名，你要改就说。</p>
-</blockquote>
 <h2 id="先看一帧流体里的三步">先看一帧流体里的三步</h2>
 <p>原页的三行：</p>
 <pre class="txt"><code>双曲型（Hyperbolic） → 流体在运动、携带动量传播（advection）

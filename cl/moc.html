@@ -74,8 +74,6 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <div class="top"><div class="lbl"><b>01</b>　硬件与底层 · 入口　·　引用 1 篇笔记</div><h1>一行 VEX 一路走到晶体管（入口页）</h1></div>
 <article>
 <p>这个库的技术线是同一行 VEX 从上往下走：先决定要不要写成 VEX，再经过编译栈和数据栈，把名字降级成地址、把索引降级成字节，然后落到 CPU、内存、GPU 和晶体管。整条线只靠两句话串起来：“每一层都在做同一件事，把上一层的名字降级成下一层的地址”（上半段），“所有性能设计都在对抗数据搬运，而不是算力”（下半段）。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　这个库要不要拆成「硬件与底层」和「方法论」两个库；这里先按同一个站里的两大组写（目录页分开列，本页只当「硬件与底层」的入口，方法论那组在页尾列一次），不另建库，你要改就说。</p>
-</blockquote>
 <h2 id="一行-vex-往下走">一行 VEX 往下走</h2>
 <p>下面这串是整条线的骨架，每行后面的注释是这一层在做什么，“页”是对应的讲解页（slug）：</p>
 <pre class="txt"><code>一行 VEX：density = mask * noise(position) + falloff

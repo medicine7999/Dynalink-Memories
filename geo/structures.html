@@ -69,7 +69,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="intro.html" aria-label="上一篇">←</a><span class="dim mono">02 / 33</span><a href="context.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="intro.html" aria-label="上一篇">←</a><span class="dim mono">02 / 32</span><a href="context.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　总纲</div><h1>几何体的三类数据结构</h1></div>
 <article>
@@ -80,7 +80,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>曲线就是只有边没有面的 mesh。polyline、Bezier、NURBS 曲线在存储上和多边形是同一套 point / vertex / primitive，所以 <code>point()</code>、<code>primpoints()</code>、<code>setpointattrib()</code> 照样能用。区别只在于 Bezier / NURBS 的点是控制点、不在曲线上。不过曲线在运算上自成一体，一切围绕参数 u 展开（求值、弧长、切线、标架），所以在运算视角里单列，见 <a href="curve.html">曲线：参数 u 上的结构与运算</a>。</p>
 <p>同样并入 mesh 的还有两种。参数曲面（NURBS、Bezier 曲面、Mesh）存储上也是三层、点是控制点，多半来自 CAD 导入，特效流程里通常先用 Convert SOP 转成多边形再写 VEX。实体单元（四面体、六面体）存储和多边形完全一样，只是一个图元引用 4 个点（四面体）或 8 个点（六面体），围成一块体积而不是一个面：<code>primpoints</code>、<code>pointprims</code>、<code>addprim(0, "tet", ...)</code> 照常使用，另有 <code>tet_adjacent</code> 查相邻四面体、<code>tet_faceindex</code> 查四面体的面，用在 Vellum 四面体软体、FEM 这类解算里。这样一来，“mesh”的意思就是点加上连接关系，连接起来的单元可以是线（1D）、面（2D）或四面体（3D）。</p>
 <p>变换单元不是第四种长相。原先的笔记里打包几何一度被划掉，后来又以”变换单元”的名字回到第四类（把解析单元也合并进去）。这里定下来：它不算一类。打包图元和解析单元存的都是一个点（平移）加一个 3×3 变换矩阵（旋转、缩放、切变），再加一个形状引用；解析单元的引用指向内置数学形状（比如单位球），打包图元的引用指向一份外部几何。它说的是几何体放在哪里、放几份，而不是几何体长什么样，所以单独放在三类之后讲。</p>
-<p>属性层是三类共用的：Point Cloud 的点属性、mesh 的 point / vertex / primitive / detail 属性、Volume 的体素值，都是”每个元素挂一组数”。它是三类都有的一层，不是单独一类。</p>
+<p>属性层是三类共用的：Point Cloud 的点属性、mesh 的 point / vertex / primitive / detail 属性、Volume 的体素值，都是”每个元素挂一组数”。它是三类都有的一层，不是单独一类。底层看，属性就是按元素排开的键值对：属性名是键，值按元素序号排成一列；detail 属性挂在整个几何体上，就是这份几何体的元数据（描述数据的数据）。组也是这样一列 0 / 1，见 <a href="group.html">组就是属性</a>。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 25%" />

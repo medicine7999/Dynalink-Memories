@@ -69,11 +69,11 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="automaton.html" aria-label="上一篇">←</a><span class="dim mono">06 / 33</span><a href="mesh-halfedge.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="automaton.html" aria-label="上一篇">←</a><span class="dim mono">06 / 32</span><a href="mesh-halfedge.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　总纲</div><h1>图与数组</h1></div>
 <article>
-<p>图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。数组本身不是图，但用 i−1、i+1 访问邻居时，是在一个边没有存下、由索引规则给出的隐式图上走。</p>
+<p>图是点加上边；很多数据结构都是对图加了约束的特例，也是为了让某个图算法跑得快而发明出来的。数组本身不是图，但用 i−1、i+1 访问邻居时，是在一个边没有存下、由索引规则给出的隐式图上走。规则四边形网格和体素邻接也一样：每个点的邻居数固定（正则图，度处处相同），所以邻居可以直接按索引算出来、查表，不用存边。</p>
 <h2 id="数据结构是算法需求的产物">数据结构是算法需求的产物</h2>
 <p>堆排序的堆、磁盘 I/O 的 B 树、按距离逐个确定的最短路径（Dijkstra）所用的斐波那契堆表明，许多关键数据结构的设计目的是为了突破算法性能瓶颈。这些数据结构正是算法需求的产物。</p>
 <p>图论算法都需要特定的数据结构来实现高效性。BFS / DFS 依赖队列 / 栈；按距离逐个确定的最短路径和从一个点向外长的最小生成树（Prim）依赖优先队列，通常用堆实现；按边从短到长加入的最小生成树（Kruskal）依赖并查集。</p>

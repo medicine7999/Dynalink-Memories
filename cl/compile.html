@@ -606,9 +606,8 @@ vector result = test(current_point);</code></pre>
 <p>并行分两层。第一层是多线程：元素被切成若干块，由 TBB 分配到各个核心上，各自执行同一份代码（依据：libVEX.dll 的导入表中有 tbb12.dll；按页切块的规则见 <a href="data-stack.html">数据栈</a>）。第二层是每个核里的 SIMD lane（补写）。</p>
 <p>用 Run Over Detail 跑算法，等于把隐式的多线程并行和按页切块的处理降级成一段普通的单线程脚本。这正是一些 VEX 高手用 Detail 模式写串行算法（比如自己维护优先队列做边坍缩）的原因：“只有单线程执行，才能边改数据边读改过的结果。”代价是失去了多线程。</p>
 <p>一个具体例子：用 VEX 写稀疏矩阵乘向量时，组装和逐行求值的 Point Wrangle 本身就是隐式并行循环，不写显式 <code>for</code>，这正是 SoA 加分块最擅长的形态；Wrangle 里那层 <code>for (k &lt; len(nb))</code> 是在遍历稀疏行的非零元，任何语言写稀疏矩阵乘向量都要这一层，CSR 格式在 C++ 里也是这么写。另一个版本用 Detail Wrangle 把矩阵整个显式写出来，那才是”全靠循环”的写法，单线程、标量执行，等于把 VEX 当普通脚本语言用，完全绕开了底层的并行结构；那”是为了教学展示矩阵，不是 VEX 该有的写法”。</p>
-<p>“VEX 的函数内部可以是串行算法。”<code>sort()</code>、<code>pcfind</code> 内部都是普通的串行代码，但放在点模式下照样并行，因为一个元素的调用只读共享数据、只写自己。PolyReduce 这类算法进不了点模式，原因不是它串行，而是它每一步都要读前一步改过的共享拓扑。写别的元素（<code>setpointattrib</code>、<code>addpoint</code>、<code>removeprim</code>）不会立即生效，而是排队到最后统一应用。拓扑编辑为什么因此留在 VEX、规整数值为什么交给 OpenCL，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　原文这一节说 FLIP 压力投影、Vellum、FEM 依赖 MKL，和 Houdini 数学库架构页的实测矛盾；这里先按数学库架构页的实测改写（FLIP / Pyro / Vellum / VDB / VEX 用 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上），还没有用 hython 再测一次（看 GAS / SIM 相关 DLL 的导入表），你要改就说。</p>
-</blockquote>
+<p>“VEX 的函数内部可以是串行算法。”<code>sort()</code>、<code>pcfind</code> 内部都是普通的串行代码，但放在点模式下照样并行，因为一个元素的调用只读共享数据、只写自己。PolyReduce 这类算法进不了点模式，原因不是它串行，而是它每一步都要读前一步改过的共享拓扑。这也是 VEX 不需要互斥锁的原因。并发是交替执行，并行是同时执行；互斥锁的用处是让多个线程都要改的共享数据（临界区）同一时刻只让一个线程进。"只读快照、只写自己、写别人排队到最后统一应用"之后，根本没有两个线程同时改的那块数据，也就没有需要上锁的临界区。真要在多线程里改共享结构（比如空间哈希的桶），才需要锁或原子操作，见 <a href="../geo/spatial-hash.html">空间哈希</a>。写别的元素（<code>setpointattrib</code>、<code>addpoint</code>、<code>removeprim</code>）不会立即生效，而是排队到最后统一应用。拓扑编辑为什么因此留在 VEX、规整数值为什么交给 OpenCL，见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>。</p>
+<p>这一节原文说 FLIP 压力投影、Vellum、FEM 依赖 MKL，和 Houdini 数学库架构页的实测矛盾，这里按实测写：FLIP / Pyro / Vellum / VDB / VEX 用 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO、LAPACK 分解路径上。</p>
 <p>AVX-512 在 Houdini 里用不用，取决于当前节点调用的底层 C++ 库和处理器本身。有依据的只有两处：</p>
 <ul>
 <li>VEX 侧：vcc 默认把代码编译为中间字节码，CVEX 执行引擎在运行时主要依赖隐式 SIMD 向量化。内置的 LLVM 4.0.1 JIT 本身能生成 AVX-512 代码，libVEX.dll 里有上千处 avx512 字符串，来自内置 LLVM 的 x86 后端，说明 JIT 具备生成 AVX-512 的能力（依据：bin/libVEX.dll）。</li>

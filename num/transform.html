@@ -74,8 +74,6 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <div class="top"><div class="lbl"><b>04</b>　底座：线性代数　·　引用 4 篇笔记</div><h1>仿射变换与齐次坐标</h1></div>
 <article>
 <p>仿射空间可以理解为去掉原点的线性空间：元素是点，点与点的差才是向量。齐次坐标就是把这套规则装进多一维的线性代数里：平移升一维变成剪切，三维仿射变换变成一次 4×4 矩阵乘法，12 个数无损编码整个空间的变换。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　变换矩阵用列向量还是行向量约定；这里正文按列向量写（p′ = M·p，列 = 基向量落点，复合从右往左读），VEX 一节单独说明 VEX 是行向量、等于转置过的写法（p′ = p * M，复合从左往右读），你要改就说。</p>
-</blockquote>
 <h2 id="先看一步怎么算">先看一步怎么算</h2>
 <pre class="txt"><code>p     = (x, y, z, 1)                         // 点写成 w = 1；方向（法线、速度）写成 w = 0
 M     = [ 新X轴 | 新Y轴 | 新Z轴 | 新原点 ]      // 四列；底行 0 0 0 1

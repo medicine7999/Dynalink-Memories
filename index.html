@@ -65,12 +65,11 @@ h2{margin:0;font:700 21px/1.3 "Noto Sans SC",sans-serif}
 <div class="wrap">
 <header>
 <h1>几何模拟计算 · 知识架构</h1>
-<p class="lead">几何、约束动力学、Gas Dynamics、Numerical Analysis、Computing Language 的 108 篇打散后，按主题聚成十一块（工程案例已挪到“特效工程与技巧”）。每个圆是一块，圆里的数字是篇数，线上写着两块为什么连在一起。</p>
+<p class="lead">几何、约束动力学、Gas Dynamics、Numerical Analysis、Computing Language 的 107 篇打散后，按主题聚成十一块（工程案例已挪到“特效工程与技巧”）。每个圆是一块，圆里的数字是篇数，线上写着两块为什么连在一起。</p>
 <div class="map" id="map"><svg id="g" viewBox="0 0 1000 580" role="img" aria-label="十一个主题和它们之间的关系，可以拖动"></svg></div>
 <p class="hint">拖动一个圆，连着它的会被拉着走，松手回到原位。指到圆上只亮它连着的，点它跳到下面的篇目列表。</p>
 </header>
 <main class="hall" id="hall"></main>
-<section class="todo" id="todo"><h2>还没拍板的</h2><p>各分拣清单里你还没定的问题都收在这里，按库分开。定了哪条直接告诉我，我改对应的讲解页。</p><div id="qs"></div></section>
 <div class="side"><span>不参与融合，单独放着：</span><a href="scene-graph/index.html">Scene Graph 笔记</a><span>点开一篇直接进那篇笔记，笔记里的返回会回到这一页。</span></div>
 </div>
 <template id="figcss"><style>
@@ -248,7 +247,7 @@ it:[['gas','子步与 DOP 框架','substep'],['gas','燃烧链：flame 的消耗
 {id:'param',en:'PARAMETER',n:'参数与频谱',x:140,y:330,d:'曲线存储上是 mesh，运算上自成一体：参数 u、UV、形变，以及把信号拆成频率再叠回去的海面。',
 it:[['geo','曲线：参数 u 上的结构与运算','curve'],['geo','NURBS 与 B-Rep','nurbs-brep'],['geo','时间曲线 channel','channel'],['geo','UV 投影','uv'],['geo','重新划分 mesh','remesh'],['geo','形变与捕获','deform'],['num','频率分解与球面上的基函数','fourier'],['gas','海面求值：频谱、逆变换、位移','ocean-eval'],['gas','引导海面层','ocean-guide']]},
 {id:'mach',en:'MACHINE',n:'到机器',x:390,y:430,d:'一行 VEX 一路往下：编译栈、数据栈、CPU 的 SIMD、GPU 的 warp、内存带宽，直到晶体管的能耗。',
-it:[['cl','一行 VEX 一路走到晶体管','moc'],['cl','节点 vs VEX：什么时候该收进 wrangle','node-vs-vex'],['cl','编译栈：VEX 表达式到执行','compile'],['cl','数据栈：模拟状态到字节','data-stack'],['cl','Houdini 数学库架构','mathlib'],['cl','VEX 与 OpenCL 的分工','vex-opencl'],['cl','CPU 核：猜数据还是多算','cpu-core'],['cl','SIMD、SIMT 与 lane 空转','simd'],['cl','内存带宽','memory'],['cl','GPU 结构：SM、warp 与寄存器预算','gpu-arch'],['cl','分块与矩阵单元','tiling'],['cl','晶体管与能耗：电压与频率曲线','power'],['geo','VEX 与 VOP 按语义查找','vex-lookup'],['geo','VEX 片段','vex-snippets'],['geo','随机分布与种子','random']]},
+it:[['cl','一行 VEX 一路走到晶体管','moc'],['cl','节点 vs VEX：什么时候该收进 wrangle','node-vs-vex'],['cl','编译栈：VEX 表达式到执行','compile'],['cl','数据栈：模拟状态到字节','data-stack'],['cl','Houdini 数学库架构','mathlib'],['cl','VEX 与 OpenCL 的分工','vex-opencl'],['cl','CPU 核：猜数据还是多算','cpu-core'],['cl','SIMD、SIMT 与 lane 空转','simd'],['cl','内存带宽','memory'],['cl','GPU 结构：SM、warp 与寄存器预算','gpu-arch'],['cl','分块与矩阵单元','tiling'],['cl','晶体管与能耗：电压与频率曲线','power'],['geo','VEX 与 VOP 按语义查找','vex-lookup'],['geo','随机分布与种子','random']]},
 {id:'meth',en:'METHOD',n:'方法论',x:880,y:440,d:'你怎么想问题的那些页：压缩、结构与解构、视角、还原论，和对编程术语的拆解。',
 it:[['cl','压缩与塌缩','compression'],['cl','直觉','intuition'],['cl','结构与解构','structure'],['cl','视角主义','perspective'],['cl','语义元：拆解编程术语','semantic'],['cl','范畴论与布尔巴基','category'],['cl','物理理论层级','physics'],['cl','Lean 4：形式化证明','lean4'],['cl','Transformer 与还原论','transformer'],['cl','AI 的本质：预测器加验证器','ai-essence'],['cl','心理模型','mental'],['cl','黑格尔','hegel']]}];
 const E=[['entry','store','三类结构'],['store','nbr','结构决定邻居从哪来'],['nbr','op','邻居喂给算子'],['op','solve','离散成稀疏矩阵'],['lin','solve','局部拉直后再解'],['lin','op','曲率矩阵的迹'],['solve','part','约束就是解方程'],['solve','step','压力投影'],['part','step','都按子步走'],['param','store','曲线存的是 mesh'],['param','op','在参数上求导'],['store','mach','布局落到字节'],['solve','mach','SIMD 与矩阵单元'],['meth','mach','语义元']];
@@ -285,14 +284,6 @@ svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('click',e=>{if(moved){e.preventDefault();moved=false}},true);
 const hl=n=>{svg.classList.toggle('hov',!!n);const s=n?nb.get(n):null;N.forEach(p=>{p.el.classList.toggle('on',!!s&&s.has(p));p.el.classList.toggle('me',p===n)});L.forEach(l=>{const on=!!n&&(l.a===n||l.b===n);l.el.classList.toggle('on',on);l.tx.classList.toggle('on',on)})};
 N.forEach(n=>{n.el.addEventListener('pointerenter',()=>{if(!drag)hl(n)});n.el.addEventListener('pointerleave',()=>{if(!drag)hl(null)});n.el.addEventListener('focus',()=>hl(n));n.el.addEventListener('blur',()=>hl(null))});
-const Q=[
-['几何','geometry.html',['Metadata & Attributes、互斥锁、rebelway 房屋建模、Viewport & Interface 这 4 篇留不留','几何体数据结构分三类还是四类','数组算不算图','正则图那篇要不要留']],
-['约束动力学','constraints.html',['还有 12 篇原笔记没选去处','自定义约束（只有一个 hipnc）和 crowd solver（只有一张图）留不留','群体三篇（POP Steer、Flock、attract）留在本库，还是放到鱼群工程','Cone Twist 会不会断：拟写成 Bullet 不会自动断，但可以在 SOP Solver 里按角度或力矩删掉','“两点 polygon 就是约束本身”那条你标了存疑；删除 cluster 页上问“和 voronoifracture 有什么关系”，当时想问什么']],
-['Gas Dynamics','gas.html',['缓存导图、VDB 优化 Ocean Layer、叠加泡沫贴图法、沙滩那篇，只有图或附件，留不留','5 篇渲染页放哪','Gas Blur 能不能代替黏性：拟写成对标量在特定条件下等价，对速度不能代替','Rain Drops、Using Acceleration、Gas Integrator 这几篇粒子技巧放哪']],
-['Numerical Analysis','numerical.html',['密切圆只有一个 HTML 附件，怎么处理','去人名对照表还要加哪些名字，旋转那几个的描述名你来定','变换矩阵按列向量写还是按行向量写','邻域不平衡算子的理论放本库还是放几何']],
-['Computing Language','computing.html',['terrian 和 vex 交互、中学为体西学为用 这两篇留不留','库要不要正式拆成硬件与底层、方法论两个','要不要用 hython 实测，确认压力投影调用哪个数学库','离散微分几何和 Albert Chern 两页放哪','Memory 和 Zettelkasten 两页放哪','两篇剧本放哪']],
-['Scene Graph','scene-graph.html',['人脸打光：丢掉还是重做','拍屏流程第 7 条的分辨率：改默认值，还是只是复用时的提醒']]];
-document.getElementById('qs').innerHTML=Q.map(q=>`<details><summary>${esc(q[0])}<b>${q[2].length} 条</b></summary><ol>${q[2].map(t=>`<li>${esc(t)}</li>`).join('')}<li style="list-style:none;margin-left:-1.4em"><a href="${A+q[1]}">打开这份分拣清单</a></li></ol></details>`).join('');
 const FIG={store:'<div class="fig" data-f="0"></div>',nbr:'<div class="fig" data-f="1"></div><div class="fig" data-f="2"></div>'};
 document.getElementById('hall').innerHTML=C.map(c=>{const nbs=E.filter(e=>e[0]===c.id||e[1]===c.id).map(e=>{const o=by[e[0]===c.id?e[1]:e[0]];return `<a href="#${o.id}">${esc(o.n)}</a>（${esc(e[2])}）`});
 return `<article class="mod" id="${c.id}" style="--c:${COL[c.id]}"><div class="tab">${c.en}</div><div class="box">

@@ -162,8 +162,6 @@ fit(x, omin, omax, nmin, nmax) = lerp(nmin, nmax, invlerp(omin, omax, x))，结�
 取 P₀ = 0, P₁ = 1, M₀ = M₁ = 0，就得到 3t² − 2t³</code></pre>
 <p>多段曲线函数：lspline / lkspline 是折线；cspline / ckspline 是 Catmull-Rom；spline / kspline 可以选 basis；chramp 的曲线来自 Ramp 参数。名字带 k 的版本可以自己指定每个 key 的位置，不带 k 的，key 均匀分布。</p>
 <p>求值分三步，所以不只是加减乘：第一步找 t 落在哪一段，比较或二分查找，有分支；第二步把 t 归一化到这一段的 [0, 1]，一次 invlerp，含除法；第三步算这一段的三次多项式，一般用逐层乘加的写法（Horner 形式）((a·t + b)·t + c)·t + d，三条 FMA，而不是逐项算 t²、t³。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　Hermite、Bézier、Catmull-Rom、de Boor 这些人名要不要换描述名；这里先按建议当 Houdini 界面和函数里的标识符保留，你要改就说。</p>
-</blockquote>
 <h2 id="嵌套-lerp-曲线">嵌套 lerp → 曲线</h2>
 <p>“样条”这个词来自造船：木匠把一根有弹性的木条卡在几颗钉子之间，弯出光滑的船体线条，这根木条就叫样条。</p>
 <p>Bézier 曲线的求值就是逐层 lerp（de Casteljau 算法）。三个控制点 A、B、C：</p>

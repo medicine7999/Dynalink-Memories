@@ -416,8 +416,7 @@ det(H − λI) = (6 − λ)(10 − λ) − 4 = λ² − 16λ + 56 = 0
 f_yy ≈ [ f(x, y+h) − 2f(x, y) + f(x, y−h) ] / h²
 f_xy ≈ [ f(x+h, y+h) − f(x−h, y+h) − f(x+h, y−h) + f(x−h, y−h) ] / (4h²)</code></pre>
 <p>五点差分格式本质上是离散局部曲率矩阵的迹的展开结果：把 f_xx 与 f_yy 相加（即取迹），合并同类项就是标准的五点格式。差分模板怎么变成稀疏矩阵的一行，见<a href="finite-diff.html">离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a>。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　密切圆页只有一个 HTML 附件（surface_tangent_plane_principal_circles_volume.html），这里看不到；这里先按”它是曲面 + 切平面 + 两个主曲率圆，建议当本页配图”写，本页的图暂用等高线版，你打开确认后要改就说。</p>
-</blockquote>
+<p>原笔记"密切圆"只有一个交互附件：曲面上一点的切平面、两个主方向的密切圆和密切抛物面，可拖动旋转、调点的位置，看主曲率 k₁、k₂ 和两者乘积怎么变，<a href="https://medicine7999.github.io/Dynalink-Memories/notion-raw/numerical-analysis/assets/4013d2854726807b9799f6c0f40c56bc/surface_tangent_plane_principal_circles_volume.html">打开交互图</a>。两个主曲率就是局部曲率矩阵的两个特征值。</p>
 <blockquote class="src"><p>原笔记（2 篇）：黑塞矩阵：极值判定、曲率与雅可比关系、雅可比矩阵</p>
 </blockquote>
 </article>

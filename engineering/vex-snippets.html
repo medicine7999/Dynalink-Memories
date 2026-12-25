@@ -69,13 +69,13 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="vex-lookup.html" aria-label="上一篇">←</a><span class="dim mono">33 / 33</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><span class="dim mono">33 / 33</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>33</b>　VEX</div><h1>VEX 片段</h1></div>
 <article>
-<p>这里收的是零散的实用 VEX 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。按功能查函数名请看 <a href="vex-lookup.html">VEX 与 VOP 按语义查找</a>。</p>
+<p>这里收的是零散的实用 VEX 片段，每段前一句话说它做什么，代码基本原样保留，只把挤成一行的代码拆开、把明显的错误改掉。按功能查函数名请看 <a href="../geo/vex-lookup.html">VEX 与 VOP 按语义查找</a>。</p>
 <h2 id="suction-force吸附力">Suction Force（吸附力）</h2>
-<p>在 FLIP 里按碰撞物的 SDF 往 surfacepressure 上加一个吸附项：外部离表面越近吸得越强，内部吸附更强。Suction force 实际创建的是一个自定义的 surface pressure 场，是 FLIP solver 默认属性的衍生（SDF 的意思见 <a href="sdf-boolean.html">SDF 与布尔</a>）。</p>
+<p>在 FLIP 里按碰撞物的 SDF 往 surfacepressure 上加一个吸附项：外部离表面越近吸得越强，内部吸附更强。Suction force 实际创建的是一个自定义的 surface pressure 场，是 FLIP solver 默认属性的衍生（SDF 的意思见 <a href="../geo/sdf-boolean.html">SDF 与布尔</a>）。</p>
 <pre class="c"><code>float indist = ch(&#39;insidedistance&#39;);   // indist 和 outdist 分别定义物体内部和外部吸附效果的范围
 float outdist = ch(&#39;outsidedistance&#39;);
 float scale = ch(&#39;suctionstrength&#39;);   // scale 控制吸附效果的强度
@@ -135,7 +135,7 @@ fit(@P.y, ..., ..., ..., ...);              // 从 y 轴映射，可以做一个
 chs(&quot;../xxx.usd&quot;)                           // chs 返回一个 string</code></pre>
 <p>原文的 if 和 fit 用了全角括号”（“，VEX 不认，这里改成半角；原文 fit 写的是 v@p.y，那是另一个小写的 p 属性，位置应写 <span class="citation" data-cites="P.y">@P.y</span>，这里改正；fit 需要 5 个参数（值、旧最小、旧最大、新最小、新最大）。原注释说 chs”自动查找文件路径”，准确地说 chs 读的是某个节点参数的字符串值，括号里应写参数路径（例如 “../file1/file”），读到的正是那个参数里填的文件路径。</p>
 <h2 id="fuse把线段末端吸附到最近点">Fuse（把线段末端吸附到最近点）</h2>
-<p>找到当前几何体上只有一个连接邻居的点（通常是线段末端），在第二个输入的几何体里找离它最近的点，把末端点吸附过去。邻居数用的是拓扑查询，找最近点用的是空间查询（见 <a href="pc-query.html">Point Cloud 半径查询</a>）。</p>
+<p>找到当前几何体上只有一个连接邻居的点（通常是线段末端），在第二个输入的几何体里找离它最近的点，把末端点吸附过去。邻居数用的是拓扑查询，找最近点用的是空间查询（见 <a href="../geo/pc-query.html">Point Cloud 半径查询</a>）。</p>
 <pre class="c"><code>// 计算连接到当前点的邻居点的数量。
 // 0 代表查询第一个输入口，@ptnum 是当前点的编号。
 int num_neighs = neighbourcount(0, @ptnum);
@@ -180,7 +180,7 @@ if (num_neighs == 1) {
 <li>Clip：基于标记属性裁切。</li>
 <li>Subdivide：细分。</li>
 <li>Mirror：对称复制，自动焊接中线。</li>
-<li>Remesh：重构成接近等边的三角形（原理见 <a href="remesh.html">重新划分 mesh</a>）。</li>
+<li>Remesh：重构成接近等边的三角形（原理见 <a href="../geo/remesh.html">重新划分 mesh</a>）。</li>
 <li>Rest：用 P/N 属性生成 rest 数组。</li>
 <li>Split：相当于两个 Blast 分流。</li>
 <li>Poly Frame：计算切线（tangentuv）。</li>
@@ -193,7 +193,7 @@ if (num_neighs == 1) {
 <li>Sort：对点号、面号等排序。</li>
 </ul>
 </article>
-<nav class="pn"><a href="vex-lookup.html"><span>← 32</span>VEX 与 VOP 按语义查找</a><div></div></nav>
+<nav class="pn"><a href="../geo/vex-lookup.html"><span>← 32</span>VEX 与 VOP 按语义查找</a><div></div></nav>
 </main>
 </body>
 </html>

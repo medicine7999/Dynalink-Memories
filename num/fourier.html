@@ -82,8 +82,6 @@ y&#39; = keep(y, 前 k 个频率)       # 高频系数置零：低通、压缩�
 x&#39; = F⁻¹ y&#39; = (1/n) · conj(F) y&#39;   # 换回原来的基，得到只含低频的重建</code></pre>
 <p>离散频率分解（DFT）就是矩阵乘法 y = F x，F 是单位根排成的矩阵（Vandermonde）：第 j 行是 ω^j 的 0、1、2……次幂。它的列两两正交，所以逆矩阵不用解方程，取共轭再除以 n 就是（补写）。这正是<a href="matrix.html">矩阵：线性映射的编码</a>里”换基”的一个例子：信号本身没变，只是从”每个采样点的值”这组基，换成了”每个频率的振幅”这组基。每个系数 y[k] 也就是信号和第 k 个基波的点积，一次投影（见<a href="products.html">向量的积</a>）。</p>
 <p>快速频率分解（FFT）是计算同一个结果的快速算法，直接做矩阵乘法要 n² 次乘加，它利用单位根的周期性把计算对半拆，降到约 n log n 次（补写）。Houdini 里的节点是 Volume FFT，海面那条线在 Gas Dynamics 的海面求值组里。用处：快速多项式乘法、信号处理、偏微分方程的数值解。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　对照表还没收 Vandermonde 矩阵；这里先按分拣建议写成”单位根排成的矩阵”（一般情形的描述名是幂次排列矩阵），你要改就说。</p>
-</blockquote>
 <figure class="f-na-fourier box"><span class="tag">图 · 只留前 k 个频率</span>
 <style>
 .f-na-fourier{margin:2.2em 0;padding:34px 20px 18px}

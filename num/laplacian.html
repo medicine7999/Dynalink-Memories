@@ -74,8 +74,6 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <div class="top"><div class="lbl"><b>10</b>　局部线性化　·　引用 1 篇笔记</div><h1>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</h1></div>
 <article>
 <p>邻域不平衡算子（拉普拉斯 ∇²）量的是一点的值和它周围邻域平均值差多少。连续地看，它是局部曲率矩阵的迹，即各主方向曲率的总和；在格子或 mesh 上，它是图不平衡矩阵 L = D − A 的一行。它本身只是一个静态的空间几何工具，配上时间项才变成扩散，配上源项就是有源平衡方程。</p>
-<blockquote class="pend"><p><b>按建议先定</b>　邻域不平衡算子的理论放哪个库；这里先按”本库讲算子本身（连续、局部曲率矩阵的迹、差分模板、图矩阵），Geometry Context 的 mesh 扩散页只讲余切权重和平滑操作，Gas Dynamics 的扩散和投影页链本库”写，你要改就说。</p>
-</blockquote>
 <h2 id="先看离散的一步">先看离散的一步</h2>
 <p>在 Houdini 里用它做平滑或属性模糊，底层就是两步，重复跑：</p>
 <pre class="txt"><code>lap = neighbor_avg(f) − f       # 阶段 A：每个点算&quot;邻居平均 − 自己&quot;，即 (1/dᵢ)·Σⱼ fⱼ − fᵢ，dᵢ 是邻居个数

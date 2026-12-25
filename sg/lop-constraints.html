@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOP 约束节点的实现：VEX 与 CHOP · Scene Graph 笔记</title>
+<title>LOP 约束节点的实现：VEX 与 CHOP · 场景与管线</title>
+<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="usd-compose.html" aria-label="上一篇">←</a><span class="dim mono">02 / 12</span><a href="render-settings.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="usd-compose.html" aria-label="上一篇">←</a><span class="dim mono">02 / 12</span><a href="render-settings.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　场景描述　·　引用 1 篇笔记</div><h1>LOP 约束节点的实现：VEX 与 CHOP</h1></div>
 <article>

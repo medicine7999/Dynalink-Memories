@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>合成与色彩：Nuke 的原子操作与 ACES · Scene Graph 笔记</title>
+<title>合成与色彩：Nuke 的原子操作与 ACES · 场景与管线</title>
+<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="lighting.html" aria-label="上一篇">←</a><span class="dim mono">10 / 12</span><a href="flipbook.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="lighting.html" aria-label="上一篇">←</a><span class="dim mono">10 / 12</span><a href="flipbook.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>10</b>　输出与合成　·　引用 3 篇笔记</div><h1>合成与色彩：Nuke 的原子操作与 ACES</h1></div>
 <article>
@@ -271,6 +272,14 @@ draw();
 }
 </script>
 </figure>
+<p>「七个祖宗节点」这个说法，你特别澄清过来源：「这七个祖宗节点啊，合成其他节点和这个 key light 是有几个基础节点拼起来。这句话不是我的笔记，这句话是一个……合成师。这个合成师在维塔干了好多年了。」Merge、Grade、Transform、Roto、Blur、Copy、Write，其余 2D 处理节点都从这七个延伸。你又说：「key light 虽然不是几个基础节点拼起来，但是它从原理上它是可以由几个基础节点来组合而来的。为了执行效率，它当然要提前编译好。」认同：色差抠像约等于 G − max(R, B) 再裁黑白点，去溢色是 G = min(G, (R + B)/2)，全是逐像素运算，可以手搭，只是不保证和 Keylight 逐像素一致。迁到 Copernicus 的对应：Merge → Blend，Grade → Color Correct / Remap，Transform → Transform 2D，Roto → Rasterize Curves / SDF Shape，Blur → Blur / Dilate Erode，Copy → Channel Split / Join，Write → ROP Image Output，再补一个 Read → File。</p>
+<p>上面那张表是按 Nuke 的菜单分的，不是按原子运算分的：STMap、CornerPin、SplineWarp 应该归重采样；Crop、Reformat、Tile 改的是定义域；Mask、ContactSheet 不是混合；Erode / Dilate 重复出现；漏了 Keyer、ColorMatrix、Expression / BlinkScript、IDistort。按运算重排是五类：逐分量映射（对 R、G、B 各做同一个标量函数，等于 SIMD 式的广播）、跨通道小矩阵（luminance 点积、ColorMatrix 即 M·rgb、HSL、normal 操作）、邻域卷积（和 Volume 上的有限差分一样）、重采样（gather，和 volumesample 一样）、非运算（生成器、定义域、读写）。你问过「属于向量运算吗？vector expression」，判断办法是输出的 R 是否只依赖输入的 R：只依赖就是逐分量，用到 G、B 才是跨通道。</p>
+<h2 id="cop">COP、Nuke、Substance、MaterialX 各管什么</h2>
+<p>你问：「houdini的cop相当于把substance painter和nuke放在一起了，这两者都是对图层操作，但是心智模型真的一样吗」。不一样。Nuke 的核心对象是随时间变化的图像流（加工工序，层是通道集合，语法是预乘下的 over：A + B·(1 − αA)，屏幕空间）；Painter 的核心对象是贴在 mesh 表面的材质（层是一整份材质贡献加遮罩，遮罩来自烘焙的曲率、AO、厚度，空间是 UV 和 texel）。Nuke 的遮罩决定「操作作用在哪」，Painter 的遮罩决定「材质存在于哪」，一个是加工，一个是堆积。COP 把两者都降成「二维网格上的场 + 逐像素纯函数」，用理解 VDB 和 Volume Wrangle 的方式去想最顺。COP 的图层按分量数分：Mono 1、UV 2、RGB 3、RGBA 4，另有整数 ID 层；Mono 约等于二维的标量 Volume（density），RGB 约等于二维的向量 Volume（velocity），heightfield 的 height 和 mask 就是 Mono 层。你说「Mono」这个名字「为什么要这样起名呢，完全不通用了」：Substance 叫 grayscale，Nuke、达芬奇直接叫 channel（Nuke 的 mono 指单视角，达芬奇的 mono 指单声道），通用说法是 single-channel。「完全不通用」说过头了，mono 是按通道数命名（像单声道），和 UV、RGB、RGBA 并列；grayscale 暗示「图片」，不适合装深度、距离这类数据。你又说：「其实本质上是一个2d的向量场或者无向量语义的三通道2d场」。补充：每格 1 到 4 个分量，是不是「向量」由类型和使用它的节点决定（就像 Volume 里 velocity 和 color diffuse 都是三个 float）；图层还带空间变换（位置、尺寸、像素大小），更像「放在空间里的一片二维 Volume」。</p>
+<p>你说：「主要操作的属性是color，虽然也是以rgp三个通道存储，但是并不具备几何空间的特征，也就是vector指向性」。收紧一下：颜色有线性结构（线性光下可以叠加，换色彩空间就是乘一个 3×3 矩阵，即换基底），没有几何结构；sRGB 编码之后连加法都不成立。判据是图像做空间变换时像素值要不要跟着变：颜色不变，normal、motion vector、flow map 必须跟着转（Nuke 里直接 Transform motion vector 通道是经典的坑）。这正是 SOP 的 type info：point 全变换，vector 不受平移，normal 用逆转置，color 不变换；合成软件没有这层标签。</p>
+<p>Nuke 能搬进 COP 的是那几类原子运算；搬不动的是时间维度（TimeOffset、FrameHold、Retime、跨帧运动模糊）和手工维度（roto、paint，官方 H21 文档列为 Copernicus 的限制），还有跟踪、镜头畸变解算、Deep、成熟的抠像链、proxy / ROI / scanline 的按需计算。Nuke 的核心对象是带时间轴的镜头素材，COP 是当前帧的场；你的笔记里七类 COP 有六类，缺 Roto，表也漏了 Nuke 真正的壁垒：Time、Tracker、Keyer、Deep、3D 投影。Substance Designer 约八成能被 COP 替代（同为节点图，缺 .sbsar 的跨引擎生态、默认无缝平铺的约定、PBR 材质捆绑）；Painter 只能替代程序化遮罩那一半，手绘是它的壁垒（就像 roto 之于 Nuke）。COP 的优势是能拿几何属性和模拟结果（碎片 id、湿润区）直接驱动遮罩，SOP 散布点再光栅化比 Tile Sampler 控制力强。Nuke 和 Substance 共用的算子是混合模式、调色（levels、curves、gamma、gradient map）、通道操作、空间滤波、变换与扭曲（IDistort / STMap 对 Warp / Pixel Processor）、生成器、自定义逐像素函数（Expression / BlinkScript 对 Pixel Processor / FX-Map）；共用格式是 EXR（最好的桥梁）、TIFF / PNG、PSD、OCIO 配置和 .cube LUT、UDIM。</p>
+<p>你还注意到：「LOP 这个模块里面，它 Material X 它也能对这些图层做……clamp……normal map……displacement……这又重合了一部分」。重合的只是算子名和数学，求值时机不同：MaterialX 是 f(uv, position, normal…) 编译成 shader，在着色点临时求值，没有存储、没有分辨率；COP 是提前在网格上采样、存下来。分界在邻域：shader 看不到旁边的点，只能做逐点运算加贴图查询；blur、erode、距离、曲率、二维模拟必须在 COP 里烘焙。MaterialX 在类型上区分 color3 和 vector3，有 transformnormal，normalmap 节点知道切线空间，方向语义由系统保证。规则是：依赖渲染时的信息、或要无限分辨率而且便宜的，用 MaterialX；需要邻域、迭代、重计算或由模拟驱动的，用 COP 烘图，再由 image 节点读。COP 管「生产图」，MaterialX 管「在表面上怎么用图」。</p>
+
 <h2 id="相同的像素代数不同的数据">相同的像素代数，不同的数据</h2>
 <p>贴图绘制（Texture Painting）和后期合成（Compositing）在二维栅格上的图层运算可以共享同一套像素代数；但它们处理的数据所处的空间、物理含义、边界条件和最终目标不同，所以不能用同一种心智模型理解。贴图绘制是为三维表面构造材质参数，是光照计算的输入；后期合成是在相机成像后的二维画面里拆解、调整并重组渲染结果，是对光学信号的处理。</p>
 <p>共同的二维运算有三种。混合模式（Multiply、Add、Over 等）按像素和通道做分量运算，以前景 A 覆盖背景 B 为例，预乘 Alpha 下 C = A + B × (1 − α_A)。遮罩是单通道标量场，控制作用范围或插值权重，例如 lerp(A, B, mask)。模糊、色阶 / 曲线重映射、噪声这类图像算子，作为二维运算时计算形式也相同。相同的算术形式不代表相同的数据语义：必须同时考虑通道含义、颜色空间和数据表示。</p>

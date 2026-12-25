@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenUSD 场景图：数据层、合成运算、语义层 · Scene Graph 笔记</title>
+<title>OpenUSD 场景图：数据层、合成运算、语义层 · 场景与管线</title>
+<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,10 +70,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><span class="dim mono">01 / 12</span><a href="lop-constraints.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><span class="dim mono">01 / 12</span><a href="lop-constraints.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>01</b>　场景描述　·　引用 4 篇笔记</div><h1>OpenUSD 场景图：数据层、合成运算、语义层</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .cs{fill:none;stroke:var(--hin);stroke-width:1.4}
+.vf .pt{fill:var(--ink)}
+.vf .p{fill:var(--acc)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.6}
+.vf .g{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.vf .gh{fill:var(--hfl)}
+.vf .r{fill:none;stroke:var(--hbd);stroke-width:1.4}
+.vf .box{fill:var(--plane);stroke:var(--ink);stroke-opacity:.6;stroke-width:1}
+.vf .dash{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>USD 其实就是从左到右三步：左边是 Layer，纯纯的数据；中间是合成运算，把不同的 Layer 组合起来，是针对 Layer 数据的运算；右边是合成出来的 Stage，给里面的东西贴上标签，这是 car、那是 body，它就有了语义。kind 是用来遍历 Stage 的，遍历搜索时搜到哪一级就停在哪一级。</p><figure class="f-sg-usd-compose box"><span class="tag">图 · 从左到右的三层</span>
 <style>
 .f-sg-usd-compose{margin:2.2em 0;padding:34px 20px 18px}
@@ -356,12 +374,25 @@ bgLayer(); reset();
           ↓
      Integrated</code></pre>
 <p>“flatten 的作用单位是 layer”。它把合成运算的结果直接写进一个新 Layer，每个属性只剩最终值，原来的合成弧都解掉了；压平以后再去开关原来某一层就没有意义了，结果已经写死在那一层里。也可以只压一个 layer stack（根层加它的 sublayers），references、variants 这些合成弧原样留着（补写）。</p>
+
 <h2 id="右边stage贴了标签的场景树">右边：Stage，贴了标签的场景树</h2>
 <p>合成算完得到 Stage，也就是那棵场景树。到这一步，树上的东西才“是什么”：这是 car、那是 body、那是一块 mesh。标签有两种，管的事不同。</p>
 <p>一种是 Schema，管“它是什么东西”。Schema 决定了某种类型的 Prim 拥有哪些默认字段（Property），这些字段包括 Attribute 和 Relationship。Schema 将数据层赋予了语义。同一堆属性，标成 Mesh 就是几何，标成 Camera 就是相机，渲染器按 Schema 规定的名字去读。例如 UsdGeomCamera 规定相机 prim 有 focalLength、horizontalAperture、focusDistance、fStop、clippingRange 这些 attribute，见 <a href="camera.html">USD 相机与 Lens Model</a>；UsdRenderSettings 规定 /Render 下的设置 prim 有 resolution 这样的 attribute，以及 camera、products 这样的 relationship（它们不存值，只存指向另一个 prim 的路径），见 <a href="render-settings.html">渲染设置</a>（补写）。</p>
 <p>另一种是 kind，管“它在资产层级里是哪一级”：assembly（整个场景或一大片布景）→ group（一组东西，如一条街）→ component（一个完整资产，如一辆车）→ subcomponent（资产里的部件，如车身）；再往下的 mesh 不标 kind。kind 的用处就是遍历：从根往下搜，搜到要的那一级就停，不再钻进它下面成百上千个 mesh，比如只想列出场景里有哪些资产，就搜到 component 停（补写）。</p>
 <p>Stage 和单纯一棵树的区别只有一点：它还记着每个值是从哪个 Layer 合出来的。所以在 Stage 上改一个值，改动其实写回某一个 Layer（当前的编辑目标层，默认是根层），然后整棵树重新合成一遍。树是结果，Layer 才是真正存东西的地方（补写）。渲染设置、相机、材质参数也都只是往 Stage 上写带标签的 prim 和属性，合成规则对它们一视同仁。</p>
-<blockquote class="src"><p>原笔记（4 篇）：Scene Graph Tree、Composition Arcs、Flatten、Schema</p>
+<blockquote class="src"><h2 id="树的拆分合成遍历">一棵树的拆分、合成、遍历</h2>
+<p>你的总结是这一页的锚点：「它是围绕……scene graph 就场景树的这个……树结构，然后 kind 是用来便利这个树结构的，然后 layer 是用来合成这个树结构的，包括绑定的一些概念，针对 primitive 的……payload。或者 reference，然后或者针对 layer 的 flatten，哦，我感受到这种树结构的这种合成、拆分，然后便利。」对，USD 的核心就是这棵树的拆分、合成、遍历。sublayer 针对整个 layer（同名路径上下叠）；reference 针对 prim（把另一棵树的一个分支挂过来）；payload 是可以延迟加载的 reference；flatten 反过来压平。material:binding 这类 relationship 是跨枝干的横向指针，这也是它叫 scene graph 而不叫 scene tree 的理由。</p>
+<figure class="vf box"><span class="tag">图 · prim、property 与 schema</span><svg viewBox="0 0 920 370" role="img" aria-label="左边是一棵 prim 树，component 处遍历截断，材质绑定是跨枝的指针；中间是一个 prim 内部的 metadata 和 property；右边 schema 在树外像蓝图"><path class="ln" d="M46 64V100H66" style="stroke-opacity:.9"/><path class="ln" d="M76 104V140H96" style="stroke-opacity:.9"/><path class="ln" d="M106 144V180H126" style="stroke-opacity:.9"/><path class="ln" d="M136 184V220H156" style="stroke-opacity:.9"/><path class="ln" d="M46 64V260H66" style="stroke-opacity:.9"/><path class="ln" d="M46 64V300H66" style="stroke-opacity:.9"/><path class="ln" d="M76 304V340H96" style="stroke-opacity:.9"/><circle class="pt" cx="40" cy="60" r="4"/><text  x="50" y="64">/World</text><circle class="pt" cx="70" cy="100" r="4"/><text  x="80" y="104">Street</text><circle class="p" cx="100" cy="140" r="5"/><text class="k" x="110" y="144">Car</text><circle class="pt" cx="130" cy="180" r="4"/><text  x="140" y="184">Body</text><circle class="pt" cx="160" cy="220" r="4"/><text  x="170" y="224">Shell</text><circle class="pt" cx="70" cy="260" r="4"/><text  x="80" y="264">Lamp</text><circle class="pt" cx="70" cy="300" r="4"/><text  x="80" y="304">Looks</text><circle class="pt" cx="100" cy="340" r="4"/><text  x="110" y="344">Red</text><text class="k" x="30" y="30">Stage：一棵 prim 树</text><text class="a" x="150" y="144">kind = component：遍历到这里就停</text><path class="r" d="M200 226C280 280,220 300,130 336" style="stroke-dasharray:5 3"/><text  x="150" y="284">material:binding：跨枝的指针</text><rect class="box" x="390" y="40" width="300" height="300" rx="6"/><text class="k" x="402" y="62">Prim  /World/Street/Car</text><rect class="box" x="406" y="80" width="268" height="86" rx="6"/><text class="a" x="418" y="100">Metadata</text><text  x="418" y="122">typeName = Xform（唯一的 IsA schema）</text><text  x="418" y="140">apiSchemas = [MaterialBindingAPI …]</text><text  x="418" y="158">kind = component</text><rect class="box" x="406" y="180" width="268" height="144" rx="6"/><text class="a" x="418" y="200">Property</text><rect class="box" x="420" y="212" width="240" height="48" rx="4"/><text  x="432" y="230">Attribute：有类型、可按时间采样</text><text  x="432" y="248">xformOp:translate, primvars:displayColor</text><rect class="box" x="420" y="268" width="240" height="44" rx="4"/><text  x="432" y="286">Relationship：指向别的路径</text><text  x="432" y="304">material:binding → /World/Looks/Red</text><path class="dash" d="M226 136C300 130,340 80,390 60"/><rect x="730" y="80" width="170" height="130" rx="6" style="fill:none;stroke:var(--hin);stroke-dasharray:4 3"/><text class="k" x="742" y="102">Schema（树外的蓝图）</text><text  x="742" y="126">规定内建 property</text><text  x="742" y="144">和 fallback 默认值</text><text  x="742" y="162">Sphere：radius 默认 1</text><text  x="742" y="180">不写也有语义</text><path class="dash" d="M730.0 145.0L695.2 125.0"/><path class="pt" d="M690.0 122.0L697.0 121.9L693.4 128.1Z"/><text  x="734" y="240">取值：stage → prim（路径）</text><text  x="734" y="258">→ attribute（名字）→ 各 layer</text><text  x="734" y="276">的 opinion 由强到弱，</text><text  x="734" y="294">都没写才用 fallback</text></svg><figcaption class="cap">kind 只读 prim 上的 metadata、只在 prim 这一层走，不进 property；relationship 让这棵树横着连起来，所以叫 scene graph 而不是 scene tree。</figcaption></figure>
+<p>官方没有一张把 prim、schema、property 画在一起的总图，关系是这样：Stage → Prim（里面有 Metadata，如 typeName、apiSchemas、kind；有 Property；有子 Prim）；Property 分成 Attribute（有类型、可以按时间采样的值）和 Relationship（指向其他对象的路径）；Schema 在树外，像蓝图，规定内建的 property 和 fallback 默认值（Sphere 的 radius 默认 1）。一个 prim 只有一个 IsA schema（typeName），API schema 列在 apiSchemas 里。你说过：「property 是相当于把 attribute 和 relationship 两个包含在里面了。然后 kind 去寻找这个……property 的时候，它会可能会定位到这个 relationship」。前半对；后半不对：kind 是 prim 上的 metadata，遍历只在 prim 这一层走、只读 kind，不进 property，也不顺着 relationship 走。kind 属于 prim 树，property 属于单个 prim 的内部，是两张地图。取值的路径是 stage → prim（按路径）→ attribute（按名字）→ value（按强度从强到弱查各 layer 的 opinion，都没写才用 schema 的 fallback）；attribute 的完整地址是 prim 路径加点加属性名，比如 /World/Lamp.inputs:intensity。schema 不在查找路径上，只在不知道路径时当作筛选条件（prim.IsA(UsdLux.SphereLight)）；LOP Wrangle 里是 usdattrib(0, "/World/Lamp", "inputs:intensity")。</p>
+<p>场景树的概念分三层：layer（数据从哪来：opinion、透明胶片叠加、合成弧和它们的强度顺序 LIVRPS）；树（prim 路径、type、specifier 的 def / over / class、kind、active / visibility / purpose / instanceable）；prim 内部（attribute、relationship、primvar、metadata、variant set）。LOP 节点不是 prim，而是对 stage 的一步操作，每个 LOP 节点通常是往 layer 上写 opinion，流下来的结果是 stage（灯光节点就是创建或修改一个灯光 prim）。你画 LOP 草图时还特别说过：「这个灯光节点是要横着的，不是竖着的，因为我在 LOP 里面，它灯光节点就是横着的」。</p>
+<h2 id="type-与-kind">type 与 kind，以及 kind 到底有什么用</h2>
+<p>你崩溃过一次：「这他妈又是 kind，又是 type，又是 component，又是 assembly，又是 group，我真的已经分不清了」。归成两个问题就清楚了：type 回答「这个 prim 是什么」（就是 IsA schema），kind 回答「它在资产管理里算哪一级」；component、group、assembly 只是 kind 的取值，只需要记住 component 是一件完整资产的根。你还批评过：「北美这帮……层级概念特别强，一层又一层……很多余的、不怎么灵活的一个很死板的僵化的体制，我认为是需要革新的……OpenUSD 想继续推广，必须……把这些多余的行语的概念给清理掉」，以及「kind是一个最恶心的概念了，没人指出这东西没意义吗」。术语确实太多、命名也差（NVIDIA 有 Self Assembling Model Hierarchy 的提案，文档也提醒常见错误），但 layer 和合成解决的是「多人、多工具改同一份数据，不覆盖也不复制」，和部门层级无关；改进方向是保留底层、在工具层隐藏复杂度（比如 Component Builder）。kind 真正的工程作用是把遍历截断在 component 边界，是一个加速遍历的层级索引，被包装成了资产分类的术语。如果它当初就叫 traversal boundary，就不会这么烦人了；它和 BVH 的「到这个节点就不用再往下走」是一回事。component 的祖先必须是 group 或 assembly，程序才能一路向下找到它并停下。100 件资产、每件 1 万个 prim，全树遍历约 100 万次访问，按 kind 只访问 100 件和上面几层（Python 里是 Usd.PrimRange(root, Usd.PrimIsModel)）。</p>
+<h2 id="语义与数据">schema 决定语义，合成只碰数据</h2>
+<p>你的判断：「像 Reference、Payload、Inherits、Variants 这样的合成弧，其本质全部都是针对底层数据层（SdfLayer 与 Pcp 索引图）的操作，与上层任何 Schema 领域语义（如网格、材质、灯光）完全无关。」完全正确：Sdf 存数据，Pcp 做合成，Usd 解释含义，合成弧在 Pcp 这一层解析，不读 schema。补一句：合成弧本身是存在 layer 里的 prim 级数据；依赖是单向的，先合成出 prim，再用合成后的 typeName 去找 schema。你又问：「usd有语义层和数据层的分离，到底是scheme决定了语义还是properties决定了语义」。schema 决定语义，property 只是按名字填值。同一个叫 points 的 float3[]，在 typeName = Mesh 的 prim 上是顶点位置，在无类型的 prim 上只是没人认领的一串数；Sphere 一个 property 都不写也有语义（radius 的 fallback 是 1）。底层全是数据（typeName 是 prim spec 上的一个 token，apiSchemas 是 metadata 列表），语义层就是挂在 schema 上的「类型 + 属性名 → 含义」映射表，由 UsdGeom、UsdShade 这些类和 Hydra 的 adapter 去读。看起来 property 自带语义的，是命名空间约定（primvars: 前缀、xformOp: 加 xformOpOrder），但这些约定本身也由 schema（PrimvarsAPI、Xformable）定义。USD 新版本在往「schema 说了算」收紧：23.x 之后 Hydra 要求 apply MaterialBindingAPI，否则 material:binding 被忽略，SkelBindingAPI 也一样。对比 Houdini SOP，属性名本身就带语义（叫 normal 就是法线），USD 在名字上多加了一层 prim 类型；Solaris 里属性写了不生效，十有八九是 prim type 不对或者少 apply 了 API schema。</p>
+<p>你问相机的 attribute 也叫 camera 会不会和 schema 打架：「比如说我有一个相机……它的 attribute 我就叫……camera，那那这个换到这个 schema 它也是 camera」。不会，typeName 存在 prim spec 的字段里（prim 自己的 metadata），attribute 是挂在 prim 下面的子 spec（路径 /cam.camera），是两个命名空间，就像 C++ 里 class Camera { float camera; }; 是合法的。真正会冲突的是 property 名之间（同名不同类型，读取时警告或退回 fallback；多个 API schema 的属性撞名，所以用 physics:、collection:xxx: 这样的前缀，multiple-apply 把实例名塞进前缀）。你说「所以说这个整个 USD 用 C 加加理解是最好的。」只对一半：schema 层用 C++ 类理解合适（typed schema 是类，applied API schema 是 mixin，fallback 是成员默认值）；但数据和合成不像 C++ 对象，typeName 可以被更强的层覆盖（像类在运行时被改），可以随意挂未声明的属性（像 Python dict 或 Houdini attribute），值是多个 layer 的意见按强弱叠出来的。两个模型叠着记：schema 用 C++ 类，数据与合成用「透明胶片叠加」（Photoshop 图层、CSS 层叠）。</p>
+<p>flatten 在 Solaris 里不是独立节点，而是选项：Merge LOP 的 Merge Style（Separate Layers / Flatten Layers / Flatten Into First Input Layer / Flatten Each Input）、Configure Layer（Flatten input layers 保留 reference；Flatten input stage 烘掉全部合成）、USD ROP（Flatten All Layers / Flatten Stage / Flatten Implicit Layers）。两种 flatten：flatten layers 只压 layer stack，reference 和 payload 仍然指向原文件；flatten stage 把整个合成结果烘成一份。日常用 Separate Layers，存盘时在 USD ROP 压平；LOP Attribute Wrangle 做不了 flatten。</p>
+
+<p>原笔记（4 篇）：Scene Graph Tree、Composition Arcs、Flatten、Schema</p>
 </blockquote>
 </article>
 <nav class="pn"><div></div><a class="n" href="lop-constraints.html"><span>02 →</span>LOP 约束节点的实现：VEX 与 CHOP</a></nav>

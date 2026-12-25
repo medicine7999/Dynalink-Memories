@@ -3,8 +3,7 @@
 几何、约束动力学、流体（Gas Dynamics）、数值分析和计算底层的学习笔记，围绕 Houdini 的几何与模拟计算整理。
 
 - 网页入口：`index.html`（十二个主题的关系图和全部篇目，开了 GitHub Pages 后直接在线打开）
-- `geo/ con/ gas/ num/ cl/`：110 篇讲解页
-- `scene-graph/`：Scene Graph 笔记（单独放，不参与融合）
+- `geo/ con/ gas/ num/ cl/ sg/`：122 篇讲解页（`sg/` 是并进来的场景与管线一块，原 Scene Graph 笔记）
 - `review/`：各库的分拣清单，还没拍板的问题都在这里
 - `notion-raw/`：原始 Notion 笔记的原样备份（还没审核、没融入讲解页的内容都在这里），含评论和图片附件
 

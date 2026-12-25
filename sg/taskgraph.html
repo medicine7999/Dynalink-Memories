@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Task Graph 调度模型 · Scene Graph 笔记</title>
+<title>Task Graph 调度模型 · 场景与管线</title>
+<meta name="claude:search" content="Scene Graph 讲解页，暗底紫色技术笔记风格，一帧从 USD 场景描述走到最终图像：合成与层、渲染设置、材质、相机灯光、渲染器、合成与拍屏、调度，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Scene Graph 笔记</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">场景与管线</a><span class="sp"></span><a href="flipbook.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>12</b>　调度　·　引用 1 篇笔记</div><h1>Task Graph 调度模型</h1></div>
 <article>
@@ -84,7 +85,7 @@ partition(一组 items)        → 一个分区 item，依赖全组
 ready(item)                  = 所有依赖都已完成
 schedule(ready items, slots) → 派给调度器
 cook(item)                   → 输出文件 + 属性</code></pre>
-<p>这页放在 Scene Graph 库里，但它不在”场景描述 → 渲染”那条链上：调度器把整条链当成一个个任务去展开、排队和恢复，组织的是计算，不是计算本身（补写）。</p>
+<p>这页放在场景与管线这一块里，但它不在”场景描述 → 渲染”那条链上：调度器把整条链当成一个个任务去展开、排队和恢复，组织的是计算，不是计算本身（补写）。</p>
 <h2 id="总览调度图">总览：调度图</h2>
 <p>原页这里嵌着一张交互调度图 pdg_scheduler.html，在原页里，这里看不到；下面的图是照原页文字重做的同一个”2 个 wedge、4 帧”结构（补写），每个任务的耗时同样是演示值。</p>
 <p>图的左边是 TOP 节点，也就是生成任务的规则；右边是展开后的 work item，才是真正被调度的东西。这个”2 个 wedge、4 帧”的结构，和 Houdini 里实测的扇出扇入形状一致。节点名取自官方的渲染拼图示例，每个任务的耗时是演示值。</p>
@@ -447,7 +448,11 @@ if (!reduce && 'IntersectionObserver' in window) {
 </ul>
 <h2 id="实例拍屏流程">实例：拍屏流程</h2>
 <p><a href="flipbook.html">拍屏流程</a></p>
-<blockquote class="src"><p>原笔记（1 篇）：Task Graph 调度模型</p>
+<blockquote class="src"><h2 id="两层">两层：生成规则和任务 DAG</h2>
+<p>你的原判断：「PDG 在架构机制上同时融合了 Task Graph 和 Work Graph 的核心特征，是一个典型的两层混合图架构：静态定义层是 Task Graph（算子网络），动态执行层是 Work Graph（工作项依赖图）。」两层结构对，标签贴反了：TOP 节点不是任务，而是「生成任务的规则」；work item 这一层才是具体的任务 DAG（Task Graph）；整套「静态节点程序 + 运行时动态放大」才接近 Work Graph。动态的程度取决于每个节点的 Generate When：能预先全部生成的，是纯静态 DAG；要等上游 cook 完才知道数量的，就边执行边生长。实例层是持久的依赖记录（item 和边都保留，带属性和文件），所以能做 partitioner 聚合、缓存复用、上游变了只让受影响的 item 失效重 cook，更像带动态生成能力的构建系统（Make），不像 D3D12 的 Work Graphs（record 消费完即消失，扇入弱）。静态层是任务生成规则图，实例层是可预生成也可动态增长的任务 DAG。</p>
+<p>实现上，核心是 C++（HDK 里的 PDG_Node、PDG_WorkItem、PDG_Scheduler，TOP_Node 是接入节点系统的一层，底层并行大概率是 TBB），外面是一层厚的 Python（pdg 模块，onGenerate / onPartition / onSchedule 回调，部分内置节点和农场调度器在 $HFS/houdini/pdg/types），work item 常在独立进程里跑（ROP Fetch 起 hython），靠 pdgcmd.py 回报；Python 回调生成几十万个 item 时这一层是瓶颈。你说过：「我觉得胡迪尼它没有创造什么新东西」。基本同意：规则展开成 DAG、按依赖调度、按文件缓存跳过，构建系统早就有；价值在集成（work item 直接驱动 HDA、ROP、wedge，属性在图里流动）。同类有 Snakemake（checkpoint 之后重新评估 DAG，约等于动态生成）、Nextflow、Make / Bazel、Airflow 的动态 task mapping、Dagster、Spark RDD（分区加血缘，约等于 partitioner 和依赖追踪）、Ray / Dask。Work Graphs 是 D3D12 的，不是 Unity 的；Unreal 的 PCG 更像 SOP，不在同一层。</p>
+
+<p>原笔记（1 篇）：Task Graph 调度模型</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="flipbook.html"><span>← 11</span>拍屏流程</a><div></div></nav>

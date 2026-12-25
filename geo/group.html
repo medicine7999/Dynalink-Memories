@@ -73,6 +73,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <main class="col">
 <div class="top"><div class="lbl"><b>16</b>　属性层</div><h1>组就是属性</h1></div>
 <article>
+<p>你的话："group 本质不改变几何体，仅仅做标记，标记就是它的语义。"</p>
 <p>group 本身是属性的一种：打一个组，其实还是在声明一个属性，只是这个属性的作用是打组，每个元素存 0 或 1，表示在不在组里。所以组能用 VEX 读写、能用表达式生成，和别的属性没有本质区别。</p>
 <p>输入 group1，在 VEX 里就用 <span class="citation" data-cites="group_group1">@group_group1</span> 读写它（原文写作”属性名字就是 group_group1”，更准确地说组名仍是 group1，group_ 是 VEX 访问组时加的前缀），在 Wrangle 里写 <span class="citation" data-cites="group_group1">@group_group1</span> = 1 就把当前元素加进组。</p>
 <p>Group 节点提供多种框选方式，Group Expression 和 Group 节点都带了预设表达式，Group Delete 用来删组。视口里的选择快捷键：loop selection 是选中一个 prim/edge/point 后 shift+a+鼠标中键；growth selection 是 shift+g；shrink selection 是 shift+s。</p>

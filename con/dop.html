@@ -364,6 +364,7 @@ draw();
     读 data → 计算 → 改 data</code></pre>
 <p>Solver 不会让 Object A 直接改 Object B 的 Data，除非通过 Relationship Data。Details View 里的 affectors 列表（比如 groundplane2、rbdpackedobject3、rbdpackedobject11）说明对象之间通过关系矩阵（Affector Matrix）建立影响，但 Data 仍然归属各自的 Object。原笔记的结论：“SIM_Object owns SIM_Data”——这不是语义问题，是树结构问题。在 DOP 里，作用域就是 SIM_Data 所属的那个 SIM_Object 节点：Object 是数据树节点，Data 是子节点，Solver 是遍历系统。</p>
 <p>Geometry Spreadsheet 的 DOP 面板直接对应 HDK 里 sim object → sim data 的引用关系，所以从 DOP 读缓存、选中 pop object 之类的路径时，实际读的是 sim object 下面的 sim data。之所以这样设计，用户的直觉是：“一份 sim data 可被多个 sim object 引用，为了复用数据”以节约内存。用户在这页的评论把底层机制也点出来了：“GU_DetailHandle 的引用计数与深浅拷贝；一份 sim data 被多个 sim object 引用以节约内存。”</p>
+<p>你在 Vellum 属性那篇问过："无论 SOP 如何设置属性，到 DOP 都是由 DOP 读取，那么我如何用 DOP 的 data view 去查看呢？"就用上面这个视图：Geometry Spreadsheet 切到 DOP 节点，选中 Vellum 对象，展开 Geometry 看粒子属性（质量、粒子尺寸、速度等），展开 ConstraintGeometry 看约束属性（刚度、静止长度等）。这里看到的是解算中的当前值，和 SOP 里设的初值可以不一样。</p>
 <h2 id="recorddata-内部的通用存储格式">record：Data 内部的通用存储格式</h2>
 <p>record 是 DOP 数据的通用存储格式，不是”事件”，也不和”状态数据”对立。每个 Data 内部的值以表格存放：一张表 = 一种 record type，一行 = 一条 record，一列 = 一个 field。Details View 里看到的就是这些表。例如求解器节点的参数存在它的 Options data 的 Basic record 里；老式 RBD 对象的位置、朝向、速度存在 Position data 的 record 里。</p>
 <p>Notion AI 曾说 record 是”事件记录、区别于状态数据”——错在把 Impacts 这个特例当成了定义。Impacts 只是恰好像事件日志：每次碰撞多一行，字段有位置、法线、冲量、对方的 objid / primnum 等。用户在 DOP Import Records 页上对”记录型（record）数据”这几个字的疑问”temp临时数据？“，答案就在这里：不是临时数据，record 只是存储格式，状态（Position、Options）和事件（Impacts）都用它存。</p>

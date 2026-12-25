@@ -426,6 +426,18 @@ P, orient = integrate(v, w)</code></pre>
 <pre class="c"><code>vector4 dq = quaternion(v@w * @TimeInc);  // 旋转向量 -&gt; 四元数，弧度
 p@orient = qmultiply(dq, p@orient);       // w 在世界空间，所以 dq 左乘</code></pre>
 <p>这段只说明积分在做什么，Bullet 内部已经做了，不需要自己写。完整的一步见 <a href="bullet-step.html">Bullet 一步的流程</a>，冲量 Jᵀλ 怎么来见 <a href="matrix.html">约束的矩阵形式</a>。</p>
+<h2 id="旋转群与旋转切空间">旋转为什么这样积分：旋转群与旋转切空间</h2>
+<p>所有旋转放在一起是一个弯曲的 3 维"曲面"（旋转群，原名李群），不是线性空间：两个旋转不能直接相加，旋转矩阵的元素也不能直接线性插值，那样会跑出这个曲面。对旋转求导得到的东西落在单位元处的切平面上（旋转切空间，原名李代数），它是线性空间，能加减、插值、求平均，只有 3 个自由度，对应的向量就是角速度 w。一句话：旋转群是"转到了哪"，切空间是"往哪转、转多快"。</p>
+<p>推导只有一步。旋转矩阵满足 R·Rᵀ = I，两边对时间求导得 Ṙ·Rᵀ + R·Ṙᵀ = 0，所以 Ṙ·Rᵀ 一定是反对称矩阵 [w]ₓ。于是世界系里 Ṙ = [w]ₓ·R，物体系里 Ṙ = R·[w_b]ₓ。切空间里的"乘法"是交换差 AB − BA（原名李括号），在这里正好就是叉乘 w₁ × w₂，旋转不可交换就体现在这一点上。</p>
+<p>从切空间回到旋转靠指数映射：R = exp([w]ₓ)，把一个轴角向量（方向是轴、长度是角度）变成旋转矩阵，展开就是轴角转旋转公式（原名 Rodrigues 公式）；反过来，对数把旋转变回轴角。</p>
+<div class="tw"><table>
+<thead><tr class="header"><th>写法</th><th>旋转群</th><th>切空间</th><th>运动方程</th></tr></thead>
+<tbody>
+<tr><td>旋转矩阵</td><td>3×3 正交矩阵，行列式为 1</td><td>3×3 反对称矩阵</td><td>Ṙ = [w]ₓ·R</td></tr>
+<tr><td>单位四元数</td><td>四维空间里的单位球面，双覆盖旋转</td><td>纯虚四元数</td><td>q̇ = ½·w·q（w 在世界系）</td></tr>
+</tbody></table></div>
+<p>Houdini 里对应得很直接：角速度属性是切空间元素，朝向属性 orient 是旋转群元素。每步积分 orient ← exp(½·w·Δt)·orient，就是先在切空间里走一步，再用指数映射回到旋转上，上一节那行 VEX（角速度乘时间步转成四元数再左乘）做的正是这件事。左乘只对世界系角速度成立，物体系角速度要右乘。</p>
+<p>你在原笔记里问"四元数就是李群？"：是，单位四元数本身也构成一个旋转群，只是它双覆盖普通旋转，q 和 −q 是同一个朝向。它和旋转矩阵是同一件事的两种写法，切空间都是 3 维的角速度向量，只是嵌进去的方式不同。</p>
 <h2 id="houdini-里的注意点">Houdini 里的注意点</h2>
 <p><code>v@w</code> 的单位是弧度/秒（RBD Packed Object 文档）；RBD Point Object 的 Angular Velocity 参数用度/秒，两者不要混。<code>orient</code> 是绕 <code>pivot</code> 的朝向，直接改 <code>orient</code> 不用同步 packed transform，Bullet 在时间步结束时更新。SOP 里的 <code>v</code>、<code>w</code> 要 <code>inheritvelocity</code> 非零才会覆盖初速度。休眠同样分线、角两个阈值：<code>bullet_linear_sleep_threshold</code>、<code>bullet_angular_sleep_threshold</code>。</p>
 <h2 id="和-vellum-对比">和 Vellum 对比</h2>

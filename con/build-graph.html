@@ -82,6 +82,7 @@ class       = classify(pts)                         # 点上写分类属性（cl
 lines.group = (class[pt0] == class[pt1]) ? 簇内 : 簇间
 lines.strength = 簇内 ? 高 : 低                      # 或直接删掉簇间的线</code></pre>
 <p>下面三节分别讲 connect、classify 之后怎么用，以及在 Vellum 粒子上的两层 Glue 版本。</p>
+<p>第一行 fracture 之后还有一步打包。原笔记写"packed 将 pieces 打包并计算质心属性"，你评论说"其实没写清楚这是打包成点属性（位移变换）和凹面体"：打包后每块碎片在 DOP 里就是一个点加一份变换（位置、朝向），求解器只推这一个点；碰撞形状另算，选凹面体（Concave）时才按碎片的真实形状碰撞，默认是凸包。Voronoi 切割背后用的是 Delaunay 三角剖分，它连接 Voronoi 图里相邻的生成点，两者互为对偶，所以"共享切割面"就等于"在三角剖分里相邻"。</p>
 <figure class="f-build-graph box"><span class="tag">图 · 谁和谁连</span>
 <style>
 .f-build-graph{margin:2.2em 0;padding:34px 20px 18px}

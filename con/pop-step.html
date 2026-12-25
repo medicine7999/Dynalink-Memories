@@ -444,6 +444,7 @@ dragexp = 1 (线性):  scale = exp(−airresist·tinc)
 v = v · scale</code></pre>
 <p>混合那一档其实是把 dv/dt = −(a·v + b·v²) 的解析解往前推一个 tinc：先由当前速度反推出”处在曲线上的哪个时刻 t0”，再取 t0 + tinc 时的速度。原文公式里时间推进没有出现 airresist，按前两档应该是按 airresist·tinc 推进（待查）。另外有 hasdragshape、dragnormal、dragtangent 时，先把速度转到局部坐标（lcl_orient），法向、切向分别用不同系数；没有自定义形状但 dragnormal / dragtangent 不为 1 时，会分析邻域算出局部方向矩阵、对角化取主轴来拟合阻力形状。</p>
 <p>用户踩过的坑，原样记下：“为什么 POP Drag 能直接用在 Bullet Solver 上，而在 POP Wrangle 里写 force += -airresist*v 在 Bullet 里不起作用”——而且只有在 POP Drag 里忽略 mass 才有效。原页给的解释是”Bullet 会把 force 再乘或除一次质量，所以力被抵消”，这没有依据（节点目录那页反而说 POP Drag 直接套用到 Bullet 会失效，两页互相矛盾），所以这里只记现象：原因待验证，最好在 Houdini 里分别试 POP Drag 开 / 关 Ignore Mass、Wrangle 写 force、Wrangle 直接改 v 三种做法对比。packed 刚体怎么接 POP 节点见 <a href="dop.html">DOP 数据树</a>。</p>
+<p>你还有一条评论，说的是这套阻尼在 FLIP 里的用法："所以 flip 流体中经常通过控制粒子的 drag 来模拟风阻或者水摩擦碰撞体造成损耗的现象。"也就是不加新的力，只让粒子速度朝 targetv 衰减，风阻（targetv 是风速）和贴着碰撞体的摩擦损耗（targetv 是碰撞体速度）都能这样做。</p>
 <h2 id="spin改朝向">Spin：改朝向</h2>
 <pre class="c"><code>// snippet1
 float spinspeed = chf(&quot;spinspeed&quot;);

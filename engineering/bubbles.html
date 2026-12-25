@@ -817,7 +817,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="ocean-guide.html" aria-label="上一篇">←</a><span class="dim mono">18 / 18</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><span class="dim mono">18 / 18</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>18</b>　FLIP 技巧　·　引用 1 篇笔记</div><h1>变密度 FLIP 气泡</h1></div>
 <article>
@@ -834,7 +834,7 @@ vel = vel + dt · gravity
 vel = project(vel, 网格密度)         # 变密度投影：同样的压力梯度，轻的地方被加速得多，于是上浮
 particles = g2p(vel, particles)</code></pre>
 <p>（这段流水线是按原页做法整理的；变密度投影那一行的解释是补写的：投影里速度的修正是 −Δt·∇p / ρ，ρ 小的气团得到更大的向上修正。）（补写）</p>
-<p>原页的说法是：这和上重下轻的界面失稳（Rayleigh–Taylor 不稳定性）是一回事。压力投影本身见 <a href="project.html">压力投影</a>，density 怎么从粒子撒到网格上见 <a href="p2g.html">粒子与网格之间搬速度</a>。</p>
+<p>原页的说法是：这和上重下轻的界面失稳（Rayleigh–Taylor 不稳定性）是一回事。压力投影本身见 <a href="../gas/project.html">压力投影</a>，density 怎么从粒子撒到网格上见 <a href="../gas/p2g.html">粒子与网格之间搬速度</a>。</p>
 <figure class="f-bubbles box"><span class="tag">图 · 轻粒子自己翻上来</span>
 <div class="f-bubbles-lab"></div>
 <figcaption>橙色的是一团被设成较轻的水粒子。重力对所有粒子一样，没有额外的浮力；区别只在投影：每个面上的系数是 1/ρ，速度修正是 −Δt·∇p/ρ，同样的压力差推轻的那团推得更快，于是它自己翻上来。把“轻粒子密度”调回 1，它就跟周围的水一样不动；按“变密度”关掉 1/ρ，效果也消失。</figcaption>
@@ -920,11 +920,11 @@ if (@Frame &lt; 10 &amp;&amp; distance(@P, chv(&quot;center&quot;)) &lt; chf(&qu
 </tbody>
 </table></div>
 <h2 id="局限">局限</h2>
-<p>没开表面张力，所以出来的是翻腾的气团，不是一颗颗圆气泡（表面张力怎么进投影见 <a href="tension.html">表面张力</a>）。破泡只是改密度，水面没有鼓包和溅射。拍屏里水的前半边是切掉的，正式渲染要用完整的水。</p>
+<p>没开表面张力，所以出来的是翻腾的气团，不是一颗颗圆气泡（表面张力怎么进投影见 <a href="../gas/tension.html">表面张力</a>）。破泡只是改密度，水面没有鼓包和溅射。拍屏里水的前半边是切掉的，正式渲染要用完整的水。</p>
 <blockquote class="src"><p>原笔记（1 篇）：变密度 FLIP 气泡：把一部分水粒子变轻，让压力解算自己翻滚</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="ocean-guide.html"><span>← 17</span>引导海面层：Ocean Guiding Volume</a><div></div></nav>
+<nav class="pn"><a href="../gas/ocean-guide.html"><span>← 17</span>引导海面层：Ocean Guiding Volume</a><div></div></nav>
 </main>
 </body>
 </html>

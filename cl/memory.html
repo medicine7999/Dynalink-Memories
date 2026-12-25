@@ -69,9 +69,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="simd.html" aria-label="上一篇">←</a><span class="dim mono">10 / 25</span><a href="gpu-arch.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="simd.html" aria-label="上一篇">←</a><span class="dim mono">09 / 24</span><a href="gpu-arch.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>10</b>　硬件与底层 · 内存　·　引用 4 篇笔记</div><h1>内存带宽</h1></div>
+<div class="top"><div class="lbl"><b>09</b>　硬件与底层 · 内存　·　引用 4 篇笔记</div><h1>内存带宽</h1></div>
 <article>
 <p>带宽不是某一个零件的属性，而是数据通路宽度和传输速率共同形成的结果：理论带宽 ≈ 每秒传输次数 × 总线位宽 ÷ 8 × 通道数。位宽和通道数由 CPU、内存模块和主板共同定下的平台结构决定；能跑多快还要看信号完整性和内存控制器的负载；插槽数和 Rank 只改变每条通路上挂了多少东西，不增加通道。</p>
 <h2 id="一个公式两个量">一个公式，两个量</h2>
@@ -346,7 +346,7 @@ cfgButtons(); draw();
 <blockquote class="src"><p>原笔记（4 篇）：内存带宽的上限，究竟由什么决定？、为什么核显在意双通道，而四根内存不等于四通道？、Prefill Decode 内存、有缓存固态（DRAM SSD）与无缓存固态（DRAM-less SSD）架构对比</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="simd.html"><span>← 09</span>SIMD、SIMT 与 lane 空转</a><a class="n" href="gpu-arch.html"><span>11 →</span>GPU 结构：SM、warp 与寄存器预算</a></nav>
+<nav class="pn"><a href="simd.html"><span>← 08</span>SIMD、SIMT 与 lane 空转</a><a class="n" href="gpu-arch.html"><span>10 →</span>GPU 结构：SM、warp 与寄存器预算</a></nav>
 </main>
 </body>
 </html>

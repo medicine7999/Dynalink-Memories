@@ -69,7 +69,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 25</span><a href="cop-terrain.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="mathlib.html" aria-label="上一篇">←</a><span class="dim mono">06 / 24</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　硬件与底层 · VEX 与 OpenCL　·　引用 3 篇笔记</div><h1>VEX 与 OpenCL 的分工</h1></div>
 <article>
@@ -78,7 +78,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <blockquote>
 <p>这么一看，OpenCL 的编译速度也挺快的。有没有机会取代 VEX 成为主流的这个语言呢？去接管 vex 去做这些拓扑计算什么的，就是什么半边函数啊，什么点线面啊，把语法改成 OpenCL 呗，或者干脆 OpenCL 写呗就。</p>
 </blockquote>
-<p>回答分两半：在规整的大规模数值计算这一块，OpenCL 其实已经在接管了；拓扑那一块接管不了，原因不在编译。编译确实不是障碍，<a href="cop-terrain.html">COP 地形性能实测</a>里 OpenCL 的编译开销有磁盘缓存后只剩零点几秒；VEX 自己的编译和缓存见<a href="compile.html">编译栈</a>。</p>
+<p>回答分两半：在规整的大规模数值计算这一块，OpenCL 其实已经在接管了；拓扑那一块接管不了，原因不在编译。编译确实不是障碍，COP 地形性能实测里 OpenCL 的编译开销有磁盘缓存后只剩零点几秒；VEX 自己的编译和缓存见<a href="compile.html">编译栈</a>。</p>
 <h2 id="拦住-opencl-的是数据结构">拦住 OpenCL 的是数据结构</h2>
 <p>拓扑编辑天生不适合 GPU。加点、删面、切边、分组这类操作，每个元素产生的结果数量不确定，需要动态分配内存。GPU 要求所有线程做一样的事，内存在启动前就固定好。要在 GPU 上做这些，得自己写前缀和、流压缩这类”先算数量、再分配、再填充”的多 pass 流程，写起来复杂得多。VEX 的做法是每个元素在 CPU 上把修改排进队列（addpoint、removeprim、setpointattrib 都是排队），最后统一应用，写起来非常直接。</p>
 <p>半边、邻接这类查询能上 GPU，但要先把拓扑压平。比如把每个点的邻居存成”偏移数组加索引数组”（CSR 格式），GPU 就能高效地做只读遍历：平滑、邻域不平衡算子（拉普拉斯 ∇²）、约束求解都可以。Vellum、FLIP、热度场这类求解器本来就是这样做的。但这一步压平和上传本身就有成本。</p>
@@ -495,7 +495,7 @@ pass 3  fill:     每个线程从 offsets[i] 开始写自己的 c[i] 个元素�
 <blockquote class="src"><p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="mathlib.html"><span>← 05</span>Houdini 数学库架构</a><a class="n" href="cop-terrain.html"><span>07 →</span>COP 地形性能实测</a></nav>
+<nav class="pn"><a href="mathlib.html"><span>← 05</span>Houdini 数学库架构</a><a class="n" href="cpu-core.html"><span>07 →</span>CPU 核：猜数据还是多算</a></nav>
 </main>
 </body>
 </html>

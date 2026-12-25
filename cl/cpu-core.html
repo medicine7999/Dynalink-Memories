@@ -69,9 +69,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="cop-terrain.html" aria-label="上一篇">←</a><span class="dim mono">08 / 25</span><a href="simd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="vex-opencl.html" aria-label="上一篇">←</a><span class="dim mono">07 / 24</span><a href="simd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>08</b>　硬件与底层 · CPU　·　引用 5 篇笔记</div><h1>CPU 核：猜数据还是多算</h1></div>
+<div class="top"><div class="lbl"><b>07</b>　硬件与底层 · CPU　·　引用 5 篇笔记</div><h1>CPU 核：猜数据还是多算</h1></div>
 <article>
 <p>CPU 和 GPU 的差别，归根到底是同一个取舍：晶体管花在”猜”（乱序执行、分支预测、大缓存，猜你下一步要什么数据、走哪条路），还是花在”算”（更多 lane，靠海量线程轮换把延迟藏起来）。Cell 是把”猜”全砍掉、把数据搬运交给程序员的极端，它对硬件趋势的判断是对的：“计算便宜，搬数据才贵”；输在让人写程序这一层。编译、复杂材质的路径追踪这类控制流乱、访存乱的活，正是”会猜的核”占便宜的地方。</p>
 <h2 id="一条线从猜到算">一条线：从猜到算</h2>
@@ -311,7 +311,7 @@ t = 9; draw();
 <blockquote class="src"><p>原笔记（5 篇）：Cell架构、乱序执行核心、CPU编译优势、异构运算、CPU 渲染器为什么还活着：材质负载不均</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="cop-terrain.html"><span>← 07</span>COP 地形性能实测</a><a class="n" href="simd.html"><span>09 →</span>SIMD、SIMT 与 lane 空转</a></nav>
+<nav class="pn"><a href="vex-opencl.html"><span>← 06</span>VEX 与 OpenCL 的分工</a><a class="n" href="simd.html"><span>08 →</span>SIMD、SIMT 与 lane 空转</a></nav>
 </main>
 </body>
 </html>

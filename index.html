@@ -65,8 +65,8 @@ h2{margin:0;font:700 21px/1.3 "Noto Sans SC",sans-serif}
 <div class="wrap">
 <header>
 <h1>几何模拟计算 · 知识架构</h1>
-<p class="lead">几何、约束动力学、Gas Dynamics、Numerical Analysis、Computing Language 的 113 篇打散后，按主题聚成十二块。每个圆是一块，圆里的数字是篇数，线上写着两块为什么连在一起。</p>
-<div class="map" id="map"><svg id="g" viewBox="0 0 1000 580" role="img" aria-label="十二个主题和它们之间的关系，可以拖动"></svg></div>
+<p class="lead">几何、约束动力学、Gas Dynamics、Numerical Analysis、Computing Language 的 108 篇打散后，按主题聚成十一块（工程案例已挪到“特效工程与技巧”）。每个圆是一块，圆里的数字是篇数，线上写着两块为什么连在一起。</p>
+<div class="map" id="map"><svg id="g" viewBox="0 0 1000 580" role="img" aria-label="十一个主题和它们之间的关系，可以拖动"></svg></div>
 <p class="hint">拖动一个圆，连着它的会被拉着走，松手回到原位。指到圆上只亮它连着的，点它跳到下面的篇目列表。</p>
 </header>
 <main class="hall" id="hall"></main>
@@ -249,14 +249,12 @@ it:[['gas','子步与 DOP 框架','substep'],['gas','燃烧链：flame 的消耗
 it:[['geo','曲线：参数 u 上的结构与运算','curve'],['geo','NURBS 与 B-Rep','nurbs-brep'],['geo','时间曲线 channel','channel'],['geo','UV 投影','uv'],['geo','重新划分 mesh','remesh'],['geo','形变与捕获','deform'],['num','频率分解与球面上的基函数','fourier'],['gas','海面求值：频谱、逆变换、位移','ocean-eval'],['gas','引导海面层','ocean-guide']]},
 {id:'mach',en:'MACHINE',n:'到机器',x:390,y:430,d:'一行 VEX 一路往下：编译栈、数据栈、CPU 的 SIMD、GPU 的 warp、内存带宽，直到晶体管的能耗。',
 it:[['cl','一行 VEX 一路走到晶体管','moc'],['cl','节点 vs VEX：什么时候该收进 wrangle','node-vs-vex'],['cl','编译栈：VEX 表达式到执行','compile'],['cl','数据栈：模拟状态到字节','data-stack'],['cl','Houdini 数学库架构','mathlib'],['cl','VEX 与 OpenCL 的分工','vex-opencl'],['cl','CPU 核：猜数据还是多算','cpu-core'],['cl','SIMD、SIMT 与 lane 空转','simd'],['cl','内存带宽','memory'],['cl','GPU 结构：SM、warp 与寄存器预算','gpu-arch'],['cl','分块与矩阵单元','tiling'],['cl','晶体管与能耗：电压与频率曲线','power'],['geo','VEX 与 VOP 按语义查找','vex-lookup'],['geo','VEX 片段','vex-snippets'],['geo','随机分布与种子','random']]},
-{id:'case',en:'CASES',n:'工程案例',x:140,y:470,d:'上面这些东西落到具体工程里的样子。',
-it:[['geo','交错之地','out-jiaocuo'],['geo','Detangle','out-detangle'],['geo','岩石建模与河曲侵蚀','out-rock'],['gas','变密度 FLIP 气泡','bubbles'],['cl','COP 地形性能实测','cop-terrain']]},
 {id:'meth',en:'METHOD',n:'方法论',x:880,y:440,d:'你怎么想问题的那些页：压缩、结构与解构、视角、还原论，和对编程术语的拆解。',
 it:[['cl','压缩与塌缩','compression'],['cl','直觉','intuition'],['cl','结构与解构','structure'],['cl','视角主义','perspective'],['cl','语义元：拆解编程术语','semantic'],['cl','范畴论与布尔巴基','category'],['cl','物理理论层级','physics'],['cl','Lean 4：形式化证明','lean4'],['cl','Transformer 与还原论','transformer'],['cl','AI 的本质：预测器加验证器','ai-essence'],['cl','心理模型','mental'],['cl','黑格尔','hegel']]}];
-const E=[['entry','store','三类结构'],['store','nbr','结构决定邻居从哪来'],['nbr','op','邻居喂给算子'],['op','solve','离散成稀疏矩阵'],['lin','solve','局部拉直后再解'],['lin','op','曲率矩阵的迹'],['solve','part','约束就是解方程'],['solve','step','压力投影'],['part','step','都按子步走'],['param','store','曲线存的是 mesh'],['param','op','在参数上求导'],['store','mach','布局落到字节'],['solve','mach','SIMD 与矩阵单元'],['case','mach','性能实测'],['meth','mach','语义元']];
+const E=[['entry','store','三类结构'],['store','nbr','结构决定邻居从哪来'],['nbr','op','邻居喂给算子'],['op','solve','离散成稀疏矩阵'],['lin','solve','局部拉直后再解'],['lin','op','曲率矩阵的迹'],['solve','part','约束就是解方程'],['solve','step','压力投影'],['part','step','都按子步走'],['param','store','曲线存的是 mesh'],['param','op','在参数上求导'],['store','mach','布局落到字节'],['solve','mach','SIMD 与矩阵单元'],['meth','mach','语义元']];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const by={};C.forEach(c=>by[c.id]=c);
-const COL={entry:'#e6dfcc',store:'#d9b38c',nbr:'#93c47d',op:'#6fc3d6',lin:'#8fa8e6',solve:'#b1a6ff',part:'#e08a72',step:'#e3b15f',param:'#c9a0dc',mach:'#7fbfa3',case:'#a8a29a',meth:'#d68fb0'};
+const COL={entry:'#e6dfcc',store:'#d9b38c',nbr:'#93c47d',op:'#6fc3d6',lin:'#8fa8e6',solve:'#b1a6ff',part:'#e08a72',step:'#e3b15f',param:'#c9a0dc',mach:'#7fbfa3',meth:'#d68fb0'};
 const NS='http://www.w3.org/2000/svg',svg=document.getElementById('g');
 const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
 const N=C.map(c=>{const hx=70+(c.x-120)/760*860,hy=56+(c.y-60)/410*440;return c.node={c,hx,hy,x:hx,y:hy,vx:0,vy:0,r:22+Math.sqrt(c.it.length)*5}});

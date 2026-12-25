@@ -69,7 +69,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="vex-opencl.html" aria-label="上一篇">←</a><span class="dim mono">07 / 25</span><a href="cpu-core.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><span class="dim mono">07 / 25</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　硬件与底层 · VEX 与 OpenCL　·　引用 1 篇笔记</div><h1>COP 地形性能实测</h1></div>
 <article>
@@ -78,7 +78,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <blockquote>
 <p>地形图本质就是一张2.5D图，每个位置一个高度值，很多operator根据高度值计算，比如降雨落下来，沿坡度往低处流，沿途剥蚀基岩、携带 sediment、容量超了就沉积。</p>
 </blockquote>
-<p>下面的图就是这句话的玩具版：一张高度场，按”降雨 → 沿坡度流 → 剥蚀 → 携带 → 超容量沉积”一步步算。它是”每个位置一个高度值”的规整数组，每一步每个格子只看自己和邻居，这正是 OpenCL 擅长的那类计算（见 <a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>）。海洋工程里用的 Copernicus terrain 也是这一套节点。</p>
+<p>下面的图就是这句话的玩具版：一张高度场，按”降雨 → 沿坡度流 → 剥蚀 → 携带 → 超容量沉积”一步步算。它是”每个位置一个高度值”的规整数组，每一步每个格子只看自己和邻居，这正是 OpenCL 擅长的那类计算（见 <a href="../cl/vex-opencl.html">VEX 与 OpenCL 的分工</a>）。海洋工程里用的 Copernicus terrain 也是这一套节点。</p>
 <figure class="f-cl-cop-terrain box"><span class="tag">图 · 降雨沿坡度剥蚀与沉积</span>
 <style>
 .f-cl-cop-terrain{margin:2.2em 0;padding:34px 20px 18px}
@@ -358,7 +358,7 @@ void reduce;   // 不自动播放；打开时已预跑 60 步
 <p>可是opencl不是要编译吗？要编译，但这只是一次性开销，不影响每次 cook 的速度。</p>
 </blockquote>
 <p>某个 kernel 第一次在某个设备上用到时，驱动或运行时会把 OpenCL C 现场编译成该设备的机器码，CPU 和 GPU 都一样；CPU 上通常由 LLVM 那类后端把它编成多线程加 SIMD 的代码。之后不会重复编译：同一个 session 里编译结果会被缓存，后面拖参数、换帧都直接调用编好的版本；GPU 驱动通常还会把编译结果缓存到磁盘，下次打开会更快。会触发重新编译的情况是 kernel 代码改了，或者某个参数被做成了编译期常量（#define 或 option 开关），切换它时会生成一个新版本，第一次切换会稍微顿一下；普通的数值参数不会触发。</p>
-<p>SOP 那边其实也一样：VEX 也要编译（wrangle 改代码时那一下停顿就是在编译，见<a href="compile.html">编译栈</a>），HeightField Erode 也是 OpenCL，同样要编译。底层基本是同一套东西：Copernicus 的节点几乎全是 OpenCL kernel，在 CPU 上跑时用的是 CPU 的 OpenCL 运行时，会多线程加 SIMD；SOP 那边最重的 HeightField Erode 本身也是 OpenCL，切到 CPU 设备后跑的是类似的代码。所以侵蚀这类迭代计算，两边在 CPU 上差不多。</p>
+<p>SOP 那边其实也一样：VEX 也要编译（wrangle 改代码时那一下停顿就是在编译，见<a href="../cl/compile.html">编译栈</a>），HeightField Erode 也是 OpenCL，同样要编译。底层基本是同一套东西：Copernicus 的节点几乎全是 OpenCL kernel，在 CPU 上跑时用的是 CPU 的 OpenCL 运行时，会多线程加 SIMD；SOP 那边最重的 HeightField Erode 本身也是 OpenCL，切到 CPU 设备后跑的是类似的代码。所以侵蚀这类迭代计算，两边在 CPU 上差不多。</p>
 <p>COP 的额外开销更小。它的数据就是 2D 图层，节点之间传递很轻；SOP heightfield 是 volume 原语，每个节点都要走 SOP 的 cook、拷贝几何体和 mask / layer 管理。所以噪声、mask、remap 这类简单链条，COP 在 CPU 上甚至可能更快。</p>
 <p>COP 在 GPU 上的最大优势在 CPU 上就没了。在 GPU 上，COP 的数据可以一直留在显存里，节点之间不来回拷贝，这是它比 SOP 快一大截的主要原因；换成 CPU 后这个优势消失，只剩下”算法本身的速度”在比较。可能更慢的情况：有些 COP 节点是按 GPU 思路写的，比如多 pass、大半径的 blur 或 distance 类操作，GPU 上这样很划算，CPU 上就显得笨重。</p>
 <h2 id="怎么测的">怎么测的</h2>
@@ -627,7 +627,7 @@ draw();
 <blockquote class="src"><p>原笔记（1 篇）：COP terrian性能实测</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="vex-opencl.html"><span>← 06</span>VEX 与 OpenCL 的分工</a><a class="n" href="cpu-core.html"><span>08 →</span>CPU 核：猜数据还是多算</a></nav>
+<nav class="pn"><a href="../cl/vex-opencl.html"><span>← 06</span>VEX 与 OpenCL 的分工</a><a class="n" href="../cl/cpu-core.html"><span>08 →</span>CPU 核：猜数据还是多算</a></nav>
 </main>
 </body>
 </html>

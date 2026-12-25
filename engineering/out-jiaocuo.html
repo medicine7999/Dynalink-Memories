@@ -69,7 +69,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="vex-snippets.html" aria-label="上一篇">←</a><span class="dim mono">34 / 36</span><a href="out-detangle.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><span class="dim mono">34 / 36</span><a href="out-detangle.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>34</b>　迁出</div><h1>交错之地</h1></div>
 <article>
@@ -102,9 +102,9 @@ setpointattrib(0, &quot;P&quot;, pts[1], p1 - 0.5 * C * n);</code></pre>
 <p>Connect Adjacent Pieces（原文写作 Connective Adjust Piece，这里改正为节点的实际名称）在 primitive 层级创建一条带 restlength 的 polyline 把两点连起来，一般作为动力学约束；主要基于 pcfind 函数和 addprim 函数。</p>
 <p>ShrinkWrap 在这里的作用是给每个碎块求凸包，作为 Convex Hull 碰撞代理（原文目录里写作”收缩几何体使其贴合目标表面，本质最近点投射”，这里改正：Houdini 的 Shrinkwrap SOP 输出的是输入几何的凸包，并不投射到另一个目标表面上）。</p>
 <p>Connectivity / Partition / Assemble 根据物体的连接性给出 class 属性用于分组；Assemble 再把每组打包成带 s@name 的 Packed Primitive，就是 Bullet 的输入。</p>
-<p>相关笔记：<a href="energy.html">几何节点背后的能量最小化</a>、<a href="pc-query.html">Point Cloud 半径查询</a>、<a href="sdf-boolean.html">SDF 与布尔</a>、<a href="connectivity.html">连通分量与分岛</a>、<a href="instance.html">实例与复制</a></p>
+<p>相关笔记：<a href="../geo/energy.html">几何节点背后的能量最小化</a>、<a href="../geo/pc-query.html">Point Cloud 半径查询</a>、<a href="../geo/sdf-boolean.html">SDF 与布尔</a>、<a href="../geo/connectivity.html">连通分量与分岛</a>、<a href="../geo/instance.html">实例与复制</a></p>
 </article>
-<nav class="pn"><a href="vex-snippets.html"><span>← 33</span>VEX 片段</a><a class="n" href="out-detangle.html"><span>35 →</span>Detangle</a></nav>
+<nav class="pn"><a href="../geo/vex-snippets.html"><span>← 33</span>VEX 片段</a><a class="n" href="out-detangle.html"><span>35 →</span>Detangle</a></nav>
 </main>
 </body>
 </html>

@@ -87,7 +87,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>河曲侵蚀是自然界里典型的自相似系统。在地貌模拟或 Houdini 程序生成里，河曲侵蚀算法模拟水流在平面上的长期侵蚀，得到蜿蜒河道的演化过程。机制有三条：局部侵蚀率和流速（速度场）或曲率成正比；沉积和流速衰减或弯曲半径有关；系统随时间演化有非线性反馈。可以写成：</p>
 <p>E(x, t) = kₑ · v(x, t)^α − k_d · ∇²h(x, t)</p>
 <p>其中 E 是侵蚀率，v 是流速，h 是地面高度，kₑ 和 k_d 分别是侵蚀和沉积（扩散）系数，α 是流速的指数。∇²h 一项就是高度场的拉普拉斯，起扩散、抹平的作用。这个循环构成一个自组织系统：即使初始地形是随机的，经过多次反馈后也会趋向形成自相似的河曲形态，分形结构和曲率分布都趋于一致。</p>
-<p>相关笔记：<a href="automaton.html">局部规则到全局秩序</a>、<a href="diffusion.html">扩散与拉普拉斯</a>、<a href="random.html">随机分布与种子</a></p>
+<p>相关笔记：<a href="../geo/automaton.html">局部规则到全局秩序</a>、<a href="../geo/diffusion.html">扩散与拉普拉斯</a>、<a href="../geo/random.html">随机分布与种子</a></p>
 </article>
 <nav class="pn"><a href="out-detangle.html"><span>← 35</span>Detangle</a><div></div></nav>
 </main>

@@ -69,9 +69,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="memory.html" aria-label="上一篇">←</a><span class="dim mono">11 / 25</span><a href="tiling.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="memory.html" aria-label="上一篇">←</a><span class="dim mono">10 / 24</span><a href="tiling.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>11</b>　硬件与底层 · GPU　·　引用 4 篇笔记</div><h1>GPU 结构：SM、warp 与寄存器预算</h1></div>
+<div class="top"><div class="lbl"><b>10</b>　硬件与底层 · GPU　·　引用 4 篇笔记</div><h1>GPU 结构：SM、warp 与寄存器预算</h1></div>
 <article>
 <p>CPU 把晶体管花在控制逻辑和大缓存上，追求单线程延迟最低；GPU 把晶体管花在海量简单的执行通道上，靠成千上万个线程轮流执行来藏住访存延迟。这样做的代价落在寄存器上：每个线程的寄存器都要常驻芯片，所以一个 SM 的寄存器堆有 256 KB，比 L1 的 128 KB 还大，而且它是一份预算，每个线程用得越多，同时能驻留的 warp 就越少。</p>
 <h2 id="图例和总体思路">图例和总体思路</h2>
@@ -342,7 +342,7 @@ staticLayer(); setR(64);
 <blockquote class="src"><p>原笔记（4 篇）：依照真实硬件绘制的架构图、Streaming Multiprocessor、寄存器、寄存器编程</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="memory.html"><span>← 10</span>内存带宽</a><a class="n" href="tiling.html"><span>12 →</span>分块与矩阵单元</a></nav>
+<nav class="pn"><a href="memory.html"><span>← 09</span>内存带宽</a><a class="n" href="tiling.html"><span>11 →</span>分块与矩阵单元</a></nav>
 </main>
 </body>
 </html>

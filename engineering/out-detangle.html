@@ -76,7 +76,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>Detangle 是一个能量最小化问题。Detangle SOP 没有时间状态，但它是一个具备完整约束与迭代的几何求解器，相当于用 foreach 循环构造出来的一轮轮迭代。</p>
 <p>它的做法是计算一组位移向量，让穿透和重叠最小化，把相互穿透的部分分开。在具体计算中，Detangle 检测线段与线段、曲线与曲线之间的纠缠程度，核心目标是求出怎样移动点的位置，才能让几何交叉的数量和缠绕能量有效下降。它通常在约束求解之后作为后处理步骤运行，常用于 Vellum 模拟里避免线缠绕。</p>
 <p>补充一点理解上的细节：“没有时间状态”指的是节点自己不跨帧积累任何东西，每次 cook 都是一次独立的迭代求解。但要判断”谁穿过了谁、该往哪边推”，光看当前这一帧的位置是不够的，所以实际使用时通常要给它一份之前还没穿插的位置作参照（例如上一帧的结果），这一点在 Vellum 里拿它做后处理时最容易踩坑。</p>
-<p>相关笔记：<a href="energy.html">几何节点背后的能量最小化</a>、<a href="out-jiaocuo.html">交错之地</a>、<a href="accel-ray.html">加速结构与射线求交</a></p>
+<p>相关笔记：<a href="../geo/energy.html">几何节点背后的能量最小化</a>、<a href="out-jiaocuo.html">交错之地</a>、<a href="../geo/accel-ray.html">加速结构与射线求交</a></p>
 </article>
 <nav class="pn"><a href="out-jiaocuo.html"><span>← 34</span>交错之地</a><a class="n" href="out-rock.html"><span>36 →</span>岩石建模与河曲侵蚀</a></nav>
 </main>

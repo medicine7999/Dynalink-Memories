@@ -69,7 +69,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><span class="dim mono">01 / 25</span><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><span class="dim mono">01 / 24</span><a href="node-vs-vex.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>01</b>　硬件与底层 · 入口　·　引用 1 篇笔记</div><h1>一行 VEX 一路走到晶体管（入口页）</h1></div>
 <article>
@@ -94,7 +94,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
  │                      LPDDR5X vs GDDR7、SSD 映射表
  ├─ GPU                SM / warp / 寄存器预算 → lane 空转 → Tiling → Prefix Sum   页：gpu-arch · simd · tiling
  │                      → 矩阵乘加 → FFT 算子
- │                     VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 两个数组接起来  页：vex-opencl · cop-terrain
+ │                     VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 两个数组接起来  页：vex-opencl
  └─ 晶体管与能耗        P ≈ C·V²·f + 单管漏电 × 晶体管数；V-f 曲线、阈值电压       页：power</code></pre>
 <p>同一条线按层摊开，最后一列是在 Houdini 里摸得到它的地方：</p>
 <div class="tw"><table>
@@ -133,7 +133,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tr>
 <tr class="odd">
 <td>VEX 与 OpenCL 分工</td>
-<td><a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>（吸收 context和kernel、Prefix Sum）；<a href="cop-terrain.html">COP 地形性能实测</a></td>
+<td><a href="vex-opencl.html">VEX 与 OpenCL 的分工</a>（吸收 context和kernel、Prefix Sum）；COP 地形性能实测</td>
 <td>COP 地形在 GPU 上轻量节点都在 1 ms 以下</td>
 </tr>
 <tr class="even">
@@ -228,11 +228,11 @@ const L = [
   { n: '内存', d: '字节 → 通道 × 位宽 × 速率', rule: 'III',
     down: '一次取数 → 带宽 ≈ 每秒传输次数 × 位宽 ÷ 8 × 通道数；通道数不是插槽数', h: '核显和 Ryzen AI Max+ 395 为什么吃带宽', p: ['memory'] },
   { n: 'GPU', d: '晶体管 → 算（lane × warp）', rule: 'III',
-    down: '晶体管预算花在"算"：更多 lane，靠海量线程轮换藏延迟，寄存器是预算；VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 接', h: 'RTX 5070 / GB203 的 SM、寄存器堆、L2；COP 在 GPU 上轻量节点都在 1 ms 以下', p: ['gpu-arch', 'simd', 'tiling', 'vex-opencl', 'cop-terrain'] },
+    down: '晶体管预算花在"算"：更多 lane，靠海量线程轮换藏延迟，寄存器是预算；VEX 管拓扑，OpenCL 管规整数值，中间用 CSR 接', h: 'RTX 5070 / GB203 的 SM、寄存器堆、L2；COP 在 GPU 上轻量节点都在 1 ms 以下', p: ['gpu-arch', 'simd', 'tiling', 'vex-opencl'] },
   { n: '晶体管与能耗', d: '开关 → P ≈ C·V²·f + 漏电', rule: 'III',
     down: '开关一次 → 能量：P ≈ C·V²·f + 单管漏电 × 晶体管数；CPU 关键路径低阈值冲频率，GPU 大面积高阈值压漏电', h: '9950X 限 PPT 135 W、5070 锁 2700 MHz', p: ['power'] },
 ];
-const T = { 'node-vs-vex': '节点 vs VEX', compile: '编译栈', 'data-stack': '数据栈', mathlib: 'Houdini 数学库架构', 'cpu-core': 'CPU 核', simd: 'SIMD、SIMT 与 lane 空转', memory: '内存带宽', 'gpu-arch': 'GPU 结构', tiling: '分块与矩阵单元', 'vex-opencl': 'VEX 与 OpenCL 的分工', 'cop-terrain': 'COP 地形性能实测', power: '晶体管与能耗' };
+const T = { 'node-vs-vex': '节点 vs VEX', compile: '编译栈', 'data-stack': '数据栈', mathlib: 'Houdini 数学库架构', 'cpu-core': 'CPU 核', simd: 'SIMD、SIMT 与 lane 空转', memory: '内存带宽', 'gpu-arch': 'GPU 结构', tiling: '分块与矩阵单元', 'vex-opencl': 'VEX 与 OpenCL 的分工', power: '晶体管与能耗' };
 const RULE = { I: '元规律 I · 解析：每一层都把上一层的名字降级成下一层的地址', III: '元规律 III · 局部性：所有性能设计都在对抗数据搬运，而不是算力' };
 const yOf = i => Y0 + i * 34 + (i >= SEAM ? 20 : 0);
 const cy = i => yOf(i) + RH / 2;

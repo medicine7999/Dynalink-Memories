@@ -69,9 +69,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="cpu-core.html" aria-label="上一篇">←</a><span class="dim mono">09 / 25</span><a href="memory.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Computing Language 笔记</a><span class="sp"></span><a href="cpu-core.html" aria-label="上一篇">←</a><span class="dim mono">08 / 24</span><a href="memory.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　硬件与底层 · CPU　·　引用 2 篇笔记</div><h1>SIMD、SIMT 与 lane 空转</h1></div>
+<div class="top"><div class="lbl"><b>08</b>　硬件与底层 · CPU　·　引用 2 篇笔记</div><h1>SIMD、SIMT 与 lane 空转</h1></div>
 <article>
 <p>向量化是并行化的一种具体形式，但两者并不等同，也对应不同的硬件执行方式：CPU 上是 SIMD，一条向量指令推进一个寄存器里的几条 lane；GPU 上是 SIMT，32 个线程编成一个 warp 锁步执行。两种都怕同一件事：同组的 lane 走了不同的分支或工作量不均，先做完的只能空转等着，整组的耗时由最慢的那条决定。</p>
 <h2 id="并行化与向量化">并行化与向量化</h2>
@@ -397,7 +397,7 @@ if (!reduce) play();
 <blockquote class="src"><p>原笔记（2 篇）：向量化的解释、示意、warp 负载不均 空转 lane、编译栈：VEX 表达式 → 执行（AVX-512 一节）</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="cpu-core.html"><span>← 08</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>10 →</span>内存带宽</a></nav>
+<nav class="pn"><a href="cpu-core.html"><span>← 07</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>09 →</span>内存带宽</a></nav>
 </main>
 </body>
 </html>

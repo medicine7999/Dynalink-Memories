@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>时间积分（Gas Integrator） · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -548,6 +549,9 @@ staticLayer(); compute(); draw();
 </table></div>
 <p>FLIP Solver 文档里也提到这一点：FLIP 每帧只需要很少的时间步，而 SPH 往往需要 7 到 20 步甚至更多才能稳定（待查：步数没有对过文档原文）。</p>
 <p>相关的两页在 Gas Dynamics 库：Gas Advect Field（网格侧的”时间积分”是回溯路径，Trace Method 也有同样的阶数取舍），Gas External Force（给速度场加力的网格版）。</p>
+<p>你说过：「这个应该就是 gas integrator 的一个原理，它其实是对一个常微分方程的一个嗯泰勒展开进行不同截段重排加权组合。」对显式方法成立：真实解一步后 x(t + h) = x + h·x′ + h²/2·x″ + h³/6·x‴ + …；前向一步法截到第一项（一阶）；多点斜率积分不直接算高阶导，而是在路径上几处算 f 再加权，权重选成让展开逐项吻合，吻合到几阶就是几阶（中点法正好多出 h²/2·x″）。另两种不属于这一类：后向一步法要解方程；辛积分保能量，POP 和 Vellum 常用。Gas Integrator 有 Euler、中点、RK 和自适应 RK，自适应 RK2(1) 用高低阶两种组合之差估误差、自动调步长。原笔记的标题「Taylor integration」在教材里是另一种具体方法，这里叫「常微分方程时间积分」，都可以从局部多项式展开来理解。</p>
+<p>你还说过：「RK3/4其实就是数值积分，在形式上和辛普森积分形式是一样的」。只在特例成立：y′ = f(t, y) 里 f 不依赖 y（纯求积）时，k2 = k3 = f(t + h/2)，四段试探积分 y += h/6·(k1 + 2k2 + 2k3 + k4) 退化成抛物线求积 h/6·(f0 + 4·f_half + f1)，经典三阶也退化成它。f 依赖 y 时各段串行嵌套（k2 用 k1 推出来的 y），已经是在解常微分方程，不是加权求和。Gas Advect 的 Trace RK3 / RK4 沿速度场回溯，速度依赖当前位置，不能看成抛物线求积。</p>
+
 <h2 id="术语约定">术语约定</h2>
 <div class="tw"><table>
 <colgroup>

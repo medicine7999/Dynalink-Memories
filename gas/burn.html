@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>燃烧链：flame 的消耗、补充与驱动 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><span class="dim mono">03 / 17</span><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="field-ops.html" aria-label="上一篇">←</a><span class="dim mono">03 / 19</span><a href="forces.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>03</b>　补源与反应　·　引用 5 篇笔记</div><h1>燃烧链：flame 的消耗、补充与驱动</h1></div>
 <article>
@@ -872,6 +873,9 @@ GasLab.pipeStrip = function (box, hl) {
 <p>都推，不是二选一。temperature 通过浮力给速度加向上的力，压力投影后，平流（Gas Advect Field 一类）把 density、temperature、flame 用同一个速度场一起带走，速度场也平流自己。火和烟跟着同一个速度场走，所以是连在一起的。浮力本身见 <a href="forces.html">加力</a>，平流见 <a href="advect.html">搬运：回溯取值</a>。</p>
 <h2 id="着色">着色</h2>
 <p>Pyro Bake Volume / Karma Pyro Shader 的 Fire 分量要指定 Intensity Volume（发光强度）和 Color Volume（颜色），常见做法是强度用 flame、颜色用 temperature（Color Ramp 或 Blackbody 都读这个场）。Bake Fire Density：把火的发光以 maximum 叠到 smoke 场，只发光没有 density 的火渲染没有 alpha。</p>
+<p>你的判断：「houdini的sparse pyro内部有多个微解算器，核心我认为是gas burn燃烧模型依赖flame输入近似一个化学燃烧的现象，gas buoyancy浮力模型用temperature驱动，当然其它的advect项目 viscosity项也很重要，但是我重点想知道solver面板上的哪些参数和这两个解算器有关的」。要更正一处：Ignition Temperature、Burn Rate、Fuel Inefficiency、Gas Release 属于旧 Pyro Solver 2.0 的 fuel 燃烧模型（Gas Combustion），Houdini 22 起弃用。H22 Sparse Pyro 的 Gas Burn 不模拟化学反应：flame 场存的是「随流动输运的反应物剩余寿命」，按固定速率耗掉，再把耗掉的过程映射成三种输出。燃烧膨胀就是故意放正电荷（目标散度为正），FLIP 的体积修正也是放源：任何速度场 = 从源冒出的部分（散度决定）+ 打转的部分（涡度决定），压力投影删掉的是前者。</p>
+
+<p>渲染时真正起作用的场，你问过：「体积渲染中真实作用的场就smoke scatter fire，分别是vdf edf edf，对吗」。在 Pyro Bake Volume 的语境下对：density 对应 VDF（消光 = 吸收 + 散射，按 albedo 分，带相函数的 anisotropy）；烘焙出来的 scatter 场对应 EDF，它来自火的发光经过模糊扩散再乘 density 遮罩，是假的多次散射，不会随遮挡正确变化；fire 对应 EDF，是真的自发光。Karma 算得起的话，可以让发光体积真实地照明，就不需要 scatter 场，两者同时开会重复。你接着问「所以单纯的fire并没有散射，就是很透明」：对，纯 fire 只发光不消光，完全透明、不接受照明、不投影，沿视线累加像 add 模式；真实火焰的可见光主要来自炽热碳烟颗粒的黑体辐射，会轻微吸收和散射。</p>
 <h2 id="gas-burn参数与内部实现">Gas Burn：参数与内部实现</h2>
 <p>Gas Burn 是 Sparse Pyro 的燃烧节点：读取燃烧场，按燃烧场的剩余寿命把它转化为烟（density）、温度（temperature）、膨胀（divergence）三种输出，同时把燃烧场本身消耗掉。Pyro Solver 的 Flames 页签内部就是它（hython 在 H22.0.368 核对：Pyro Solver (Sparse) 里的 gasburn1 挂在 FLAMES 开关下，属于 Sourcing 合并）。</p>
 <p>燃烧场就是 flame：它存的是反应物（燃料）的剩余寿命，被速度场平流，靠 sourcing 补充，由解算器按 Flame Lifespan 消耗并产生输出。Gas Burn 的 Source 绑定默认就是 flame。Flame Lifespan 越大反应越慢：Lifespan 为 2 时，flame 值 1 要 2 秒才耗尽。flame 也可以直接作为渲染的发光场。在 SOP 里燃烧场、温度场可以随便命名和绘制，在 Volume Source 里映射到对应名字即可。温度是数值模拟的核心，驱动浮力和平流，让整个模拟动起来。</p>

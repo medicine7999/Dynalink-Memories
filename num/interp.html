@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>插值：嵌套 lerp · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -345,6 +346,8 @@ draw();
 <p>NURBS 的 R 是 Rational（有理）：每个控制点带一个权重 w。做法是把 (wx, wy, wz, w) 当成四维点，照样做 de Boor，最后再除以 w（和齐次坐标除以 w 是同一招，见 <a href="transform.html">仿射变换与齐次坐标</a>）。多出来的这一步除法，让 NURBS 能精确表示圆和圆锥曲线，这是普通 B 样条做不到的。</p>
 <p>次数和阶：degree（次数）= 多项式的最高次幂，order（阶）= degree + 1。线性 = degree 1 = order 2；三次 = degree 3 = order 4。Houdini 曲线参数里的 Order 是”阶”：Order 4 = 三次曲线。中文”一阶 / 二阶”经常被混用，笔记里用”一次 / 三次”指 degree 更不容易出错。</p>
 <p>这里只留曲线的数学；拿这些曲线做建模的用法在 Geometry Context 的曲线那组。</p>
+<p>同一组 7 个控制点有两种解释：Bezier 模式是两段三次曲线共用锚点 P3，P2、P3、P4 不共线就折角；NURBS 模式是三次 B 样条，节点向量 0,0,0,0,1,2,3,4,4,4,4，4 段，接缝处二阶连续，拖任一点最多影响 4 段，权重滑块把曲线吸向那个点。细分曲面里的「卡线」是同一件事：四边形平均细分本质是平均控制点，会把棱角磨圆；硬边旁再加一圈很近的线，就是让拐角处的控制点挤在一起，细分曲线贴着拐角走，圆角半径变小，越近越硬。替代办法是 crease 权重（OpenSubdiv 的半锐边，不加几何，Subdivide SOP 支持）。</p>
+
 <h2 id="几何体上的插值primuv">几何体上的插值：primuv</h2>
 <p>primuv(geo, attr, prim, uvw)：在一个 prim 内，按参数坐标取属性值，内部按 prim 类型插值。常和 xyzdist 配合：xyzdist 找到最近的 prim 和 uv，primuv 再取那里的属性。</p>
 <p>线：polyline 先由 u 找到在哪一段，段内做 lerp；u 默认按段数等分，不是按弧长，需要弧长参数时用 primuvconvert 转换。NURBS / Bézier 曲线就是上一节的求值。面：三角形用重心坐标 (1 − u − v)A + uB + vC，可以看成两次 lerp；四边形是双线性，先沿 u 方向做两次 lerp，再沿 v 方向做一次，一共三次。体：volume 采样（volumesample）是三线性，4 + 2 + 1 = 7 次 lerp。uvsample 按 UV 属性（纹理坐标）找到位置再插值；prim_attribute 是 primuv 的旧写法。</p>

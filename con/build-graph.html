@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>约束图怎么建 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">07 / 12</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-types.html" aria-label="上一篇">←</a><span class="dim mono">08 / 13</span><a href="breaking.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>07</b>　约束图与断裂　·　引用 7 篇笔记</div><h1>约束图怎么建</h1></div>
+<div class="top"><div class="lbl"><b>08</b>　约束图与断裂　·　引用 7 篇笔记</div><h1>约束图怎么建</h1></div>
 <article>
 <p>约束图就是一堆两点约束线：先决定”谁和谁连”（按空间距离搜，还是按拓扑上共享的切割面找），再决定”每根线多强”（最常见的是按点上的分类属性分成簇内和簇间两类）。不管是老做法手写 VEX、改节点，还是新的 cluster 节点，做的都是同一件事：读约束线两端点的分类属性，据此打组、设强度或删除。</p>
 <h2 id="一步一步从碎片到约束图">一步一步：从碎片到约束图</h2>
@@ -294,8 +295,10 @@ i@is_cross = (c0 != c1);</code></pre>
 <p>雪层一开始全部 <span class="citation" data-cites="stopped">@stopped</span> = 1 冻结，再用 popawaken 按 SDF（小于 0 即在碰撞体内部）唤醒，被唤醒的粒子再通过 Self Awaken 唤醒附近粒子；这部分和约束图本身无关，这里只提一句。</p>
 <blockquote class="src"><p>原笔记（7 篇）：约束线生成 拓扑边界、约束线生成 点云搜索、Cluster（约束线分组）、删除cluster之间的约束线、雪地簇块约束与升起效果项目、雪地升起（cluster）、雪地模拟（cluster）</p>
 </blockquote>
+<p>你画 XPBD 的图时说过：「能否把这个 XPP 的图画出来呢？其实我在想哈，XPPT 它输入的一个是一个呃类似 Mesh 或者 Polygon 一样的结构，呃，但是它没有那个点、顶点、边、面，它面应该不参与计算，然后点也不参与计算，主要是顶点和边。边来描述约束，然后顶点来存储这个位置。」要纠正一处：在 Houdini / Vellum 里存位置的是点（position、velocity、质量都在点上，一个点就是一个粒子）；约束是 prim，在单独的约束几何里，通常是 polyline。</p>
+<p>你还问过：「vellum 就一共有多少种约束？它大部分约束呃存储在那个 vellumconstraints properties 这个节点下面，但是它大部分是由几种基础约束组合而成的。」约束由 Vellum Constraints SOP 生成，Vellum Constraint Properties 只改已有约束的公共属性。菜单 19 项去掉 None 和 Weld Points，实际 17 种，你的判断对，它们落到十来种底层 type。按底层归类：两点距离类（Distance Along Edges、Stitch、Glue、Struts、Surface Struts、Attach to Geometry）求解完全一样，差别全在「边怎么选」，也就是用不同的规则往约束图里加边（Glue 跨碎片、Struts 长程、Surface Struts 隔 k 跳）；弯曲（4 点二面角、3 点角度）；带朝向的杆（Hair 有扭转，String 没有）；单元型（三角形、四面体）；整块型（Pressure、Shape Match）；对外部目标（Pin、Attach）；碰撞；流体密度。Vellum 约束的是几何量（长度、角度、面积、体积、形状），Bullet 约束的是刚体之间的相对运动（不穿透、铰链、滑轨）。</p>
 </article>
-<nav class="pn"><a href="bullet-types.html"><span>← 06</span>Bullet 约束种类与参数</a><a class="n" href="breaking.html"><span>08 →</span>断裂与阈值</a></nav>
+<nav class="pn"><a href="bullet-types.html"><span>← 07</span>Bullet 约束种类与参数</a><a class="n" href="breaking.html"><span>09 →</span>断裂与阈值</a></nav>
 </main>
 </body>
 </html>

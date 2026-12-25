@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>逐体素运算、归约与衰减 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><span class="dim mono">02 / 17</span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="substep.html" aria-label="上一篇">←</a><span class="dim mono">02 / 19</span><a href="burn.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　补源与反应　·　引用 6 篇笔记</div><h1>逐体素运算、归约与衰减</h1></div>
 <article>
@@ -1089,6 +1090,7 @@ decay = pow(0.5, timestep / (rate * control)); f@vol *= decay;</code></pre>
 <p>原页两张截图在原页里。原页还有一条 Velocity Voxel Scale（控制 vel 场分辨率），和冷却无关，挪到 <a href="sparse.html">稀疏与存储</a>。</p>
 <blockquote class="src"><p>原笔记（6 篇）：Gas Linear Combination &amp; Gas Calculate &amp; Volume Mix、Gas Reduce &amp; Volume Reduce（归约）、Volume Source、Speed Field、Gas Dissipate、Temperature Cooling Rate</p>
 </blockquote>
+<p>Volume Source 本身不定义分辨率，但会做属性传递：velocity 从 vel 场采样，源几何上的点属性（color diffuse、temperature 等）可以随新粒子带进来。</p>
 </article>
 <nav class="pn"><a href="substep.html"><span>← 01</span>子步与 DOP 框架</a><a class="n" href="burn.html"><span>03 →</span>燃烧链：flame 的消耗、补充与驱动</a></nav>
 </main>

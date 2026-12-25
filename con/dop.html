@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DOP 数据树 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">09 / 12</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="breaking.html" aria-label="上一篇">←</a><span class="dim mono">10 / 13</span><a href="rod.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>09</b>　约束图与断裂　·　引用 6 篇笔记</div><h1>DOP 数据树</h1></div>
+<div class="top"><div class="lbl"><b>10</b>　约束图与断裂　·　引用 6 篇笔记</div><h1>DOP 数据树</h1></div>
 <article>
 <p>DOP 的模拟数据是一棵树：Object 是树上的节点，Data 挂在 Object 下面，每个 Data 内部再用 record 表存具体的值；Solver 做的事就是遍历 Object、读写它自己名下的 Data。碰撞冲击（Impacts）、约束几何（ConstraintGeometry）、求解器参数（Options）都只是挂在这棵树上的不同 Data，看懂这棵树，就知道去哪里读、往哪里挂。</p><figure class="f-dop box"><span class="tag">图 · DOP 数据树</span>
 <style>
@@ -388,8 +389,9 @@ DOP Import Records  : 取整张表，一行一个点</code></pre>
 <p>RBD Packed Object 里的 SOP geometry / data name 可以对应识别，在 simdata 里能找到 geometry。用户的判断：“Bullet solver 的 data 本身就是带点的对象，所以 POP 系列节点都能用”——RBD Packed Object 在 DOP 里也是一种带有点级别运动属性的 DOP Object，因此 POP 的 operator 能操作它。DOP 流程：在 bulletsolver 上用 Multiple Solver 串联 pop wind / pop wrangle。注意直接写 force 属性和用 POP Drag 在 Bullet 上表现不同，这个坑记在 <a href="pop-step.html">POP 一步的流程</a> 的阻力一节。</p>
 <blockquote class="src"><p>原笔记（6 篇）：DOP 的 record 与 Impacts 数据、DOP Import Records &amp; Impulse、DOP Details View、对rbd packed object使用pop wrangle/pop wind等、constraint network两种模式、关于constraints attach</p>
 </blockquote>
+<p>FLIP Object 里的 vel、surface、density、collision 这些节点只是「建容器」、开辟存储，真正的计算都在 FLIP Solver 里；Physical 页的 density 是流体的物理密度，和 density 场不是一回事。FLIP 的精度由 FLIP Object 的 Particle Separation 决定：体素尺寸 = Particle Separation × Grid Scale，Volume Source 撒粒子时从目标对象读这个值，而不是由 fetch 进来的 SOP 几何决定；在 SOP 里用 FLIP Source 的 points 模式直接生成点时，separation 要和 Object 一致，否则过密或过疏。</p>
 </article>
-<nav class="pn"><a href="breaking.html"><span>← 08</span>断裂与阈值</a><a class="n" href="rod.html"><span>10 →</span>带朝向的杆</a></nav>
+<nav class="pn"><a href="breaking.html"><span>← 09</span>断裂与阈值</a><a class="n" href="rod.html"><span>11 →</span>带朝向的杆</a></nav>
 </main>
 </body>
 </html>

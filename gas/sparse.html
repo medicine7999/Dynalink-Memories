@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>稀疏与存储 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,10 +818,30 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="surface.html" aria-label="上一篇">←</a><span class="dim mono">15 / 17</span><a href="ocean-eval.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="surface.html" aria-label="上一篇">←</a><span class="dim mono">15 / 19</span><a href="ocean-eval.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>15</b>　耗散、液面与存储　·　引用 3 篇笔记</div><h1>稀疏与存储</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .wall{fill:var(--faint);fill-opacity:.5;stroke:var(--mute);stroke-width:1}
+.vf .air{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf .cellf{fill:var(--hin);fill-opacity:.18;stroke:var(--hin);stroke-width:1}
+.vf .nz{fill:var(--acc);fill-opacity:.25;stroke:var(--acc);stroke-width:.8}
+.vf .z{fill:none;stroke:var(--line);stroke-width:.8}
+.vf .pt{fill:var(--ink)}
+.vf .vel{stroke:var(--hfl);stroke-width:1.6;fill:none}
+.vf .velh{fill:var(--hfl)}
+.vf .p{fill:var(--acc)}
+.vf .bad{fill:var(--hbd)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.4}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>稀疏的最小单位是块，不是体素：只给有东西的块分配内存、只在活跃块上计算。Dense 在今天的 Pyro 里只是”每个 leaf 都参与计算”的一种 sparse 模式；到了 GPU 上的 COP Pyro，秘诀在粒度与布局（块内密集、块间用索引跳过），再把改拓扑做成按子步节流的显式节点。</p>
 <pre class="txt"><code>for 每个子步 dt:
     active = configure(active, fields)        # 改拓扑：Gas Build Occupancy Mask（DOP）/ Pyro Configure、Pyro Activate（COP），每子步一次
@@ -944,6 +965,15 @@ GasLab.pipeStrip = function (box, hl) {
 <p>隐式曲面碰撞解决的是另一件事：碰撞体不用转 SDF。传统做法是碰撞几何体素化成 SDF、每帧随动画重建，在 GPU 上很痛，而且一个 dense 的 SDF 会强迫碰撞体周围大片激活，糟蹋稀疏性。Pyro Collision Shape 生成的是代表隐式曲面的点，解析表达、按需求值，不预烘焙成体素，于是不用体素化、不用每帧重建 SDF、不强迫激活额外区域。它确实帮 sparse 省下了本该被 SDF 吃掉的那部分激活，但这是优化，不是前提：没有它 sparse 照样成立，只是碰撞更贵。官方把 implicit collisions 和 “production ready” 绑在一起说（“The GPU Pyro FX tools in Copernicus are production ready, matching SOP and DOP capabilities while enabling faster, GPU-native workflows using implicit surfaces.”），说明它是临门一脚，不是地基。</p>
 <p>收束成一句：GPU + sparse 的秘诀不在碰撞，在粒度与布局。以 VDB 原生 leaf（8³ = 512）为最小单位，块内密集喂饱 SIMD，块间用索引跳过；用线性化无指针布局消除指针追踪；再把拓扑更新从隐式的每步重建变成显式的、按子步节流的独立节点，绕开线性结构只读的死穴。Pyro Configure 待在 block 外面不是 UI 洁癖，是这套架构的核心妥协：在只读的 GPU 友好结构里，为动态拓扑留出的一个受控出口。</p>
 <p>COP 这边还有一个小点：COP Network SOP 的说明提到，COP 节点通常有很多输出，不开 Single Output 时它会依次 cook 每个输出、把结果合并成一个 geometry；开了 Single Output 就只 cook 并返回指定的那一个输出。</p>
+<h2 id="每步重建">动态拓扑：GPU 上为什么每步整棵重建</h2>
+<p>你当时的原话：「对对对还有Nan0EB。Nano无依秘它上面要做一些比如说像起题解算他为什么要指指他为什么那种像拍手sorver最新的那种拿到VDB的拍手sorver他用到的策略是重建就是Rebuild而不是adwectadwect的话他其实是用的动态拓扑的结构用的网格它的拓扑结构来做更新而review的就不需要重新拓扑重新修改拓扑关系之后去更新的话他更新位置更新其他属性他的消耗在GPU上的消耗就比较大要计算的东西比较多所以干脆就重建review的review的」（说的是 NanoVDB 上的气体解算，新 Pyro 用重建而不是在原拓扑上平流更新）。</p>
+<p>这里 advect 和 rebuild 其实不是二选一，而是同一步的两个阶段。VDB 没有点边面连接，它的「拓扑」就是树里哪些节点、哪些体素被激活。NanoVDB 是紧凑的线性布局，子节点用偏移量引用，结构上几乎不能原地改，激活区一变只能生成一棵新树。</p>
+<figure class="vf box"><span class="tag">图 · 每步重建</span><svg viewBox="0 0 640 345" role="img" aria-label="GPU 稀疏解算：旧活跃块按速度膨胀出新树，新树每个体素往回追到旧树里取值"><text class="k" x="30" y="24">旧树的活跃块（实线）→ 按速度和 dt 膨胀出新树（虚线）</text><path class="ln" d="M30 40v264M30 40h264"/><path class="ln" d="M52 40v264M30 62h264"/><path class="ln" d="M74 40v264M30 84h264"/><path class="ln" d="M96 40v264M30 106h264"/><path class="ln" d="M118 40v264M30 128h264"/><path class="ln" d="M140 40v264M30 150h264"/><path class="ln" d="M162 40v264M30 172h264"/><path class="ln" d="M184 40v264M30 194h264"/><path class="ln" d="M206 40v264M30 216h264"/><path class="ln" d="M228 40v264M30 238h264"/><path class="ln" d="M250 40v264M30 260h264"/><path class="ln" d="M272 40v264M30 282h264"/><path class="ln" d="M294 40v264M30 304h264"/><rect x="97" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="141" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="173" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="75" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="163" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="119" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="75" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="163" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="119" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="97" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="129" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="141" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="207" y="195" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="229" y="173" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="151" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect x="185" y="217" width="20" height="20" style="fill:none;stroke:var(--hfl);stroke-dasharray:3 2"/><rect class="cellf" x="140" y="150" width="22" height="22"/><rect class="cellf" x="162" y="150" width="22" height="22"/><rect class="cellf" x="96" y="194" width="22" height="22"/><rect class="cellf" x="118" y="172" width="22" height="22"/><rect class="cellf" x="140" y="194" width="22" height="22"/><rect class="cellf" x="162" y="194" width="22" height="22"/><rect class="cellf" x="118" y="150" width="22" height="22"/><rect class="cellf" x="184" y="172" width="22" height="22"/><rect class="cellf" x="74" y="172" width="22" height="22"/><rect class="cellf" x="140" y="172" width="22" height="22"/><rect class="cellf" x="96" y="172" width="22" height="22"/><rect class="cellf" x="162" y="172" width="22" height="22"/><rect class="cellf" x="118" y="194" width="22" height="22"/><rect class="cellf" x="96" y="150" width="22" height="22"/><path class="q" d="M96.0 322.0L177.0 322.0"/><path class="p" d="M184.0 322.0L177.0 326.2L177.0 317.8Z"/><text x="194" y="326">velocity · dt</text><circle class="p" cx="217.0" cy="183.0" r="4"/><path class="q" d="M217.0 183.0L178.9 188.7"/><path class="p" d="M173.0 189.6L178.4 185.1L179.5 192.3Z"/><text class="k" x="340" y="64">GPU 上一步的三件事</text><text x="340" y="92">估算：旧活跃区按速度和时间步向外膨胀</text><text x="340" y="114">重建：用新体素坐标排序、去重，逐层建节点</text><text x="340" y="136">取值：新树每个体素往回追，到旧树里采样</text><text x="340" y="158"></text><text x="340" y="180">NanoVDB 是紧凑的只读布局，不能原地增删块，</text><text x="340" y="202">所以每步整棵重建；读旧写新，互不冲突，</text><text x="340" y="224">用规则可并行的全量重建代替不规则的局部修改。</text></svg></figure>
+<p>半拉格朗日「从旧网格读、往新网格写」，读写分离、没有写冲突，正好配合每步重建；直接把位置加上速度（position += velocity * dt）是粒子的做法，网格上体素位置固定、动的是值，必须双缓冲、读旧写新。CPU 上的 OpenVDB 可以在旧拓扑上膨胀、增量修改；GPU 上的 NanoVDB 拓扑只读，只能整棵重建。用规则、可并行的全量重建代替不规则、有冲突的局部修改，是 GPU 偏好的同一条原则。</p>
+<p>三个词要分开：advect 是偏微分方程的标准术语，新场值由旧场值沿速度输运而来，可以用半拉格朗日、迎风、前后回溯误差补偿等方法实现；rebuild 是 Houdini 菜单上的用词，指丢掉旧场、从另一种表示（通常是粒子）重新生成，论文里叫 reconstruct 或 resample；拓扑与存储管理（activation、occupancy mask、resize）是独立的第三件事。Pyro 没有粒子，所以只能 advect。</p>
+<p>Houdini Pyro 求解器内部的场（包括 Sparse Pyro）不是 VDB，而是原生 Volume：按 16³ 切 tile 的分块稠密网格，常数 tile 压成一个值，sparse 只激活有内容的 tile，查找只有两层（下标除以 16 找 tile、余数算地址）。VDB 用在导入导出、SOP 源和 Karma 渲染上。原生 Volume 拓扑上是满的（有界分辨率内每个 16³ tile 都在，每个体素都能直接按 (i, j, k) 算地址），常值 tile 和 16-bit 存储只是值压缩，不改变有哪些块；VDB 才是拓扑稀疏（域无界、有 active mask、节点按需分配），这是两者真正的区别。讲数据结构时写 Dense Grid 最规范，「Standard Volume」最不正式。</p>
+<p>Sparse Pyro 的稀疏投影（SideFX 2020 年 SIGGRAPH 的报告）基于 unsmoothed aggregation 多重网格，只在 active 区域算，内部边界当开放边界，烟可以自由流进未激活区域；报告引用了 Bifrost 的同位自适应烟雾，这可能是 SideFX 选 Center 采样的来源。COP Pyro 这边，在本机 OPlibPyroCop.hda 里核实过两处：速度是同位的，散度算在体素角点（8 个体素的速度，注释写着「Properly move to corner sample」）；它不解压力方程，用的是静电法，见 <a href="project.html">压力投影</a>。</p>
+
 <h2 id="存储粒子缓存速度分辨率">存储：粒子缓存、速度分辨率</h2>
 <p>FLIP 缓存里粒子的两种打包方式（来自 Fluid Compress 页；它的窄带裁剪部分在 <a href="surface.html">自由液面与窄带</a>）：</p>
 <div class="tw"><table>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDE 三类型：平流、扩散、压力投影 · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -545,7 +546,9 @@ void reduce;
                       ∂v/∂t + (v·∇)v = −(1/ρ)·∇p + ν·∇²v + f
                       ∇·v = 0</code></pre>
 <p>框图里 v 是速度，D 是应变率张量，ν = μ/ρ 是运动黏度。</p>
-<blockquote class="src"><p>原笔记（2 篇）：PDE分类（阶数、线性和双曲/抛物/椭圆）、Navier–Stokes 方程：推导与 PDE 分类</p>
+<blockquote class="src"><p>你问过「想想为什么理想刚体用特征线分析，去解一个椭圆型pde就失效了呢」。三个角度：分类上，判别式 B² − AC &lt; 0 时特征方向是复数，没有实曲线可追；极限上，ρu_tt = ku_xx 两边除以 k，k 趋于无穷时只剩 u_xx = 0，特征线 dx/dt = ±c 越来越「躺平」，依赖锥张开到覆盖全物体，时间项掉了，双曲突变为椭圆（奇异极限）；适定性上，特征线法是沿方向往前推的初值问题，对椭圆方程不适定（初值里极小的高频扰动按指数放大），椭圆问题必须整体求解、给边界条件。VBD 那边的讨论见 <a href="../con/vbd.html">VBD 与 XPBD</a>。</p>
+
+<p>原笔记（2 篇）：PDE分类（阶数、线性和双曲/抛物/椭圆）、Navier–Stokes 方程：推导与 PDE 分类</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="laplacian.html"><span>← 10</span>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</a><a class="n" href="poisson.html"><span>12 →</span>有源平衡方程与点源响应函数</a></nav>

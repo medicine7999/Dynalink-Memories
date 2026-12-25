@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>带朝向的杆 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="dop.html" aria-label="上一篇">←</a><span class="dim mono">10 / 12</span><a href="pop-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="dop.html" aria-label="上一篇">←</a><span class="dim mono">11 / 13</span><a href="pop-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>10</b>　杆　·　引用 2 篇笔记</div><h1>带朝向的杆</h1></div>
+<div class="top"><div class="lbl"><b>11</b>　杆　·　引用 2 篇笔记</div><h1>带朝向的杆</h1></div>
 <article>
 <p>Wire 和 Vellum Hair 对一根线的建模很接近：都是一串带朝向的小段，每个点除了位置还带一个坐标轴，所以弯曲和扭转都能直接表示。两者最大的区别在求解方式：Wire 解力（力 → 速度 → 位置），Vellum 解约束（直接改位置，速度由位移反推）。</p>
 <h2 id="wire-一步怎么算">Wire 一步怎么算</h2>
@@ -367,7 +368,7 @@ repeat N 次:
 <blockquote class="src"><p>原笔记（2 篇）：Wire vs Vellum Hair：解力 vs 解约束、Wire Solver 原理：带朝向杆</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="dop.html"><span>← 09</span>DOP 数据树</a><a class="n" href="pop-step.html"><span>11 →</span>POP 一步的流程</a></nav>
+<nav class="pn"><a href="dop.html"><span>← 10</span>DOP 数据树</a><a class="n" href="pop-step.html"><span>12 →</span>POP 一步的流程</a></nav>
 </main>
 </body>
 </html>

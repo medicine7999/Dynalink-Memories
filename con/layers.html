@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>位置层与速度层 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,10 +70,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="state.html" aria-label="上一篇">←</a><span class="dim mono">02 / 12</span><a href="iterate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="state.html" aria-label="上一篇">←</a><span class="dim mono">02 / 13</span><a href="iterate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>02</b>　总纲　·　引用 3 篇笔记</div><h1>位置层与速度层</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .cs{fill:none;stroke:var(--hin);stroke-width:1.4}
+.vf .pt{fill:var(--ink)}
+.vf .p{fill:var(--acc)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.6}
+.vf .g{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.vf .gh{fill:var(--hfl)}
+.vf .r{fill:none;stroke:var(--hbd);stroke-width:1.4}
+.vf .box{fill:var(--plane);stroke:var(--ink);stroke-opacity:.6;stroke-width:1}
+.vf .dash{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>先从<a href="state.html">粒子视角</a>看：三种求解器都是粒子在运动，区别只在约束加在哪个属性上。Vellum 和 Bullet 都是”约束图 + 迭代求解”，区别只在约束写在哪一层：Vellum（XPBD）直接改预测位置，速度由位移反推；Bullet 用冲量改速度，再由速度积分出位置。POP 和 Wire 则基本不解约束，走”力 → 速度 → 位置”这条路。</p><figure class="f-layers box"><span class="tag">图 · 一根杆的三种解法</span>
 <style>
 .f-layers{margin:2.2em 0;padding:34px 20px 18px;--cy:#8fe3f5}
@@ -403,6 +421,11 @@ staticLayer(); reset(); setPlay(playing); draw(); requestAnimationFrame(frame);
 <p>（原文”软硬怎么调”一格写作”与子步、迭代次数解耦”，这里改正：解耦是设计目标，迭代或子步不够时仍会变软。）</p>
 <p>两者的共同骨架有四点。一是约束图：谁和谁连，Vellum 是约束图元，Bullet 是 constraint network。二是迭代求解：都属于即时回写类，迭代次数越多越硬。三是碰撞都拆成检测（宽相 / 窄相）加响应，Vellum 的响应是位置投影，Bullet 是接触冲量。四是都跑在 DOP 框架里。</p>
 <p>POP 在这张图里的位置：POP 大部分是无约束的积分（力、阻尼、引导），只有碰撞响应（Collision Behavior、Sticking）是在速度上做修正。</p>
+<p>你最早问的是：「按道理说bullet会比vellum求解的步骤多一步速度，因为vellum它不求解实际的速度就对吧，还是两者步骤基本一样，至少约束作用的那一步不一样」。步骤数基本一样（积分 → 碰撞 → 约束 → 更新），区别是约束那一步把谁当未知量：Bullet「解速度、推位置」，Vellum「解位置、推速度」。你后来补了一句：「位置和速度互为对时间的积分微分」。无约束时两种做法代数上完全相同，都是辛（半隐式）积分；差异只来自约束修正项：速度层强制 dC/dt = 0，不保证 C = 0，于是漂移；位置层强制 C = 0，不保证 dC/dt = 0，于是速度里混进了修正的能量。两种补救方向相反：一个从速度层补位置，一个在位置层之后补速度。</p>
+<p>Bullet 在速度层，未知量是冲量，约束线性化后迭代中局部拉伸矩阵固定，位置会漂，要把位置误差回灌进速度（ERP，会注入能量、有弹跳感）、用 split impulse（伪速度只修位置，不注入真实速度），或者积分后再做一次位置投影（两层串着用）。Vellum 在位置层，每次迭代都重算梯度，位置不漂，但速度是位置差分出来的「脏速度」，所有修正（包括修穿透）都会变成速度，所以要阻尼和速度后处理。Bullet 里速度是因、位置是果（积分）；Vellum 里位置是因、速度是果（微分），它「回头看一步」算出自己是怎么到这里的。所以在 wrangle 里直接改 Bullet 的 position 只会瞬移、不产生速度，要动起来得改 velocity、angular velocity；反过来改 Vellum 的 position 等于隐式地改了速度，瞬移会产生巨大的速度，约束之后再改 velocity 又往往被覆盖。Bullet 里 animated / deforming 的物体由动画 position 差分出速度给碰撞用；Vellum 的摩擦、drag 也是在速度层修的。</p>
+<p>Bullet 的约束写成 J·velocity + b ≥ 0（接触）或 = 0（关节），每个刚体 6 列，角度部分对角速度求导（旋转在旋转群上，不对欧拉角求导）。接触是非光滑的：穿透 C ≥ 0、冲量 λ ≥ 0、λ·C = 0（要么分开没力，要么接触有力），摩擦锥还要 clamp，切换的瞬间不可微，所以不能用二阶法，用逐约束投影（算冲量再 clamp 到合法范围）。只要一阶方法，约束 C1 且梯度不退化就够；二阶法要 C2；碰撞这种天生不光滑的靠投影绕开导数。</p>
+<p>自由度挂在谁身上也不同。你问过：「Vellum 和 Bullet 都是约束投影迭代，但是约束的对象不一样吧，bullet是对6个dof的约束，vellum是对什么的约束？距离？还有什么，vellum的约束的自由度是无限的？」Bullet 每个刚体 6 个自由度，和 mesh 精度无关；Vellum 每个点 3 个（带 orient 再加 3），总数随点数增长，有限但很大，是 3N 或 6N。约束数逼近或超过自由度就会锁死（locking），物体比设定的更硬。刚体就是一团点的内部约束柔度趋于 0 的极限，3N 个自由度塌成 6 个；Bullet 直接用这 6 个参数，Shape Match 是在点的框架里逼近这个极限。你又问「vellum的点也有dof吗」：普通点只有 position 三个平移自由度，布在「转」其实是点之间的相对位置在变；带 orient 的点（头发、绳）再加 3 个转动，用来记扭转。关自由度的办法：质量设 0（逆质量 0）、stopped 属性（1 冻结位置，2 冻结转动，3 都冻结）；Pin 约束只是把点拉向目标，不是删掉自由度。速度不算自由度，是状态。</p>
+
 <h2 id="xpbd-一步怎么算">XPBD 一步怎么算</h2>
 <p>先看离散的一步。外力先进速度，再用这个速度推出预测位置；然后对预测位置做多轮约束投影；最后用投影前后的位置差反推速度。</p>
 <pre class="txt"><code>step(x_old, v_old, Δt):
@@ -417,6 +440,14 @@ staticLayer(); reset(); setPlay(playing); draw(); requestAnimationFrame(frame);
     return x_new, v_new</code></pre>
 <p>（原文只写了 x* = xⁿ + Δt·vⁿ，漏了外力项，这里补上：先 v += Δt·f/m，再预测位置。）</p>
 <p>最后一行的意思是：投影过程中产生的位置修正，相当于一份”隐式冲量”，通过 v_new 累积进速度里。下一步就用 v_new 继续预测，于是受力和约束之后的运动趋势被带到下一步。速度在 XPBD 里从来不是被直接求解的量，它只是位置变化的副产品，这正是”位置层”三个字的含义。</p>
+<figure class="vf box"><span class="tag">图 · 割线速度</span><svg viewBox="0 0 640 300" role="img" aria-label="位置层的一步：自由预测到 x 星，投影回约束到 x1，速度取 x0 到 x1 的割线"><path class="cs" d="M43.3 164.3A200 200 0 0 0 362.7 156.3"/><circle class="pt" cx="200" cy="40" r="3"/><text x="208" y="44">O</text><path class="ln" d="M200 40L314.7 203.8"/><path class="dash" d="M314.7 203.8L243.4 270.9"/><path class="pt" d="M239.7 274.3L241.3 268.7L245.4 273.1Z"/><path class="r" d="M239.7 274.3L234.3 242.1"/><path class="pt" d="M233.4 237.2L237.2 241.6L231.3 242.6Z"/><path class="g" d="M314.7 203.8L239.9 234.5"/><path class="gh" d="M233.4 237.2L238.3 230.6L241.5 238.4Z"/><circle class="p" cx="314.7" cy="203.8" r="4"/><text class="k" x="322.7" y="219.8">x0</text><circle class="p" cx="239.7" cy="274.3" r="4"/><text class="k" x="213.7" y="290.3">x*</text><circle class="p" cx="233.4" cy="237.2" r="4"/><text class="k" x="211.4" y="253.2">x1</text><text x="400" y="60">虚线：自由预测得到 x*</text><text x="400" y="81">红线：投影回约束（杆长不变）</text><text x="400" y="102">绿线：velocity = (x1 − x0) / h，割线方向</text><text x="400" y="123"></text><text x="400" y="144">割线比切线多出一点指向圆心的分量，</text><text x="400" y="165">约等于 ½·h·曲率·|velocity|²，</text><text x="400" y="186">正好是一步内向心加速度积出来的速度，</text><text x="400" y="207">所以位置层自带向心修正，不需要额外稳定化。</text><text x="400" y="228"></text><text x="400" y="249">代价：x* → x1 被投影掉的那段从速度里消失，</text><text x="400" y="270">这就是数值阻尼，子步少时布料发闷。</text></svg></figure>
+<p>你的原话（这句是核心）：「先预测位置，有了预测后的位置再去求解约束，得到的修正量再去修改位置，不就这么简单的事情吗哈哈哈」。就是这样，只补两个尾巴：求解和修正要反复几轮；最后用修正后的位置反推速度。你另一句「说白了就是约束和位置两条互不干扰，各自求解完以后用约束来修正位置」要改一下：是先后关系，不是各自求解再合并，约束的计算依赖当前位置，结果又写回位置；约束之间也互相干扰，所以才要多轮迭代达成妥协。你对着图说过「图1是图2的约束处理完以后给的一个速度」，对：x0 → 自由预测 x* = x0 + h·velocity + h²·外力/质量 → 沿几条边约束逐条加权修正回 x1 → velocity = (x1 − x0)/h，是割线方向，终点在约束曲面上。多约束点的「曲面」是几张约束面的交集，切空间是局部拉伸矩阵的零空间。这里的「投影」也不是几何意义上的最近点投影，而是逐条约束按逆质量加权的即时回写式迭代，邻点也会被推动，所以 x1 只是近似落在曲面上，迭代和子步越多越准。调 Substeps 比调 Constraint Iterations 更能改善发闷。</p>
+<p>你还说过：「就是说他们这个PBD就完全依靠外力来算出来的就是全靠Velosty这个速度外力来计算出来然后唯一能修正的只是碰撞」。要纠正：PBD 没有内力，约束就是内力；外力只推一把，拉伸、弯曲、压力、碰撞全都是改位置；修正后的位置反推出速度带到下一帧，布弹几下就是这么来的，弹簧效果是从位置修正里反推出来的，而不是算力算出来的。原始 PBD 每帧：外力改 velocity → 阻尼 → 预测位置 → 由运动生成碰撞约束（每帧临时建、用完丢）→ 迭代逐个投影所有约束、直接改预测位置 → velocity = 位置差 / dt → 碰撞点的摩擦和恢复。每种约束只需要提供「C 的值」和「对每个点的梯度」，你说「就是用约束修正一下位置呗，不要解释太多，约束单独用距离求解呗」，对，但不只距离：距离沿边推两点，弯曲按二面角推 4 点，压力按体积沿法线推所有点，Pin / Attach 拉向目标，碰撞沿法线推出，求解方式都一样：算差多少、按质量分配、推点。</p>
+<p>单约束投影：s = C / Σ w_j·|∇_j C|²，Δp_i = −k · s · w_i · ∇_i C，逆质量加权让内部约束自动守恒动量和角动量；不等式约束只在 C &lt; 0 时投影；附着不是约束，直接把逆质量设 0。PBD 的阻尼只削变形：先算整体的平移和转动速度，把每个点拉向「整体当刚体时它该有的速度」，相对的抖动被吃掉，整体运动保留。你问「所以和XPBD有啥区别」：流程完全一样，只有单约束投影那一下不同。PBD 的 k 是「每次走多远」，没有终点，软硬看迭代次数；XPBD 的柔度 α 定义了终点，λ 记着「这条约束已经推了多少」，−α̃·λ 这一项让它停在惯性和约束的平衡点，α̃ = α / dt²，约束力可以读出来 f = ∇Cᵀ·λ / dt²。迭代不够时 XPBD 照样偏软，只是目标刚度终于是个确定的数。直觉版就是「先让它乱跑，再把它拽回来」：谁动得多看逆质量（pin 的逆质量是 0），硬约束一次拽到位、软约束拽一部分，拽的方向就是约束变化最快的方向。推导骨架（你说过「这是纯学术论文推理了，没意思」，只留骨架）：约束加柔度势能 → 隐式积分离散 → 引入 λ = −C/α̃ 拆成动量方程加约束方程（α 可以取 0、不除零）→ 线性化时丢掉约束的二阶项、假设动量残差约等于 0 → 只取对角、逐约束求解。Vellum 里 α 是 stiffness 的倒数，dt 由 substeps 决定，迭代是 Constraint Iterations。</p>
+<p>XPBD 本身就是隐式（向后）积分，用截断的非线性即时回写迭代近似求解，丢的是求解器的收敛性，不是积分器。PBD 简单、不炸、不等式好处理，但刚度没有物理意义、拿不到力；XPBD 在收敛极限下刚度和迭代、时间步无关，λ 可以反推约束力做应力断裂，但「与迭代无关」只在收敛时成立，高刚度、大质量比时收敛慢，还继承了隐式积分的数值阻尼，每条约束多存一个 λ；动量守恒保留。小步长胜过多迭代：同样的预算，多 substeps、每步 1 次迭代更好，步长小 α̃ 变大，条件数好，单次迭代就接近收敛，步长足够小时整体趋向辛积分、阻尼减小，所以 Vellum 「优先加 substeps 再加 iterations」：iterations 只改收敛，substeps 同时改收敛、积分精度和碰撞重检。VBD 和 XPBD 的对比见 <a href="vbd.html">VBD 与 XPBD</a>。</p>
+
+<p>你要我「能不能用几何的视角来描述」两层的区别。Bullet 是在当前点的切平面上做线性投影，切平面是平的，约束曲面是弯的，走一步必然离开曲面，偏离约 ½·曲率·|velocity|²·dt²，这就是漂移的几何本质；Vellum 是直接投影回弯曲的曲面本身，代价是速度是割线不是切线，两者的夹角就是「脏速度」。延伸开：「垂直、最近」是按质量加权的（重的点移得少，这就是逆质量的来源）；逐约束迭代是轮流投影到多张曲面上、逼近它们的交线，曲面接近相切时收敛极慢；柔度把「必须落在曲面上」变成「以曲面为谷底的二次势阱」；刚体是 3N 维空间里的一张 6 维子曲面。</p>
+
 <h2 id="碰撞也是一条位置约束">碰撞也是一条位置约束</h2>
 <p>在 Vellum 里，碰撞不是另一套系统，而是每一步在预测位置上动态生成的位置约束，和距离、弯曲等约束放在同一轮里投影。对一个点 x 和碰撞面上的最近点 x_t、接触法向 n、安全距离 d（常取 0 或粒子半径）：</p>
 <pre class="txt"><code>C = (x − x_t) · n − d ≥ 0</code></pre>
@@ -427,7 +458,12 @@ staticLayer(); reset(); setPlay(playing); draw(); requestAnimationFrame(frame);
 <p>（原文写作 Δx = −(λ/w)·∇C，这里改正：逆质量 w 是乘上去的，不是除；方向就是 ∇C 本身。）对碰撞约束来说 ∇C 就是 ±n，所以这一步就是沿法向把穿透点推出去，逻辑和距离约束、弹簧约束完全一样。</p>
 <p>布料自碰撞是同一件事：检测顶点与三角形的穿透，对每个穿透点生成”顶点到三角形最近点”的约束 C = (x_v − x_t)·n ≥ 0，然后和缝合、弯曲约束在同一轮迭代里一起满足。</p>
 <p>物理上的直觉是：一次位置修正的效果，等同于施加了一个冲量把物体推出穿透，而且这个修正同时也就”满足了约束”，所以不需要显式地算碰撞力。速度那边也不用单独改，最后的 v_new = (x_new − x_old)/Δt 会自动把这次推开带进速度。</p>
-<blockquote class="src"><p>原笔记（3 篇）：位置约束与速度约束 Vellum 与 Bullet、预测（Predict Positions）求解的核心、Vellum碰撞约束</p>
+<blockquote class="src"><p>POP 的碰撞行为（steering、sliding 这些）和 Vellum 投影约束的区别：POP 是「积分之后的事件加规则」，沿轨迹段检测得到命中位置、法线、时间，按 bounce / slide / stick / kill 一次改写这个粒子，在速度层，粒子之间互不相干；Vellum 是「迭代之中的不等式约束」，C = 距离 − 厚度 ≥ 0，和其他约束联合平衡，在位置层。POP 的 stick 是逐点的状态；Vellum 里对应的是运行时加一条 attach 约束，属于加边型的拓扑变化。</p>
+<p>你整理过两篇关于物理约束的思考，要我画成一张图，确认后的版本是这样一条线：F = ma 只负责把状态往前推，推出来的 P 不一定合法；「特定约束」规定什么状态合法，FLIP 的「流体不可压缩」和 Vellum 的「布料不可拉伸」都是例子，都归结为「约束：物理量之间的关系」；解算器再用投影把 P 拉到合法的 P′。位置空间里 x 经 F = ma 预测到 P、再投影到 P′，正好对应 Vellum；FLIP 的投影发生在速度场上，压力解把 velocity 投影成散度为零的 velocity′，把 P 换成 velocity 来读就行。你后来追问为什么把「使某个约束成立」放进投影那个节点：两句相连但不能并成一句，「物理量之间的关系」就是约束本身（比如散度 = 0），只规定什么状态合法、自己不让任何东西变化；「使约束成立」是投影这个动作。约束是规则，投影是执行规则，约束告诉投影 B 要落在哪里。</p>
+
+<p>你原稿里写的是「散度是一个几何空间的约束」「它用来测量体积扩张」「当散度为零，矢量上的不可压缩约束」，后来问：「我原来的途中是有错误是吗？呃，我写散度是一个几何空间的约束，下一句就是说它用来测量体积扩张，那你说我后一句是对的，那我前一句是错的喽？」前一句严格说有个小错：散度只是测量值（每点体积扩张多少，可正可负可零），「散度为零」才是约束，就像体温计和「体温必须是 37 度」的区别。改成「散度为零是一个几何空间的约束」就行，第三句已经写对。「几何」用得对：散度为零不涉及力和质量，只要求流动不改变体积。</p>
+
+<p>原笔记（3 篇）：位置约束与速度约束 Vellum 与 Bullet、预测（Predict Positions）求解的核心、Vellum碰撞约束</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="state.html"><span>← 01</span>粒子视角：线量与角量</a><a class="n" href="iterate.html"><span>03 →</span>即时回写与冻结旧态</a></nav>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>加力：浮力、密度重力、扰动与外力 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="burn.html" aria-label="上一篇">←</a><span class="dim mono">04 / 17</span><a href="advect.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="burn.html" aria-label="上一篇">←</a><span class="dim mono">04 / 19</span><a href="advect.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　加力与搬运　·　引用 5 篇笔记</div><h1>加力：浮力、密度重力、扰动与外力</h1></div>
 <article>
@@ -922,6 +923,7 @@ GasLab.pipeStrip = function (box, hl) {
 </table></div>
 <p>论文里的式子是 f = −α·ρ·up + β·(T − T_amb)·up：密度越大越往下坠，比环境热多少就往上推多少（补写）。</p>
 <p>我的手记：环境温度和参考温度，由 python 的参数栏表达式对 lift 生成一组系数；重力 gravity 实际 binding 了 gas buoyancy 的一个 lift 参数和 DIR 指向。Ambient Temperature（环境温度）会影响流体上升或下降，它参与了浮力的计算。</p>
+<p>Houdini 22 里的耦合链：source 的 flame 经 Gas Burn（Flame Lifespan）逐步递减，分出三个子组，Temperature 子组写 temperature（再经 Cooling Rate、Temperature Diffusion），Smoke 子组写 density（经 Density Influences Gravity），Expansion 子组写 divergence（膨胀，不属于浮力）；temperature 和 density 汇入 Gas Buoyancy（Ambient / Reference 温度、Gravity、Buoyancy Scale）去改 vel。旧版浮力是线性的 F = Buoyancy Lift · (T − T_ambient) · 方向，source 温度翻倍和 Lift 翻倍首帧几乎等价，区别是前者会影响点火阈值。</p>
 <h2 id="密度重力density_gravity">密度重力：density_gravity</h2>
 <p>density_gravity 是一个 Gas Field Wrangle：基于流体的空间密度（density）动态计算局部的重力加速度，积分到速度场（vel）中，同时带一个终端速度（Terminal Velocity）上限。我在页上记了”关联 gas buoyancy”。原页大段”高端影视社区认为……不可或缺的秘诀”这类话是 AI 吹捧，删掉，只留三点。</p>
 <p>第一，按密度算局部重力，给流体注入体积重量感，让高密度的地方往下砸，适合火山碎屑流、雪崩、沙尘、建筑倒塌后的粉尘沉降。第二，它是空间上有差异的：默认浮力主要靠温度往上推，给浮力一个负值也能模拟重力，但那是全局的；density_gravity 只让”实在的物质”（密度高的地方）掉落，低密度的轻烟继续悬浮。第三，终端速度限速：不加限制地一直施加重力，速度会无限叠加，限速保证下落多高、解算多少帧都保持稳定（原文说不限速会”打破 CFL、整个解算瞬间爆炸”，夸张，删掉）。</p>

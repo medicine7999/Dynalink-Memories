@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>约束的矩阵形式 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,7 +70,7 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="iterate.html" aria-label="上一篇">←</a><span class="dim mono">04 / 12</span><a href="bullet-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="iterate.html" aria-label="上一篇">←</a><span class="dim mono">04 / 13</span><a href="vbd.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>04</b>　原理　·　引用 3 篇笔记</div><h1>约束的矩阵形式</h1></div>
 <article>
@@ -376,7 +377,7 @@ XPBD （位置层）： (J M⁻¹ Jᵀ + α̃)     Δλ = −C(x) − α̃·λ</
 <blockquote class="src"><p>原笔记（3 篇）：将约束条件写成矩阵形式、物理引擎底层约束解析、CFM 与 ERP</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="iterate.html"><span>← 03</span>即时回写与冻结旧态</a><a class="n" href="bullet-step.html"><span>05 →</span>Bullet 一步的流程：宽相 → 窄相 → 求解</a></nav>
+<nav class="pn"><a href="iterate.html"><span>← 03</span>即时回写与冻结旧态</a><a class="n" href="vbd.html"><span>05 →</span>VBD 与 XPBD</a></nav>
 </main>
 </body>
 </html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>粒子与网格之间搬速度：PIC / FLIP / APIC · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,10 +818,30 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="advect.html" aria-label="上一篇">←</a><span class="dim mono">06 / 17</span><a href="extrapolate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="advect.html" aria-label="上一篇">←</a><span class="dim mono">06 / 19</span><a href="extrapolate.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>06</b>　粒子与网格　·　引用 5 篇笔记</div><h1>粒子与网格之间搬速度：PIC / FLIP / APIC</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .wall{fill:var(--faint);fill-opacity:.5;stroke:var(--mute);stroke-width:1}
+.vf .air{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf .cellf{fill:var(--hin);fill-opacity:.18;stroke:var(--hin);stroke-width:1}
+.vf .nz{fill:var(--acc);fill-opacity:.25;stroke:var(--acc);stroke-width:.8}
+.vf .z{fill:none;stroke:var(--line);stroke-width:.8}
+.vf .pt{fill:var(--ink)}
+.vf .vel{stroke:var(--hfl);stroke-width:1.6;fill:none}
+.vf .velh{fill:var(--hfl)}
+.vf .p{fill:var(--acc)}
+.vf .bad{fill:var(--hbd)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.4}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>网格一个格子只能存一个速度，同一个格子附近的粒子如果速度各不相同，这些差异在网格上表示不出来。PIC、FLIP、APIC 三种方法的区别，就是怎么对待这部分”网格装不下的差异”：PIC 每圈丢掉，FLIP 原样留在粒子上，APIC 让粒子多带一个局部线性场把它装走。落到节点上，就是 Gas Particle to Field（撒出去）和 Gas Field to Particle（收回来）这一对算子的参数组合。</p>
 <h2 id="一个子步里的位置">一个子步里的位置</h2>
 <p>FLIP 每个子步都走一圈”粒子 → 网格 → 解压力 → 网格 → 粒子”。写成函数流水线：</p>
@@ -845,9 +866,15 @@ for p in particles:                    # 收回来：两个候选按 s 混合
 }
 </script>
 </figure>
+<p>按你手绘的草图，FLIP 每个子步的主干是六步：粒子到网格（按权重插值）、加外力、处理边界（碰撞体的 SDF）、去散度投影、网格到粒子（PIC、FLIP 或 APIC）、移动粒子 x_new = x_old + dt · velocity。在 Houdini 22 的 FLIP Solver 里实读，对应关系是：FLIP_setup 做 P2G 并把 vel 复制成 oldvel；solve 用 Gas Project Non Divergent Variational 投影；particle_update 里的 flip_pic_update 用 vel − oldvel 得到 Δv 加回粒子，再和 PIC 混合；最后 particle_motion 里用 Gas Advect 移动粒子（三阶多点斜率，CFL 0.75）。同一个解算器里，粒子顺着特征线往前走，网格上的场沿特征线往回追，两种做法并存：advect_surface 每个子步用 Gas Advect Field 对流 surface，advect_vel_by_oldvel 在所有子步结束后用 oldvel 对流 vel，advect_vel_by_oldvel2 只在开窄带时启用（窄带下深水区没有粒子，网格速度只能每子步自己对流），advect_pressure 对流上一步的压力做暖启动，开了多重网格预条件就不用。</p>
+<p>你说过：「GAS_ParticleToSDF 和gas advect就是flip的advect和rebuild的逻辑，后者也就是拓扑重建，也就是GPUcop pyro为了避开动态拓扑而选择的策略」。前半对：surface 不是从上一帧的场对流过来的，而是每步从粒子重建，所以表面合并、断裂、飞溅这些形状变化完全自动，也避开了纯 level set 对流的耗散和体积损失。后半要分开两种「拓扑」：表面的形状连通性，和稀疏数据结构里哪些块被分配；FLIP 的重建解决的是前者，GPU 避开动态拓扑说的是后者。</p>
+
 <h2 id="p2g粒子把速度交给网格">P2G：粒子把速度交给网格</h2>
 <p>PIC 和 FLIP 在这一半完全一样：每个粒子只交出一个速度 v_p，按核函数权重 splat 到周围格点，格点值是这些粒子速度的加权平均。</p>
 <p>APIC 交出的是一个局部线性速度场 v_p + C_p·(x_i − x_p)。离粒子不同位置的格点收到不同的值，所以粒子周围的旋转、剪切能完整传到网格上。</p>
+<figure class="vf box"><span class="tag">图 · MAC 上的 P2G</span><svg viewBox="0 0 640 345" role="img" aria-label="MAC 网格上的 P2G：FLIP 把同一个速度的分量分别撒到竖直面和水平面，APIC 按粒子的局部线性场给每个面不同的值"><path class="ln" d="M24 40v240M24 40h240"/><path class="ln" d="M84 40v240M24 100h240"/><path class="ln" d="M144 40v240M24 160h240"/><path class="ln" d="M204 40v240M24 220h240"/><path class="ln" d="M264 40v240M24 280h240"/><text class="k" x="24" y="26">FLIP / PIC：每个面收到同一个速度的一个分量</text><path class="vel" d="M84.0 70.0L106.0 70.0"/><path class="velh" d="M112.0 70.0L106.0 73.5L106.0 66.5Z"/><path d="M121.2 122.8L84.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="vel" d="M84.0 130.0L106.0 130.0"/><path class="velh" d="M112.0 130.0L106.0 133.5L106.0 126.5Z"/><path d="M121.2 122.8L84.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M144.0 70.0L166.0 70.0"/><path class="velh" d="M172.0 70.0L166.0 73.5L166.0 66.5Z"/><path d="M121.2 122.8L144.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M144.0 130.0L166.0 130.0"/><path class="velh" d="M172.0 130.0L166.0 133.5L166.0 126.5Z"/><path d="M121.2 122.8L144.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M114.0 100.0L114.0 103.8"/><path class="velh" d="M114.0 109.8L110.5 103.8L117.5 103.8Z"/><path d="M121.2 122.8L114.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M114.0 160.0L114.0 163.8"/><path class="velh" d="M114.0 169.8L110.5 163.8L117.5 163.8Z"/><path d="M121.2 122.8L114.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M174.0 100.0L174.0 103.8"/><path class="velh" d="M174.0 109.8L170.5 103.8L177.5 103.8Z"/><path d="M121.2 122.8L174.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M174.0 160.0L174.0 163.8"/><path class="velh" d="M174.0 169.8L170.5 163.8L177.5 163.8Z"/><path d="M121.2 122.8L174.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="q" d="M121.2 122.8L149.5 132.7"/><path class="velh" d="M155.2 134.7L148.4 136.0L150.7 129.4Z"/><circle class="p" cx="121.2" cy="122.8" r="5"/><path class="ln" d="M344 40v240M344 40h240"/><path class="ln" d="M404 40v240M344 100h240"/><path class="ln" d="M464 40v240M344 160h240"/><path class="ln" d="M524 40v240M344 220h240"/><path class="ln" d="M584 40v240M344 280h240"/><text class="k" x="344" y="26">APIC：每个面收到 v_p + C·(x_i − x_p)</text><path class="vel" d="M404.0 70.0L440.8 70.0"/><path class="velh" d="M446.8 70.0L440.8 73.5L440.8 66.5Z"/><path d="M441.2 122.8L404.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="vel" d="M404.0 130.0L424.0 130.0"/><path class="velh" d="M430.0 130.0L424.0 133.5L424.0 126.5Z"/><path d="M441.2 122.8L404.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M464.0 70.0L500.8 70.0"/><path class="velh" d="M506.8 70.0L500.8 73.5L500.8 66.5Z"/><path d="M441.2 122.8L464.0 70.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M464.0 130.0L484.0 130.0"/><path class="velh" d="M490.0 130.0L484.0 133.5L484.0 126.5Z"/><path d="M441.2 122.8L464.0 130.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M434.0 100.0L434.0 101.8"/><path class="velh" d="M434.0 107.8L430.5 101.8L437.5 101.8Z"/><path d="M441.2 122.8L434.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.42;stroke-dasharray:2 3"/><path class="vel" d="M434.0 160.0L434.0 161.8"/><path class="velh" d="M434.0 167.8L430.5 161.8L437.5 161.8Z"/><path d="M441.2 122.8L434.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.32;stroke-dasharray:2 3"/><path class="vel" d="M494.0 100.0L494.0 118.6"/><path class="velh" d="M494.0 124.6L490.5 118.6L497.5 118.6Z"/><path d="M441.2 122.8L494.0 100.0" style="stroke:var(--hfl);stroke-opacity:0.19;stroke-dasharray:2 3"/><path class="vel" d="M494.0 160.0L494.0 178.6"/><path class="velh" d="M494.0 184.6L490.5 178.6L497.5 178.6Z"/><path d="M441.2 122.8L494.0 160.0" style="stroke:var(--hfl);stroke-opacity:0.17;stroke-dasharray:2 3"/><path class="q" d="M441.2 122.8L469.5 132.7"/><path class="velh" d="M475.2 134.7L468.4 136.0L470.7 129.4Z"/><circle class="p" cx="441.2" cy="122.8" r="5"/><text x="24" y="304">u 只在竖直面上，v 只在水平面上，</text><text x="24" y="322">粒子要分别对两套面做插值</text><text x="344" y="304">粒子多带一个局部线性场，左右上下的面</text><text x="344" y="322">收到的值不同，旋转就跟着传了过去</text></svg><figcaption class="cap">橙色圆点是粒子，橙色箭头是它的速度，青色小箭头是它撒到各个面上的分量，虚线的深浅是权重。左图每个竖直面收到的 u 一样、每个水平面收到的 v 一样，粒子周围的旋转在网格上看不出来；右图用了 APIC 的局部线性场：上面的面 u 大、下面的面 u 小，右边的面往下的 v 大、左边的小，合起来是一个顺时针的旋转被交给了网格。</figcaption></figure>
+<p>MAC 上 u、v 存在不同的面上，粒子要分别从附近的竖直面插 u、水平面插 v，这是 MAC 上做 P2G / G2P 比同位网格麻烦的地方。</p>
+
 <h2 id="g2p粒子从网格取回速度">G2P：粒子从网格取回速度</h2>
 <p>网格解完压力后，粒子有两个候选。FLIP 候选是 v_p + Δu，网格装不下的那部分差异原样保留；PIC 候选是 u_new(x_p)，网格装不下的差异被丢掉。</p>
 <p>Velocity Smoothing 就是这两个候选之间的线性插值系数 s，发生在 G2P，不在 P2G：</p>
@@ -866,6 +893,10 @@ C_p = B_p · D_p⁻¹</code></pre>
 <p>这是加权外积，不是差分。D_p 是只由核函数和格距决定的常数矩阵（补写）。</p>
 <p>结果：PIC 每圈丢掉的旋转和剪切，APIC 装进了 C_p 里带走，所以不用靠 FLIP 那样保留未校正的差异，也就没有 FLIP 的噪声。但比线性更高阶的细节仍然会丢，所以 APIC 仍比 FLIP 稍耗散。</p>
 <p>Houdini 里对应 FLIP Solver → Velocity Transfer：Splashy = FLIP，Velocity Smoothing 就是上面的 s，混入少量 PIC 来压噪声；Swirly = APIC，不需要 Velocity Smoothing。</p>
+<p>在 Houdini 22 上核实过：FLIP Solver 的 Velocity Transfer 只有 FLIP（Splashy）和 APIC（Swirly）两项，内部是在 gasparticletofield_vel_apic / gasfieldtoparticle_vel_apic 和 FLIP 那组节点之间切换，作用在同一个 velocity 场上。所以 APIC 也跑在 MAC 交错网格上，选 APIC 不会把容器改成同位网格（vel 仍是 Faces，pressure 和 surface 是 Center）；网格布局是 FLIP Object 创建时定下的数据容器属性，FLIP / APIC 只是粒子和网格之间怎么传速度。APIC 论文的标准形式是同位网格、每个粒子一个完整的 3×3 C；论文也给了 MAC 版（每个速度分量单独一个仿射向量），Houdini 走的是 MAC 这一支，HDK 的 fieldToParticleAffine / particleToField 带 offset 参数按分量处理，粒子上的矩阵属性叫 L 不叫 C。而且不只 P2G 改了：G2P 开 preserveaffine，从网格速度梯度算出矩阵存成粒子属性 L；P2G 开 useaffine，读 L 按仿射场展开再撒。APIC 不只是 G2P 换一个公式，G2P 时存下的矩阵，下一步 P2G 还要用。</p>
+<p>APIC 粒子带的速度梯度，反对称那一半相当于粒子自身的角速度，是 FLIP 里最接近刚体 angular velocity 的量。刚体不变形，应变率为零，所以刚体上处处涡度 = 2 × 角速度；一块流体是「旋转 + 变形」，刚体只有前一半，所以碎块可以看作只转不变形的流体团，反过来不行。</p>
+<p>你问过「APIC能否完全取代FLIP」。不能，关键在丢不丢网格表示不了的那部分速度：PIC 全丢，平滑但很快变死；FLIP 只取回网格上的变化量，网格表示不了的细节留在粒子上，能量保留最多，但这部分不受压力约束，会变成噪声；APIC 多带局部线性信息，旋转和剪切来回不丢，更细的仍然丢，介于两者之间。FLIP 适合高能量、大尺度：河流、海洋、瀑布，液面噪声在这种场景里看不出来，飞溅多，大水体白水里 FLIP 的「噪声」往往正是想要的碎飞溅；APIC 适合高涡量、小尺度：旋涡、熔岩、黏稠流体，液面干净、飞溅少。黏稠工具架默认就是 APIC。</p>
+
 <h2 id="节点落地gas-particle-to-field-与-gas-field-to-particle">节点落地：Gas Particle to Field 与 Gas Field to Particle</h2>
 <p>这两个节点是粒子和网格之间搬数据的一对算子。P2G 是”撒出去”（scatter），G2P 是”收回来”（gather）。</p>
 <p>P2G 有两种完全不同的撒法。归一化平均（默认，按粒子半径取邻域）是 q_i = Σ_p w_ip·q_p / Σ_p w_ip；累加（Accumulated，只撒到最近的 8 个体素中心，权重是三线性帐篷函数）是 q_i = Σ_p w_ip·q_p，再除以 ΔV 就是密度。要两种是因为物理量分两类：</p>
@@ -1047,6 +1078,9 @@ C_p = B_p · D_p⁻¹</code></pre>
 </tbody>
 </table></div>
 <p>两个节点共用一套通用运算参数：Dest / Source / Post 的 Pre-Add、Pre-Mul，以及 Time Scale。</p>
+<p>按角色看，粒子和网格之间的核函数只有两种用法：散射（P2G）F_i = Σ_p w_ip · f_p，聚集（G2P）f_p = Σ_i w_ip · F_i，两者用同一个权重矩阵、互为转置。PIC、FLIP、APIC 都要求散射和聚集用同一个 W，否则动量、能量不守恒或者漂移。更广地看，容器之间的转换都是这几种：点到网格是光栅化（P2G），网格到点是插值采样（G2P），网格到 mesh 是等值面提取，mesh 到点是 scatter；来回一趟都会平滑、丢信息。</p>
+<p>Houdini FLIP 里有两种「密度」别混：多相流里的质量 density，是压力方程的系数；按粒子数算的「粒子挤得多密」，用于体积保持和分离校正。你当时问：「FliPS0ver的density它应该是个粒子和场都有的数会影响到这个粒子的这个分层但我感觉它这个思路是不是很接近MPM在这个粒子上设置些方法」。质量 density 的真值存在粒子上，网格上那份只是每步临时抄过去、给压力求解当系数用的副本；分层不糊，靠的是粒子带着值跟物质走。它和 MPM 的关系见 <a href="flip-mpm.html">FLIP、APIC 与 MPM</a>。</p>
+
 <h2 id="工程补丁教科书没讲但离不开的部分">工程补丁：教科书没讲、但离不开的部分</h2>
 <p>Threshold 防噪：归一化平均是除以权重和。边缘体素只被一两个粒子擦到时权重和很小，除出来的值很不可信，低于阈值就不归一化、让它自然衰减到 0。</p>
 <p>外推补洞：粒子稀疏处体素会没有值，外推用最近粒子填上，但离粒子越远越贵，所以要用 Max Cells / Distance 封顶。这和 Gas Extrapolate 的思路一致，只是一个从粒子外推、一个沿 SDF 外推，见 <a href="extrapolate.html">外推与补粒子</a>。</p>
@@ -1063,6 +1097,8 @@ float h = fit(@P.y, ch(&quot;y_min&quot;), ch(&quot;y_max&quot;), 0, 1);        
 <p>原工程里系数是先写进 color diffuse 再 lerp 的（<code>@Cd = fit(...)</code>，<code>@v *= lerp(@Cd, set(1,1,1), ...)</code>），原笔记说这样”lerp 得到标量系数”，这里改正：color diffuse 是向量，lerp 的结果也是向量，乘到 velocity 上是逐分量相乘；只是因为 fit 的结果是一个 float、赋给向量时三个分量相等，效果才和乘一个标量一样。上面改成用 float 变量，意思不变，也不再占用 color diffuse。高度范围原工程是 130–250，那是那个工程的值，这里改成了参数。</p>
 <h2 id="在-pyro-和-flip-里">在 Pyro 和 FLIP 里</h2>
 <p>FLIP 每个子步都走一次 P2G → 投影 → G2P，这对节点是整个解算器的骨架。Pyro 的速度一直在网格上，主流程不需要 P2G / G2P，这就是两个 solver 在速度存放位置上的分歧，也是”有没有粒子和自由液面”带来的分歧之一。</p>
+<p>你问过 Pyro 存在哪、有没有 P2G / G2P：「houdini的 Pyro，它就是个体积显示……density 场，它存储的位置应该是格点的中心……它没有粒子视角，它就是全程欧拉网格，所以它这个值是存在网格哪里的呢？然后它会不会有像那个 P2G、G2P 这样的一步的差值呢？」标量（density、temperature、flame、divergence、pressure）存在体素中心，第 i 个中心 = 包围盒最小角 + (i + 0.5) · voxelsize；velocity 默认面采样，三个分量各存在对应方向的面上，x 分量在 x 方向的分辨率是 res + 1。Pyro 主流程没有 P2G / G2P，但每步平流有一次网格到网格的重采样（往回追、在旧场里三线性插值），Pyro 的模糊和耗散主要来自这一步。真正像 P2G / G2P 的在求解核心之外：源（Volume Rasterize Attributes 把点属性抹进体素，Volume Source 重采样进场）像 P2G；POP Advect by Volumes 在粒子位置采样 vel 场像 G2P；碰撞 SDF 和碰撞速度也是采样进网格的。</p>
+
 <h2 id="质量与密度m-ρv">质量与密度：m = ρV</h2>
 <p>所有求解器都遵守 m = ρV。mass：只要是”点 / 刚体 / 弹簧”的离散力学系统（RBD、POP、Vellum、FEM），最终都需要 mass。density：凡是”占体积或面积”的场（烟火体积、液体体素、材料属性）都以 density 存储，不过往往在进入求解器前就被乘以单元体积转成 mass。</p>
 <p>Houdini 的物体默认是 density 均匀的，这样根据 density 计算的质心默认就是重心。RBD object 默认 density 值为 1000，这也是水的密度，FLIP object 也是 1000；水和刚体交互的情况下，RBD object 的密度为 500 的时候，RBD 物体会浮起。刚体碰撞刚体的情况下，刚体的密度会乘以体积算出质量，再加上速度计算出力。</p>

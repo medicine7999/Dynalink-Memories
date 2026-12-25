@@ -69,7 +69,7 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="gradient-normal.html" aria-label="上一篇">←</a><span class="dim mono">25 / 32</span><a href="sdf-boolean.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">几何笔记库</a><span class="sp"></span><a href="gradient-normal.html" aria-label="上一篇">←</a><span class="dim mono">25 / 33</span><a href="sdf-boolean.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>25</b>　运算</div><h1>外微分与旋度</h1></div>
 <article>
@@ -81,6 +81,10 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <h2 id="mac-网格就是体素上的外微分">MAC 网格就是体素上的外微分</h2>
 <p>MAC 网格（交错网格）把压力存在体素中心，把速度存在体素的面上（每个面只存垂直于它的那个分量）。原文的一句话很好：“MAC 网格，本质上就是极其规则的体素条件下的外微分离散化。”流体学家为了让守恒性更好，凭直觉把数据错开存放；离散微分几何指出，把 0-形式放在点、1-形式放在边、2-形式放在面，是几何拓扑的必然安排。要说准确一点：MAC 网格是在”对偶网格”上看的，体素中心是对偶网格的点（压力是那里的 0-形式），穿过体素面的通量对应对偶网格的边（2-形式和对偶的 1-形式一一对应）（原文直接说”0-形式放在点”，这里补上是对偶网格的点）。把 MAC 网格的理念从规则正方体推广到任意三角形、四面体 mesh，就进入了外微分的领域。</p>
 <p>在 Houdini 里能碰到这些算子的地方：VDB Analysis 可以直接算梯度、散度、旋度；VDB Project Non-Divergent 和 Gas Project Non Divergent 做的是去掉速度场的散度部分（解由散度求势的方程再减去势的梯度）。VDB 节点的分类见 <a href="vdb-nodes.html">VDB 节点一览</a>，梯度的具体差分写法见 <a href="gradient-normal.html">梯度与法线</a>，散度和拉普拉斯的关系（拉普拉斯 = 梯度的散度）见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<p>离散外微分是一条链：点（压力）→ 边（环量）→ 面（通量）→ 体（散度），每一步都是同一个「对边界求和」，连跳两次为零（梯度无旋、旋度无源）。拓扑部分是精确的，误差全在「把边上的量换算到对偶面」的度量那一步（规则网格是除以 Δx，三角 mesh 上是余切权重）。你说过：「其实，计算规则就是点、边、面、拓扑关系，然后图论算法。」补一句：拓扑只给「谁和谁相邻、正负号」（只含 +1、−1、0 的关联矩阵，纯组合），数值大小靠几何（长度、面积、体积，规则网格是常数 dx，mesh 是余切权重）。只取点和边是图，梯度矩阵 B 是关联矩阵，BᵀB 是图的邻域不平衡算子；加上面和体就超出了图论，叫胞腔复形。计算规则 = 拓扑（相邻关系加正负号）× 几何。你还有一个直觉：「vertex centered，这让我觉得好像整个体积……就是跟那个……mesh 网格一样，就是一个点边，就是正四边形的一个点边连成了一个有体积的一个一个网格。」对，规则网格就是结构化的六面体 mesh：点是角点（0 维），边是格线段（1 维），面是格子面（2 维），体是体素（3 维），各种布局只是「量存在哪种元素上」，Sparse Pyro 的 Velocity Sampling 菜单 Center / Faces / Edges / Corner 正好对应体、面、边、点。</p>
+<p>mesh 和网格上的算子一一对应：邻域不平衡算子，mesh 用余切权重、网格用 7 点模板；梯度、散度、旋度，mesh 用离散外微分、网格用 MAC 差分；平滑，Attribute Blur 对 Volume Blur、Gas Diffuse；距离，测地距离（heat method）对 SDF 重建（fast marching / sweeping）；连通，Connectivity 对 flood fill、VDB Segment by Connectivity；Measure SOP 对 VDB Analysis（梯度、散度、旋度、邻域不平衡、平均曲率）；Group Expand 对 VDB dilate / erode；表面上推属性对 Gas Advect；表面切向量场的无散分解（亥姆霍兹分解）对压力投影，压力投影本质就是亥姆霍兹分解，表面 mesh 上也能做，矩阵仍满足 G = −Dᵀ；Remesh 对 Volume Resample；多重网格的 AMG 对 2:1 几何粗化；有限元的四面体对六面体。反方向不成立：FFT、可分离滤波、按下标找邻居、GPU 连续内存访问只在规则网格上成立。mesh 是一般情况，网格是特例。转换的桥是 VDB from Polygons 和 Convert VDB（marching cubes）。</p>
+<p>扭矩和涡度。你问：「bullet也有扭矩，flip也有涡度，这两个物理性质都属于旋度吗」。涡度是旋度：vorticity = ∇ × velocity，是场，每点一个值。扭矩不是：τ = r × F 是普通叉积，没有求导，只属于刚体整体，改变角动量 τ = dL/dt。你追问「两者在数学上都属于旋度？」：∇× 是微分算子（要知道周围各点怎么变），× 是代数叉积（两个向量直接乘）。它们共同的归类是轴向量（伪向量，用右手定则表示绕哪根轴转），涡度、扭矩、角速度、角动量都是。</p>
+
 <h2 id="curl-noise">Curl Noise</h2>
 <p>用户的笔记：“Curl Noise 生成具有自然涡旋结构的速度场，表现为闭合环流，不会出现发散点。它通过标量噪声函数构造出无散度的速度场。Perlin Noise 是标量噪声场。通过对 Perlin Noise 进行三次偏移采样并合并，可以得到矢量场，再从矢量场中提取旋度场，即 Curl Noise。”</p>
 <p>写成步骤：用同一个标量噪声 n 在三个错开的位置采样，拼成一个向量势 ψ(p) = (n(p), n(p + o₁), n(p + o₂))；再取旋度 v = ∇ × ψ = (∂ψz/∂y − ∂ψy/∂z, ∂ψx/∂z − ∂ψz/∂x, ∂ψy/∂x − ∂ψx/∂y)。因为旋度的散度为零，v 没有源也没有汇，粒子沿它走只会打转、不会聚成一团或炸开。准确地说，旋度场的散度在连续情况下严格为零；实际计算时偏导数用差分近似，离散后只是近似无散，误差随差分步长变小而变小。二维时只需一个标量势 ψ，v = (∂ψ/∂y, −∂ψ/∂x)。</p>
@@ -96,6 +100,10 @@ vector dy = (psi(p + set(0, e, 0)) - psi(p - set(0, e, 0))) / (2 * e);
 vector dz = (psi(p + set(0, 0, e)) - psi(p - set(0, 0, e))) / (2 * e);
 v@v = set(dy.z - dz.y, dz.x - dx.z, dx.y - dy.x);   // ∇ × ψ</code></pre>
 <p>dx 存的是 ψ 三个分量对 x 的偏导，dy、dz 同理，最后一行就是旋度的三个分量。日常直接用 VEX 的 curlnoise() 即可，手写版的意义是看清它只是”三次偏移采样 + 取旋度”。</p>
+<h2 id="原生离散与保结构">原生离散与保结构</h2>
+<p>常见做法是先连续、后离散：先写偏微分方程，求解时再用差分或有限元离散。原生离散反过来，直接从 mesh、图、外微分形式这些离散结构出发，建立一套自洽的几何和物理。好处是连续世界里成立的性质（能量守恒、环量守恒、边界定理）在离散层面按结构就成立，不会被逼近带来的耗散和畸变吃掉，上面的 d∘d = 0 就是一例。</p>
+<p>保结构：传统数值方法只求逼近，常常破坏守恒；保结构是在离散 mesh 上直接保住守恒性质。毛发、薄壳的弯曲和扭转建模（离散弹性杆、离散薄壳）就是这个思路。</p>
+<p>流体的复数波函数写法：把速度场映射成复数域上的波函数（薛定谔的烟雾），涡线的断裂和重组变成离散波动方程自带的性质，用很低的分辨率也能保住细腻的涡。</p>
 </article>
 <nav class="pn"><a href="gradient-normal.html"><span>← 24</span>梯度与法线</a><a class="n" href="sdf-boolean.html"><span>26 →</span>SDF 与布尔</a></nav>
 </main>

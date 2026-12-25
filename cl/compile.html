@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>编译栈：VEX 表达式 → 执行 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -616,7 +617,17 @@ vector result = test(current_point);</code></pre>
 <p>求解器那一侧：FLIP、Pyro、Vellum 的求解是 SideFX 自己的代码 + TBB + OpenCL，MKL 只在 PARDISO 和 LAPACK 分解里。MKL 没有单独的 dll，而是静态链入了 libUT.dll 和 libGU.dll，版本串是 Intel(R) oneAPI Math Kernel Library，Product 20250306（依据：这两个 dll 中的字符串）；它在 Linear Solver SOP 的稀疏直接法里露面。（原文写作”FLIP 压力投影、Vellum 约束迭代、FEM 依赖 Intel MKL 与 TBB，MKL 的共轭梯度求解器在兼容硬件上显式调用 AVX-512”，“Houdini 的流体解算、体积处理等高度依赖 Intel MKL 和 TBB”，按 Houdini 数学库架构页的 DLL 导入表实测改正。）硬件上，AMD 从 Zen 4 起原生提供 AVX-512。</p>
 <p>AVX-512 本身能做什么（寄存器宽度、FMA、Scatter/Gather、掩码寄存器）见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>，这里只留两句。理论吞吐：设频率 f、核心数 N、单周期并发浮点数 F，则 T_max = N · f · F；AVX-512 单精度下 F = 16，是 AVX2（F = 8）的 2 倍。为什么开了 AVX-512 反而可能更慢：Houdini 的工作流里标量指令和向量指令混在一起，某个库短暂调用 AVX-512，会让 CPU 降到更低的频率许可等级（license level，不是 L2 缓存），其余依靠串行或 AVX2 执行的模块也跟着在低频下运行。“低层的能力提升，以高层的频率损失为代价”：层级越低能力越强，但高层会被低层拖累。这种降频在 Skylake-SP 一代最明显，Ice Lake 之后的 Intel 和 Zen 4 上已经大幅减轻。</p>
 <p>另一个收敛点是内存墙：瓶颈是搬运不是算力，见 <a href="data-stack.html">数据栈</a> 的最后一节。</p>
-<blockquote class="src"><p>原笔记（2 篇）：编译栈：VEX 表达式 → 执行、编程范式</p>
+<blockquote class="src">
+<h2 id="着色器模型">VEX 的设计意图：着色器模型</h2>
+<p>你说过：「vex显得非常混搭，前端是命令式的语言，后端是封装的HDK」。VEX 继承的是着色器语言的传统（RenderMan Shading Language 的直系），前端像 C 但去掉了指针、手动内存和递归（函数全部内联，便于向量化）；后端的 pcfind、intersect、volumesample、addpoint 是通向 HDK C++ 的窗口。执行模型是「内部命令式、外部函数式」：wrangle 的代码体是一个 λ 函数，整个节点是 map(f, 所有点)；读到的是输入的快照，addpoint、removepoint、setpointattrib 延迟执行、统一合并；元素之间不共享可变状态，所以能安全并行。SOP 本身也像纯函数。历史上 VEX 的起点是着色不是几何：PRISMS（1985 到 1987 年的 C 程序）→ 1988 年 SOP、1990 年 mantra → Houdini 1.0（1996）→ 1997 年 HDK 公开 → 1999 年 Houdini 4.0 带来 VEX 和 vmantra → 2002 年 VOP → 后来 Wrangle 普及。VEX 有自己的编译器 vcc 和 SIMD 运行时，说它「站在 HDK 之上」比「包着 HDK」准确。</p>
+<p>你后来又问：「我知道，我知道，它机机器怎么计算，我呃可以作为参考。我更关心的是，在 Wax 这个 Wrangle 中，我们是否可以看作或者官方设计的意图，就让我们看作一个向量运算的空间？」官方意图不是「向量运算空间」，而是着色器模型。VEX 是 Vector Expression，vector、vector4、matrix3、matrix 是原生类型，向量是它的「母语」；但真正的设计是只写一个元素的程序，由系统批量并行套用，和 surface shader 对每个着色点运行同构：本元素的属性加其他几何是着色器的输入，ch() 是 uniform 参数，写回 @ 是输出，「重映射」就是 Run Over 加绑定。核心节点写的是「着色器式的逐元素函数」，「向量和矩阵是原生类型」挂在旁边作为特性。</p>
+<p>这条四段流水线你说过「我可能在 gemini 里问了无数遍，OPUS 里面也问问了无数遍」，按可信度分开：源码 → vcc 编译（解析、类型检查、展开 include，输出 VEX 汇编）→ 加载与链接（每条指令接到 C++ 实现的 VEX op，HDK 的 VEX_VexOp 可以自己加；sin、pow 接 libSYS 的 CORE-MATH，noise、pcfind 接各自的 C++；@position 这类变量绑定到属性数组）→ 执行（点切成批，批之间多线程，批内每条指令一次处理整批；不随点变的量标 uniform 只算一次，随点变的是 varying，沿袭 RenderMan）→ LLVM JIT。官方确认的是 vcc、汇编、VEX op、uniform / varying、分批多线程；实测确认的是 LLVM 在 libVEX 里、数学走 CORE-MATH、不走 MKL 和 SVML；还不知道的是批的大小、哪些 JIT 哪些解释、JIT 之后是否再向量化。验证办法是三行 wrangle 导出 VEX 汇编看。你说「LLVM 其实像是一个库一样，它像一个用来编译的一个……库，或者说一个 API，它负责做一个自动的向量化。」LLVM 是可嵌入的编译基础设施，Houdini 把它链进 libVEX 做 JIT；自动向量化只是它众多优化之一（还有常量折叠、内联、删死代码、循环优化），VEX 是否开启自动向量化没有确认，并行吞吐更可能来自 VEX 自己的批处理设计。</p>
+
+<p>你画过一张对 wrangle 的理解图，说：「这个是我对于 Wax 的一个理解的构想。它是首先它把几何体数据，嗯，它读出读读进一个呃向量运算的一个一个一个空间中，可以说是空间吧。中间那个橙色的字儿叫重映射，把它映射排列成一个向量，然后在这个 Wax Wrangle 内计算。我不知道这样理解准不准确。然后这个概念和这个想法跟我之前有一个去探讨这个 Wax Function 的一个一个一个内主题内容是重合的，它它是作为一个主题内容的一个呃核心部分。」大方向对：几何本来就按属性分列存（所有点的 position 一整列，color diffuse 一列）；wrangle 按 Run Over 把 @名字 绑到对应的列，再把同一个函数逐元素套用、写回，你说的「重映射」就是这一步（绑定加 Run Over）。要纠正的是：它不会把整个几何当成一个向量去乘矩阵；每次执行只看到一个元素，代码里的向量、矩阵运算发生在这个点自己的 3 维或 3×3 的小空间里。邻居要用 point()、nearpoints()、neighbours() 主动去读（gather：可以读别人，只写自己）；「邻居平均 − 自己」整体上等价于稀疏矩阵乘 position 列，但是逐行隐式地算，没有生成矩阵。纸上的两个问号：「读入何种数据」是本元素的属性，加上用 point()、prim() 从输入 0 到 3 读的其他元素；「读参数」是 ch()，对所有元素同一个值，相当于函数里的常量。wrangle = f(本元素的属性, 统一参数, 对输入几何的只读访问) → 本元素的新属性，Houdini 并行套到整列。</p>
+<p>你接着问：「那这些高频的 Wax function，比如说 POW，比如说还有一些 Wax function，它在这上面运行的话，那我们该怎么去想象这些运算呢？它有一大部分是向量运算，没错吧？要不然它叫 Vector Expression 干什么？」分四类：逐分量（pow、sin、abs、clamp、fit、floor，本质是标量函数的重载，pow(v, 2) 是三条互不相干的 x²、y²、z²，几何上是每根轴各自弯曲拉伸，结果随坐标轴变，物体一转结果就变）；真向量（dot、cross、length、normalize、distance、矩阵乘、qrotate，混合分量，输出投影长度、垂直方向、距离、旋转，整个场景旋转后 dot、length 不变，cross 跟着转）；取数据（point()、nearpoints()、xyzdist()、primuv()）；查场（noise(position)、volumesample()，空间里铺着一个场，拿位置去查）。判断办法是结果会不会随坐标系变化，不变的才是在操作「向量」这个几何对象。我不完全同意「大部分是向量运算」：函数库很大一部分是几何查询、采样、数组和字符串，能接收向量不等于在做向量运算。</p>
+<p>函数的规模：Houdini 22 的 VEX 共 1070 个函数、45 类（usd 155、Math 99、Attributes 82、Shading 82、Crowds 65……）。你的评价是：「妈的完全不清理的」。确实有重复（ptlined 和 distance_pointsegment）、hscript_* 兼容、mantra 的老着色模型（blinnBRDF、illuminance）、命名不统一（neighbours / pointprims、ch / chf）；不删的原因是 VFX 资产寿命长，删一个函数老 HDA 就报错。在你机器上实测统计（Houdini 22.0.368 内置 27 个 HDA 库，去重 5348 段约 10 万行，加 houdini/vex 的 214 个源文件）：前 10 个函数占调用的 46.6%，前 50 个占 80.5%，前 100 个占 90.9%，前 200 个占 97%；397 个函数一次没出现（usd 的 155 个只用到 38 个，chprim_* 和 Fuzzy Logic 基本没用）。前十是 point、set、chi、chs、ch、chf、prim、setpointattrib、detail、normalize；属性读写 11817 次，ch 参数读取 9549 次（约 22%，这是做工具的特征）。VOP 网络不在统计内（curl noise 为 0 是因为内置资产用的是 Curl Noise VOP）；set 排第二主要是 set(x, y, z) 构造向量；SideFX 内部仍大量用 point()、prim()、detail() 这种老式读取。</p>
+
+<p>原笔记（2 篇）：编译栈：VEX 表达式 → 执行、编程范式</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="node-vs-vex.html"><span>← 02</span>节点 vs VEX：什么时候该收进 wrangle</a><a class="n" href="data-stack.html"><span>04 →</span>数据栈：模拟状态 → 字节</a></nav>

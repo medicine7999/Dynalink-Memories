@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>搬运：回溯取值 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,10 +818,30 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="forces.html" aria-label="上一篇">←</a><span class="dim mono">05 / 17</span><a href="p2g.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="forces.html" aria-label="上一篇">←</a><span class="dim mono">05 / 19</span><a href="p2g.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>05</b>　加力与搬运　·　引用 1 篇笔记</div><h1>搬运：回溯取值</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .wall{fill:var(--faint);fill-opacity:.5;stroke:var(--mute);stroke-width:1}
+.vf .air{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf .cellf{fill:var(--hin);fill-opacity:.18;stroke:var(--hin);stroke-width:1}
+.vf .nz{fill:var(--acc);fill-opacity:.25;stroke:var(--acc);stroke-width:.8}
+.vf .z{fill:none;stroke:var(--line);stroke-width:.8}
+.vf .pt{fill:var(--ink)}
+.vf .vel{stroke:var(--hfl);stroke-width:1.6;fill:none}
+.vf .velh{fill:var(--hfl)}
+.vf .p{fill:var(--acc)}
+.vf .bad{fill:var(--hbd)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.4}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf text.m{font-size:14px;fill:var(--ink);text-anchor:middle}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>每个格子沿特征线”回头看”，上一时刻从哪里来，就取那里的值。不是把东西推出去，而是每个格子回头问”我上一刻是谁”。这一步有两个互相独立的误差：路径走歪了（Trace Method + CFL 管）和取值被抹平了（Advection Scheme 管）。</p>
 <pre class="txt"><code>advect(q, vel, dt):
     for 每个格点 x_i:
@@ -880,6 +901,9 @@ GasLab.pipeStrip = function (box, hl) {
 }
 </script>
 </figure>
+<p>你问过特征线是什么：「也就是说，速就是流体顺着速度场去走过的路径，就是速度场的某个指向的一个运动的趋势，就是特征线，对吗？然后这个特征线是一个呃弯曲的曲线。那其实，嗯，就就特征线，其其实我们那个 Gas Advect Field 里面的一些 RK 三、RK 四，它都是在近似这条曲线，在时间积分上近似这条曲线，把它模拟出来」。对。箭头只是切线，特征线是 dx/dt = u(x) 的解曲线；二、三、四阶的多点斜率积分在一个 Δt 里于路径上几处读速度再组合，阶数越高越贴近弯曲的路径，一阶就是直线。你后来自己说得更直接：「就是从几何的视角来看，这个好像就比较没有那么复杂。那特征线其实就是速度场的每一点这个箭头，然后呢，它把每个场这些呃切线方向每个连起来，就得到它的完整路径啊。」站在 x_G 看脚下的箭头，往反方向退一小步，到新位置再看箭头再退，轨迹就是特征线，步子越小越光滑；多点斜率积分就是路上多看几个箭头、取更准的平均方向。光滑场里每点只有一个箭头，所以特征线互不相交，每个格点往回追得到唯一的 x_P。同一时刻把箭头连起来是流线；场随时间变化时实际路径和流线不同，一步很短时可以看成相等。阶数只解决路径走没走歪，不解决终点取值被插值抹平。</p>
+<p>拆到每个体素上，一次半拉格朗日平流（density）是：反向追踪 p = x − dt · velocity（3 次乘加）；i = floor(p)，f = p − i（3 次浮点转整数加 3 次减）；算 8 个邻居的地址（十几次整数乘加）；读 8 个 density 加 3 个速度分量（11 次读）；三线性插值 7 次 lerp（约 14 次浮点）；写回 1 个。合计约 20 次浮点、十几次整数、12 次内存读写，瓶颈在访存。</p>
+
 <h2 id="两种误差源这页最重要的一点">两种误差源（这页最重要的一点）</h2>
 <div class="tw"><table>
 <colgroup>
@@ -1023,6 +1047,11 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 <p>两者解的是同一条特征线 dx/dt = u，区别只在往前追还是往回找。这也是 Pyro 需要 vortex confinement 补涡、而 FLIP 不太需要的原因。FLIP 那边速度在粒子和网格之间怎么搬，见 <a href="p2g.html">粒子与网格之间搬速度</a>。</p>
 <p>说明：H22 里看不到 solver 的内部网络，上表 FLIP 一栏是按 solver 的工作原理和早期版本结构整理的。</p>
 <p>FLIP 里 surface SDF 每子步由粒子重建，Gas Advect Field 也拿来平流 SDF（补写，原页这里只链到已丢掉的 Rebuild &amp; Advect 页，见 <a href="surface.html">自由液面与窄带</a>）。纯 level set 用 Gas Advect Field 平流 SDF 时，|∇φ| 会逐渐偏离 1，需要 Gas Reinitialize SDF 重新”熨平”。</p>
+<p>同位和 MAC 上对流的思想相同（回溯加插值），细节不同。你说过「结合我上面 Flip 和 API-C 的交错网格和呃同位网格，嗯，就是说这两个在做就是对流项的时候，好像不会区分是交错还是同位，也就是计算方式都是呃用呃用这个格点来差值。」同位网格每个节点回溯一次，用同一组邻点插出整个速度向量；MAC 是三套错开的网格（u 在竖直面、v 在水平面，三维还有 w），每套单独回溯、单独插值，而且回溯的第一步需要完整的速度向量，要先从附近的面借另外两个分量。密度、温度这些标量在格心，两种网格做法一样。MAC 在投影时最自然，在对流时反而最麻烦。</p>
+<p>FLIP 里也能走半拉格朗日：FLIP Solver 可以挂 Gas Advect Field，Advection Scheme 里有 Semi-Lagrangian、Modified MacCormack、BFECC。但它对流的是你指定的场；FLIP 主流程的速度存在粒子上，粒子沿特征线往前走。Gas Advect Field 的 Field 参数列的是「被搬运的东西」（标量、向量、矩阵场都可以，包括 stencil 场和速度本身），Velocity Field 是「搬运者」。速度搬运自己就是自对流，Pyro 和 Smoke 都这样做，这就是流体方程里 u·∇u 那个非线性项的来源。</p>
+<p>你问过这一步能不能写成图或矩阵：「无论怎么用语言描述或者用静态图描述，我感觉都不如呃图比较直观一点儿。然后我想问一下这个，嗯、杰米拉格朗日 （Advection），嗯、它是否有用到这些，嗯、就是可以图论或者矩阵化表示的，还是说没有这个必要？」实现上不用矩阵：对流是显式的，每格只读旧值、回溯插值，完全并行，不存矩阵；压力投影相反，必须联立。但它可以写成 q新 = S · q旧，S 每行 4 个非零元（三维 8 个）就是插值权重；看成图，是每个格点向它出发点周围几个节点连一条有向边。这张图和邻域不平衡算子的图不同，边随速度场每步都在变。</p>
+<p>新旧 Pyro 的子步顺序也不一样。旧版（pyrosolver::2.0）先用 vel 自对流，再加外力（浮力、湍流、shred、涡量增强、disturb），再压力投影，然后用投影后的速度对流 density、temperature、heat、rest、color diffuse、fuel，最后耗散、冷却、锐化、源和燃烧；默认 Modified MacCormack 加 Clamp Revert（修正值超出旧值范围就退回普通回溯取值），CFL 1.5。Sparse Pyro 一个子步：advect_fields 一次性把 density、temperature、flame、color diffuse、Alpha 和 vel 一起按上一步投影后的速度往回追，然后燃烧、耗散，按新场重算稀疏活跃区，再加浮力、湍流、shred 等外力，最后压力投影，结果留给下一子步。你问「为什么旧版要绕一下，新版它不这么绕了呢？」绕的是旧版：它为了让烟当步就响应这一步的浮力，先投影再用新速度搬标量，代价是同一步里 u 和标量用了两个速度，时间不对齐。新版回到教科书顺序，用同一个速度同时对流所有量，Gas Advect Field 把多个场分批、同一批共享一次轨迹追踪，场越多、分辨率越高越省。你还觉得「我怎么感觉新版的这个 sparse 比老的这个步骤要混乱了一些？嗯，唉。」网络更乱，逻辑更简单：q, u = advect(q, u, by=u_prev)；u = add_forces(u, q)；u = project(u)。乱的三类节点和物理无关：稀疏结构管理（RESIZE_ACTIVATE、compute_active、reset inactive，相当于 VDB 的拓扑维护），OpenCL 版和 substep_minimal 这类重复路径，以及调试开关。</p>
+
 <h2 id="为什么对流不用有限差分">为什么对流不用有限差分</h2>
 <p>（这一节原是「流体对流与特征线法」「特征线法 gas advect field」两页。）对流方程 ∂φ/∂t + u·∇φ = 0 里的 ∇φ 是彻头彻尾的空间微分。按传统数值分析在网格上硬解（纯欧拉法），就必须算空间差分（右边格子减左边格子，除以距离）。</p>
 <p>但顺着特征线物质属性不变，干嘛还要算空间差分？顺着特征线往回走，把源头的数值”搬”过来就行了。所以在对流这一步里，有限差分被特征线法（加插值）完全取代。原因有两条：直接对空间微分做差分，流速过快导致一步跨越多个网格时会数值爆炸（每步最多走几格的限制）；而”倒退寻路”而非”原地求导”，大步长也不炸。有限差分在对流环节被取代，但在压力投影（解由散度求压力的方程、算散度）环节依然是核心。</p>
@@ -1060,6 +1089,7 @@ qⁿ⁺¹ = A(q̄)</code></pre>
 </table></div>
 <blockquote class="src"><p>原笔记（1 篇）：Gas Advect Field</p>
 </blockquote>
+<p>反射为什么能少丢能量，有一个几何图像：所有无散的速度场构成一个平面，advection 每一步把状态推离平面一点；投影是垂直落回平面（向量变短、能量变少）；反射是沿平面做镜像，翻到另一侧（长度不变，零损失）。公式：投影 u → P·u；反射 u → P·u − (u − P·u) = 2·P·u − u。翻过去之后，下一段 advection 的偏离方向大致相反，把状态推回平面附近，最后的投影只砍很小的残差，和中点法、蛙跳法一样，前后半步的误差一阶抵消。</p>
 </article>
 <nav class="pn"><a href="forces.html"><span>← 04</span>加力：浮力、密度重力、扰动与外力</a><a class="n" href="p2g.html"><span>06 →</span>粒子与网格之间搬速度：PIC / FLIP / APIC</a></nav>
 </main>

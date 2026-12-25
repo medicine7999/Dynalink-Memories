@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数据栈：模拟状态 → 字节 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -830,6 +831,9 @@ if (has_collided()) i@collided_id = @id;</code></pre>
 </tbody>
 </table></div>
 <p><code>GEO::PointBVH</code> 内部是 <code>UT_BVH&lt;BVH_N&gt;</code>：开启 <code>GEO_BVH_INTERLEAVED</code> 时 BVH_N = 4，即四叉；否则为 2（依据：GEO/GEO_BVH.h）。多叉 BVH 一次可以测试多个子包围盒，这是它在现代 CPU 上比二叉 KD-Tree 更适合做点查询的原因之一。pcfind 的遍历细节（分支限界、最大堆、AABB 距离剪枝）见 Geometry Context 的 pcfind 与 pcopen 点云查询页；那边的加速结构速查表以这张按头文件核过的表为准。</p>
+<p>你问过「没懂，这一种思路在图形学里有对应方法吗」，说的是查询结构的两个想法。想法 A 是「排序 + 前缀和」表示每格有哪些点：一维的例子，6 个点落在格 0、2、0、1、2、2，排序后 indices = [0, 2, 3, 1, 4, 5]，end = [2, 3, 6]，查格 2 就取 indices[3..6)，即点 1、4、5，没有比较、没有搜索。想法 B 是「分层直接寻址，只给有点的区域分配」，就是 CPU 的多级页表。A 对应 GPU 粒子网格、光追的 Compact Grid、CSR 稀疏矩阵（row_ptr 是前缀和，col_idx 是排好序的列号，压力和粘性求解用的就是它）、Clustered / Tiled Shading 的灯光列表；B 对应多级页表、SPGrid、Sparse Virtual Texture、GVDB / NanoVDB、SVO。叶子里用排序分桶加前缀和，叶子之上用多级页表。</p>
+<p>FLIP 微解算器和 HDK 数据结构的对照：ParticleToSDF、ParticleToField 同时保留 kd-tree（GEO_PointTreeGAOffset）和 PointIndexGrid 两套点查询，外加 SIM_RawIndexField 记每个体素最近的粒子；ParticleSeparate 同时 include UT_HashGrid 和 PointIndexGrid；ProjectNonDivergentMultigrid 在 UT_VoxelArrayF 里存模板、按目标场切分多线程；Adaptive 版用面分级八叉树（UT_FaceGradedOctreeLabels）加 UT_SparseMatrix，和 AdaptiveViscosity 共用；Variational 版用 SIM_RawIndexField 给体素编号；Viscosity 用稀疏矩阵组装线性系统；Diffuse 是显式的 compute deltas / apply deltas；SurfaceTension 直接在 UT_VoxelArrayF 上算；FieldToParticle 按粒子数切分（超过 5000 才多线程）；Curve Force、Surface Pressure、Surface Weights、Volume Loss 在 HDK 里没有头文件。粒子计数本身不需要邻域查询（直接按体素下标累加），需要邻域加速的是带核函数的密度估计（半径 h 内按距离加权）；有笔记写的 GU_SpatialTree 在 HDK 里不存在，实际是 openvdb::tools::PointIndexGrid（GAS_ParticleCount 按输出场的体素切分多线程；GAS_SeedFluidParticles 各线程先写分块缓冲、最后一次提交，无锁）。</p>
+
 <h2 id="末端内存墙">12. 末端：内存墙</h2>
 <p>所有性能设计都在对抗同一件事：瓶颈是数据搬运，不是算力。分页、不跨页切分、按页批读写、VDB 固定深度块、tuple 交错、常量页和写时复制，都是同一个约束下的不同解法。这一节是整条线的接缝，往下就是 CPU、内存、GPU 那几页。（补写）</p>
 <p>OpenVDB 等体素处理场景通常处于内存受限状态。三维网格的访问模式高度不连续，缓存未命中率高。当取数的耗时远大于 512 位寄存器的计算时间时，16 宽的 ALU 只能空转，此时加宽向量几乎没有收益（lane 空转的样子见 <a href="simd.html">SIMD、SIMT 与 lane 空转</a>）。只有在算术强度高的场景，比如矩阵迭代和光线求交，宽向量才表现出接近线性的加速。</p>

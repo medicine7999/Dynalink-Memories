@@ -79,6 +79,8 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 <p>经典 FFD（Free-Form Deform，自由形变）在 Houdini 里是 Lattice SOP（原文写作”Lattice SOP + Deform SOP”；Lattice SOP 自己就完成 FFD，三个输入分别是模型、静止格子、变形后的格子，Deform SOP 是给骨骼捕获做蒙皮形变的，不属于这里，这里改正）。捕获阶段建一个规则的 I×J×K 控制点格子包住模型，算出每个顶点所在的格子单元和它在单元里的局部坐标 (s, t, u)，这就是三线性权重。驱动阶段控制点移动，用三线性插值得到顶点新位置。它适合任何封闭模型，但格子对大量凹洞”空扣”，浪费。每点只需存所在格子号和 3 个局部坐标。三线性插值很便宜，麻烦在捕获时要生成格子。</p>
 <p>Point Deform SOP（H16+）基于点笼/Point Cloud。捕获阶段对”静态笼”或”低模动画 mesh”做近点捕获：每个模型点记下笼上半径内的若干个点和对应权重。驱动阶段，用每个笼点及其邻居在静止和变形两种状态下的位置估出一个局部变换（旋转加平移），把模型点按权重混合这些变换重建出来。只要有拓扑一致（点数和点序一致）的低模/笼子就行，凹洞、薄片都 OK。性能瓶颈在捕获时的近点搜索（见 <a href="pc-query.html">Point Cloud 半径查询</a>），以及驱动时每个笼点都要算局部变换。（原文把它写成”重新查询对应三角形，用 primnum + uvw 或重心坐标重建”，那是按面捕获的做法，Point Deform 只看点，不依赖三角形，这里改正。）</p>
 <p>按面捕获的思路在 Houdini 里对应 Attribute Interpolate SOP：事先用 xyzdist() 或 Ray SOP 记下每个点落在哪个面（primnum）和面内参数坐标（uvw/重心坐标），面动了以后在当前位置按同样的 primnum + uvw 把点放回去（射线和最近点查询见 <a href="accel-ray.html">加速结构与射线求交</a>）。（原表在 Point Deform 一栏还列了 Skin SOP；Skin SOP 是把一串曲线蒙成曲面的建模节点，不是形变节点，这里去掉。）</p>
+<p>变形笼不在空间结构那条线上：空间结构是索引（这附近有什么），笼是变形代理（这个点跟谁动、权重多少）。规则盒子格子（Lattice FFD）形状上就是把稠密网格当坐标系用（三线性或 Bezier 权重）；任意形状的笼每个点对所有顶点都有权重（均值坐标、调和坐标），不切空间；Point Deform 只在绑定那一刻做一次近邻查询。空间结构只在绑定那一步出现，变形本身只是插值。Point Deform 两步：捕获（一次），半径内找点，Maximum Points 截断，Minimum Points 不够时自动扩大半径，就是 pcfind 式的查询，权重按距离衰减；Pre-Separate Pieces 把碎块虚拟挪开，减少搜索半径里混进别的碎块的点。变形（每帧）不查空间结构，用点阵边的 rest 和当前状态对比，算每个点阵点的局部变换（旋转加平移，可以带拉伸，所以旋转不塌缩），模型点按权重混合；Rigid Projection 去掉剪切。要考虑连通性的权重，可以先用 Point Capture SOP 再让 Point Deform 只做 Deform。</p>
+
 </article>
 <nav class="pn"><a href="remesh.html"><span>← 30</span>重新划分 mesh</a><a class="n" href="vex-lookup.html"><span>32 →</span>VEX 与 VOP 按语义查找</a></nav>
 </main>

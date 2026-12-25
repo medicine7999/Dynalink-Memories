@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>POP 一步的流程 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">11 / 12</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="rod.html" aria-label="上一篇">←</a><span class="dim mono">12 / 13</span><a href="pop-collide.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>11</b>　POP　·　引用 6 篇笔记</div><h1>POP 一步的流程</h1></div>
+<div class="top"><div class="lbl"><b>12</b>　POP　·　引用 6 篇笔记</div><h1>POP 一步的流程</h1></div>
 <article>
 <p>POP Solver 的一步是”解力”那一列的典型：先把所有力和阻力折算成新的速度 v 和角速度 w，再试走一步看会不会撞，决定滑、粘还是弹，最后才用改好的 v 推位置 P，然后长年龄、冻结、清理死粒子。Source、Drag、Spin、Reap 这些节点都只是挂在这条流水线某一段上的操作。</p>
 <h2 id="先看地图pop-节点按数学分五类">先看地图：POP 节点按数学分五类</h2>
@@ -458,12 +459,14 @@ export vector4 @orient = {0, 0, 0, 1};</code></pre>
 <pre class="c"><code>@age += @TimeInc;            // 只有自建 Solver 或关掉自动 Age 时才需要
 if (@age &gt; @life) i@dead = 1;</code></pre>
 <p>POP Solver 已经自动累加 age（默认开启），再手动 <span class="citation" data-cites="age">@age</span> += <span class="citation" data-cites="TimeInc">@TimeInc</span> 会加两遍，所以一般只写第二行。i@dead 设成 1 的粒子会在本子步末尾被删掉，等价于 POP Kill。（原页表格里写的是 <span class="citation" data-cites="Timeinc">@Timeinc</span>，VEX 全局变量应为 <span class="citation" data-cites="TimeInc">@TimeInc</span>，这里改正。）</p>
+<p>你说过：「pop不是pbd法吗，不是也可以约束迭代吗」。POP 是 Particle Operators，不是 Position Based Dynamics。POP Solver 主干是力驱动的显式积分（收集 force / 质量 → 更新 velocity → 更新 position），面板上只有 substeps，没有 constraint iterations；真正 PBD 的只有 POP Grains 和 POP Fluid，约束迭代来自这两个嵌入的子求解器，约束类型写死。纯 POP 没有通用的约束系统，只能用力式的软约束（Attract 约等于软 pin，Interact 约等于软的邻域距离，Curve / Axis Force 约等于软轨道）或者硬钳制（Speed Limit、stopped = 1、wrangle 直接改）。力法的刚度受显式积分稳定上限限制（大致要 k·dt²/m 很小），弹簧调硬就振荡、爆炸，这正是投影法要解决的问题：POP Interact 加大力会振荡飞掉，Vellum 的距离约束刚度再大也只是越来越接近刚性，「能不能无限硬」就是力法和投影法的分界。</p>
+<p>你问「所以这些设置也就是可有可无的东西了」：不是。POP 不负责结构，但在自己的领域不可替代：百万级无结构的粒子很便宜，碰撞即事件的效果只有 POP 顺手，力层跨求解器通用，Steer / Flock 没有替代。分工是：粒子之间没有结构关系用 POP，有结构关系用 Vellum，常在同一个镜头里并用。</p>
 <h2 id="群体行为写意图不写力">群体行为：写意图，不写力</h2>
 <p>POP Steer、Flock、Attract 这组节点换了一个思路：不直接给粒子加力，而是写"想往哪走"（运动意图），多条规则各自给出一个期望方向，按权重仲裁成一个最终方向，再交给积分阶段去转向。群集就是吸引加排斥：远了往群体中心靠，近了互相推开，排斥要找邻居，用 pcopen / pcfind 在 Point Cloud 里查。它们讲的是方向和意图，不是约束或积分，具体做法（鱼群工程）放在特效工程与技巧那边。</p>
 <blockquote class="src"><p>原笔记（6 篇）：POP Solver 流程、Reap Particle、POP Spin（角速度）、POP Drag阻尼项、POP Source、POP 节点目录</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="rod.html"><span>← 10</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>12 →</span>POP 碰撞后的行为</a></nav>
+<nav class="pn"><a href="rod.html"><span>← 11</span>带朝向的杆</a><a class="n" href="pop-collide.html"><span>13 →</span>POP 碰撞后的行为</a></nav>
 </main>
 </body>
 </html>

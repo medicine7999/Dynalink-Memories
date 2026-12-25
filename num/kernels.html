@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>权重函数家族 · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -487,7 +488,10 @@ staticLayer(); draw();
 </tr>
 </tbody>
 </table></div>
-<blockquote class="src"><p>原笔记（2 篇）：核函数、数学函数与高斯函数在 VEX 中的实现</p>
+<blockquote class="src"><p>f(x) = Σ_j f_j · W(x − x_j) 是核心：核函数、样条、形函数、基函数在粒子和网格之间的传递里都落到「W 选什么」，本质是一个单参数的选型问题。B 样条就是溅射权重本身：0 阶是 top-hat（最近格点）；1 阶是 tent，也就是三线性（PIC / FLIP 的 P2G）；2 阶是 MPM、APIC 的标配；3 阶就是 SPH 的 cubic spline 核。FEM 的形函数 N_i(x_p) 也在这条链上，规则网格上的线性形函数就是三线性 tent，也就是 1 阶 B 样条。RBF 插值要先解线性系统求系数，只有直接加权求和时才算溅射。能不能当溅射核看几个性质：非负（Catmull-Rom 有负瓣，只适合插值采样）；单位分解 Σ_i W(x − x_i) = 1（B 样条天然满足，截断高斯近似满足）；紧支撑（1³、2³、3³、4³ 个格点，决定开销）；光滑度（阶越高网格噪声越小、扩散越大）。传速度这类强度量用归一化形式 Σ m·w·v / Σ m·w（FLIP 的 P2G 就是）；不归一化的形式是密度估计。</p>
+<p>平滑来自权重核，不来自查询结构：权重要在半径边缘衰减到 0（比如 (1 − x²)³，x = d/r）；maxpts 不能被打满，否则邻居集合按「最近 N 个」突变，会闪烁，做连续效果时要让半径成为限制条件，而不是 maxpts。硬件上，gather / scatter 指令并不快（基本逐元素访问缓存，大约每周期一个元素，scatter 更慢），Downfall（Gather Data Sampling）的微码修补还让受影响的几代 CPU 上 gather 明显变慢；三线性、B 样条模板更快的做法是利用 x 方向的连续内存用普通向量 load / store 取一段，只有索引真正随机才值得用 gather。</p>
+
+<p>原笔记（2 篇）：核函数、数学函数与高斯函数在 VEX 中的实现</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="interp.html"><span>← 13</span>插值：嵌套 lerp</a><a class="n" href="finite-diff.html"><span>15 →</span>离散：插值权重 → 差分模板 → 稀疏矩阵的一行</a></nav>

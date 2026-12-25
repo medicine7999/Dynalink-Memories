@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>物理理论层级：从粒子到场到有效理论 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -400,6 +401,8 @@ staticLayer(); draw();
 </table></div>
 <blockquote class="src"><p>原笔记（5 篇）：理论物理的发展脉络、连续介质假设、邓煜、数学与物理的研究动机差异、量子力学的观测效应</p>
 </blockquote>
+<p>神经网络也能用这套语言读：无穷宽极限的宽网络是没有相互作用的「自由理论」，有限宽的修正按 1/n 展开，用图来组织，树是领头阶，每多一个环多一个 1/n；两层网络的平均场训练是把神经元当粒子、权重分布满足连续方程，和「从硬球推稀薄气体方程」同类，难度差在弱相互作用和强碰撞。注意力是完全图上传消息，直径为 1。</p>
+<p>邓煜（2026 年菲尔兹奖）用到的「图」不是现成的图论分支，而是把相互作用的历史画成图来做组合记账：波湍流那条线把展开项画成树、两棵树的叶子配对；稀薄气体那条线把碰撞历史画成分子图（碰撞是顶点，轨迹是边），关键量是环数 E − V + C。无环就是粒子此前没有关联，也就是分子混沌假设；每个独立的环贡献一个小因子。难点在长时间：分层切图、逐块估计。「有没有环」是典型的全局性质。</p>
 </article>
 <nav class="pn"><a href="category.html"><span>← 18</span>范畴论与布尔巴基：修正，不是颠覆</a><a class="n" href="lean4.html"><span>20 →</span>Lean 4：形式化证明与极限唯一性</a></nav>
 </main>

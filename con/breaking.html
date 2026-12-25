@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>断裂与阈值 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><span class="dim mono">08 / 12</span><a href="dop.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="build-graph.html" aria-label="上一篇">←</a><span class="dim mono">09 / 13</span><a href="dop.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>08</b>　约束图与断裂　·　引用 4 篇笔记</div><h1>断裂与阈值</h1></div>
+<div class="top"><div class="lbl"><b>09</b>　约束图与断裂　·　引用 4 篇笔记</div><h1>断裂与阈值</h1></div>
 <article>
 <p>断裂在速度层和位置层里是同一个模板：测一个量，越过阈值就对约束做一件事（断开、软化、塑性、切换状态），再决定什么时候判、看瞬时值还是累积值、要不要衰减和传播。Bullet Glue 和 Vellum 的断裂只是在这个模板里填了不同的格子：Bullet Glue 测速度层的冲量，并且累积、衰减、传播；Vellum 测位置层的形变或等效力，看瞬时值。</p>
 <h2 id="先看一步里断裂插在哪">先看一步里断裂插在哪</h2>
@@ -455,6 +456,8 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <p>也可以在解算过程中手动删除约束图元，完全控制断裂时机。要软化而不是断裂，可以按阈值分段降低 <span class="citation" data-cites="stiffness">@stiffness</span> 或提高 <span class="citation" data-cites="dampingratio">@dampingratio</span>。官方做法之一：Stretch 的 Dropoff 设为 Decreasing，让刚度随拉伸降到 0；再在同一距离设 Stretch Distance 断裂，两者同时发生。塑性见上一节。</p>
 <p>适用范围：断裂作用于所有 Vellum 约束图元，glue 只是其中一种。distance、stretch、pin、stitch、glue 本质都是距离型约束，可以用 Stretch 类判据（pin 是长度为 0 的距离约束）。bend 用 Bend 类判据。weld、hair 五种判据都能用。pressure、tet volume 等其他类型能不能断、用哪种判据：待核实。</p>
 <p>雪地簇块那个工程就是用 Vellum Glue 的 breaking 调出”沿簇边界成块断开”的效果，见 <a href="build-graph.html">约束图怎么建</a>。</p>
+<p>XPBD 里接触本身也是约束，所以约束图要分两层：持久约束图（authored 的 distance、bend、pin、glue，以 prim 存在约束几何里）和瞬态交互图（每个子步宽相生成的接触对，不落地）。只有持久约束图的点集或边集变了才算拓扑变化：断裂删 prim 算，动态的 glue / weld / stitch 加 prim 也算（加边方向），rest length 的塑性变化只是属性变化，不算。</p>
+<p>Vellum Grains 的长处是在统一的约束求解器里和布、头发、软体同解、双向耦合，颗粒之间可以加任意可断的约束（湿沙、沙堡、土块先成团后散开），工作流统一，中小规模 OpenCL 很快；边界是大体量堆积容易抖、难稳定，连续体的塑性（压实、摩擦角流动）交给 MPM。你说过：「vellum跑雪块的那种粒子数量还是比mpm强的吧，毕竟约束可以自定义断裂，mpm只能随机测试」。可控性这一点对：Vellum glue 的断裂可以逐约束设计（阈值、先后、按区域绘制强弱）；但 MPM 的断裂是从塑性和临界拉伸「长」出来的，并不是随机，MPM Source 把刚度、临界拉伸、硬化写成点属性，可以在进解算前用 wrangle、噪声按区域改，间接引导。数量和速度没有证据说 Vellum 更强：Vellum 颗粒越密接触越多越慢，MPM 没有粒子间的碰撞检测，成本和网格规模相关。</p>
 <h2 id="例子自己删约束地震破坏工程">例子：自己删约束（地震破坏工程）</h2>
 <p>Bullet 只自动断 Glue，别的约束（Hard、Cone Twist 等）不会自己断，要断就得自己删。一个村屋地震破坏工程里正是这么做的：工程有两个自定义 HDA，My_Constraint_Between.hda 和 My_Constraint_Conetwist.hda（节点里对应 my_constraint_between、my_constraint_conetwist），约束分三类。</p>
 <p>第一类是 Glue，用在主墙体和瓦片上，例如 GLUE_MAIN_WALLS、GLUE_CONSTRAINTS_Slate；glue strength 示例：主墙 250<em>1.1，slate 10</em>3/2.4。第二类是 Hard / between 连接，例如 BETWEEN_CONSTRAINTS_Slate_To_Rafter_System、BETWEEN_CONSTRAINTS_Windows_To_Stucco、BETWEEN_CONSTRAINTS_Outbuilding_To_Stucco、BETWEEN_CONSTRAINTS_Ridge_TO_Slate，还有一个 Spring_Rainwater_TO_Rafter_TEST。第三类是 Cone Twist 旋转约束，例如 CONE-TWIST_CONSTRAINTS_Rafter_System、CONE-TWIST_CONSTRAINTS_Windows、CONE-TWIST_CONSTRAINTS_Outbuilding、CONE-TWIST_Rainwater。</p>
@@ -469,7 +472,7 @@ if (@angle &gt; @breakAngle || @torque &gt; @breakTorque)
 <blockquote class="src"><p>原笔记（4 篇）：Threshold、Bullet Glue、Vellum 约束断裂、地震破坏</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="build-graph.html"><span>← 07</span>约束图怎么建</a><a class="n" href="dop.html"><span>09 →</span>DOP 数据树</a></nav>
+<nav class="pn"><a href="build-graph.html"><span>← 08</span>约束图怎么建</a><a class="n" href="dop.html"><span>10 →</span>DOP 数据树</a></nav>
 </main>
 </body>
 </html>

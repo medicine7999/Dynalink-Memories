@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>引导海面层：Ocean Guiding Volume · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><span class="dim mono">17 / 17</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="ocean-eval.html" aria-label="上一篇">←</a><span class="dim mono">17 / 19</span><a href="grid-layout.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>17</b>　Ocean　·　引用 3 篇笔记</div><h1>引导海面层：Ocean Guiding Volume</h1></div>
 <article>
@@ -962,6 +963,7 @@ for 每个子步:
 </blockquote>
 <p>以及你的评论：“Gas Advect Field 就是在对 surface 场进行更新。”（回溯取值怎么搬 surface 见 <a href="advect.html">搬运：回溯取值</a>。）</p>
 <p>频谱本身怎么求值出 surface 和 vel，见 <a href="ocean-eval.html">海面求值</a>。</p>
+<p>你问过：「呃，所以说官方的说明也就是提供一个给 ocean工具输入的一个接口，对吧？其他也没有什么应用价值，谁会没事儿搓一个 Velocity 厂、Surface 厂一块儿堆进去？」SOP FLIP 的第 4 输入实际只有两类用途：海洋（Ocean Evaluate 直接给出 surface、velocity、pressure），以及升精度、局部重算（用低精度模拟缓存转出来的 surface 和 velocity），没有人手搓。FLIP Boundary SOP 名字里带 Boundary，但和第 4 输入无关，它做的是 source / sink，接第 1 输入。第 4 输入和外力的区别见 <a href="boundary.html">碰撞与边界</a>。</p>
 <h2 id="薄层窄带和-sink">薄层、窄带和 sink</h2>
 <p>Ocean Source 产生的薄层不等于 FLIP Solver 的 Particle Narrow Band，两者层级不同、侧重点不同：</p>
 <div class="tw"><table>
@@ -996,7 +998,7 @@ for 每个子步:
 <blockquote class="src"><p>原笔记（3 篇）：Ocean Guiding Volume（maintain输入到dop）、narrowband与sink场、输出Surface Field（SDF）</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="ocean-eval.html"><span>← 16</span>海面求值：频谱 → IFFT → 位移</a><div></div></nav>
+<nav class="pn"><a href="ocean-eval.html"><span>← 16</span>海面求值：频谱 → IFFT → 位移</a><a class="n" href="grid-layout.html"><span>18 →</span>同位与交错：值存在格子哪里</a></nav>
 </main>
 </body>
 </html>

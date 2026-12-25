@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>POP 碰撞后的行为 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="pop-step.html" aria-label="上一篇">←</a><span class="dim mono">12 / 12</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="pop-step.html" aria-label="上一篇">←</a><span class="dim mono">13 / 13</span><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>12</b>　POP　·　引用 3 篇笔记</div><h1>POP 碰撞后的行为</h1></div>
+<div class="top"><div class="lbl"><b>13</b>　POP　·　引用 3 篇笔记</div><h1>POP 碰撞后的行为</h1></div>
 <article>
 <p>POP 撞到东西之后做什么，由 Collision Behavior 选五种之一；其中粘（Stick）和滑（Slide）不是一次性的反应，而是靠粒子身上记住的”锚点”（pospath / posprim / posuv）每一步把粒子重新吸回表面。粘就是每步回到锚点；滑就是每步沿法线反方向打一条射线，找新的锚点，直到速度朝外离开表面。</p>
 <h2 id="五种行为">五种行为</h2>
@@ -514,7 +515,7 @@ else
 <blockquote class="src"><p>原笔记（3 篇）：Collision Behavior、Sticking、Stick-on-Collision / Sliding（Vellum）</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="pop-step.html"><span>← 11</span>POP 一步的流程</a><div></div></nav>
+<nav class="pn"><a href="pop-step.html"><span>← 12</span>POP 一步的流程</a><div></div></nav>
 </main>
 </body>
 </html>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bullet 约束种类与参数 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,13 +70,13 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-step.html" aria-label="上一篇">←</a><span class="dim mono">06 / 12</span><a href="build-graph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="bullet-step.html" aria-label="上一篇">←</a><span class="dim mono">07 / 13</span><a href="build-graph.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>06</b>　Bullet　·　引用 5 篇笔记</div><h1>Bullet 约束种类与参数</h1></div>
+<div class="top"><div class="lbl"><b>07</b>　Bullet　·　引用 5 篇笔记</div><h1>Bullet 约束种类与参数</h1></div>
 <article>
 <p>一条约束就是一个两点 polygon：两个点是锚点，这条 prim 是约束本身。用哪种约束由 <code>constraint_name</code> 匹配 Relationship 节点的 Data Name 决定，约束哪类自由度由 <code>constraint_type</code> 决定——name 选种类，type 选自由度。Bullet 下真正独立的种类是 Glue、Hard、Soft、Cone Twist、Slider、Spring；Pin、Hinge 是用 Hard 拼的，Motor 是挂在 Hard 和 Cone Twist 上的参数组。</p>
 <h2 id="一条约束长什么样">一条约束长什么样</h2>
-<p>两点 polygon 必须保留，删掉 prim 就等于删掉约束。（用户在这句旁批注”存疑”。可以这样确认：在 SOP Solver 里删一个约束 prim，看下一帧两块是否分开。）</p>
+<p>两点 polygon 必须保留，删掉 prim 就等于删掉约束。你的看法是：「笔记说送进 DOP 前可以删掉 polyline，这是错的。两点 polygon 本身就是约束，删了约束就没了。我的意思是保留锚点就可以了，至于以polyline的primitive形式还是以点的形式都一样，很多工程都是这样做的」。我的判断是只剩点、没有 prim 时 Bullet 不建约束：配对信息在 prim 的顶点上，constraint_name 是 primitive 属性，缺了就不从这条 prim 建约束；点是「挂在哪」，prim 是约束本身。「只有点」的工程可能是显示问题、中途删线再用 Add SOP 连回，或者根本不是约束网络（active / animated、在 SOP 里按规则生成）。这条你还没拍板，确认办法是用 Blast 删掉 prim、保留点跑一次，看碎块是否直接散开。</p>
 <div class="tw"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -136,6 +137,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 </tbody>
 </table></div>
 <p>两者都可以在 SOP Solver 里动态修改；<code>next_constraint_name</code> 用于断开瞬间切换种类（如 glue 断开后变 soft）。</p>
+<p>Jolt 的说法更简洁：Body1 / Body2 + Point1 / Point2 + Space（WorldSpace 或 LocalToBodyCOM）+ 各种 Axis1 / Axis2，把位置、方向、坐标系三件事拆开。对应到 Houdini：Body 是端点的 name，Point 是端点的 position，Axis 是 orient；Houdini 的 position 是世界坐标，solver 初始化时自己换算成碎块的局部坐标。</p>
+<p>你问过「anchor是houdini自己发明的术语吗」。不是：ODE（约 2001 年）的 dJointSetBallAnchor、Box2D 的 localAnchor 都更早，源头是工程用语 anchor point，SideFX 大概率沿袭业界习惯（推断）。Bullet 自己叫 pivot 或 frame。</p>
+<p>各引擎的叫法：Bullet 原生叫 pivot 或 frameInA / frameInB，Box2D 叫 localAnchorA / B，Unity 叫 Anchor / Connected Anchor，PhysX 叫 joint local frame，Jolt 叫 Point1 / Point2，Unreal Chaos 叫 constraint frame。分两派：anchor、pivot 只讲位置，frame 讲位置加朝向；Houdini 的锚点也可以带 orient，严格说更像 constraint frame。</p>
 <h2 id="锚点的四种类型">锚点的四种类型</h2>
 <div class="tw"><table>
 <colgroup>
@@ -675,7 +679,7 @@ if (!reduce) { tDemo = 0.9; setDemo(true); }
 <blockquote class="src"><p>原笔记（5 篇）：约束总览、bullet constraint properties、Degrees of Freedom、Slider 约束与 Motor 约束的结构关系、Houdini RBD 研究笔记（要点）</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="bullet-step.html"><span>← 05</span>Bullet 一步的流程：宽相 → 窄相 → 求解</a><a class="n" href="build-graph.html"><span>07 →</span>约束图怎么建</a></nav>
+<nav class="pn"><a href="bullet-step.html"><span>← 06</span>Bullet 一步的流程：宽相 → 窄相 → 求解</a><a class="n" href="build-graph.html"><span>08 →</span>约束图怎么建</a></nav>
 </main>
 </body>
 </html>

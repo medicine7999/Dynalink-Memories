@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>语义元：拆解编程术语 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -333,7 +334,10 @@ draw();
 <h2 id="同一组词在别处">同一组词在别处</h2>
 <p><a href="data-stack.html">数据栈</a>第 9 节讲状态时用的那张状态操作表，Allocate / Deallocate、Declare / Bind、Reference、Assign，就是这里底层的同一组词，那边多写了一列”在状态流转中的作用”。编程范式（声明式与命令式）已经并进<a href="compile.html">编译栈</a>：声明式描述”做什么”，对应的正是中层的 Map、Filter、Reduce；命令式描述”怎么做”，落在控制流和状态管理上（补写）。</p>
 <p>Scene Graph 库里”nuke的原子操作”是同一种拆法：把一个工具里的操作拆到不可再分的单位。Dynalink 设计节点的原子操作时，可以拿这张表当清单，逐个对照哪些语义元该有一个独立节点、哪些只是别的节点内部的步骤（补写：这是分拣时的判断，不是原页内容）。</p>
-<blockquote class="src"><p>原笔记（1 篇）：语义元</p>
+<blockquote class="src"><p>你问过：「所有的编程语言都在做什么事情呢，解析，注册，传递值」。对应最小模型 λ 演算的三种构造：变量（查名字）、抽象（绑定、注册）、应用（传值），只用这三样就能表达一切可计算的东西。另两件根本的事是改变状态（图灵机的传统，原地改内存）和控制流程。再往上一层都服务于抽象，编程语言的演化史就是「能起名字的东西越来越大」。语言的谱系：ALGOL 60 → CPL → BCPL → B（无类型，全是机器字）→ C（加了类型）；C++ 的前身 C with Classes = C 的性能 + Simula 67 的类和继承。</p>
+<p>同一组词在数据结构上：grid 强调离散化结构（怎么分空间、下标和世界坐标的变换、体素布局），volume / field 强调语义（定义在三维空间里的标量或向量场）。你追问「仅靠这个语义，我们就能把这几种呃算法数据结构的关系都理清楚吗？」可以收成一句：任何表示 = 一组采样点 + 一个邻居关系 + 定义在邻居关系上的运算。三层是采样（值存在哪）、邻居关系、运算，另加「容器之间的转换」和「内存布局与硬件」两层。</p>
+
+<p>原笔记（1 篇）：语义元</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="perspective.html"><span>← 16</span>视角主义</a><a class="n" href="category.html"><span>18 →</span>范畴论与布尔巴基：修正，不是颠覆</a></nav>

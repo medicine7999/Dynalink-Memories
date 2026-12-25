@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>碰撞与边界：直接改格点值 · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="diffuse.html" aria-label="上一篇">←</a><span class="dim mono">09 / 17</span><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="diffuse.html" aria-label="上一篇">←</a><span class="dim mono">09 / 19</span><a href="weights.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>09</b>　边界与投影　·　引用 7 篇笔记</div><h1>碰撞与边界：直接改格点值</h1></div>
 <article>
@@ -1084,6 +1085,11 @@ vector newRel = vN + tScale * vT;
 
 v = collisionvel + newRel;</code></pre>
 <p>原代码里 bias 用 fit(…, 0, 1) 映射，贴近表面时 bias 为 0、tScale 为 1，等于最贴表面的地方最不粘，和”越贴越黏”相反，这里把输出区间改成 1 到 0（原文写作 fit(…, 0, stickmaxdist, 0, 1)，这里改正）。这段 VEX 是示意，变量没有声明。stickmin、stickmaxdist、normalscale、tangentscale 这些参数名和”stickmin 典型值 0–0.2”“作用深度 2–4 voxel”都是 AI 从网络里推断的，待查。原页的排错提示保留一条有用的：穿透或爆跳多半是 <code>collisionvel</code> 不连续或 <code>collisiongrad</code> 太粗糙；想做”黏一会儿再滑走”，就把 tangentscale 先压到 0，再随时间插值回 1。</p>
+<h2 id="边界与外力">边界条件和外力不是一回事</h2>
+<p>在沙滩 FLIP 工程里你连着问过：「这个输出的 v e l o c i t y 也可以直接连到 Flip Solver 的第四个端口吧，就是 Sop Flip Solver。」「这不都是一个导入一个 velocity 场，这有有什么区别啊？」「那这样一个设定成常理的值的话，那我加外力项不就没用了吗？我额外加 velocity 常不会被它给直接设定成常理的值吗？」同一个 velocity 场，放进力项是「往这个方向加速」的持续软推动，和重力同一类；放进边界条件是「边界上的速度就等于这个」的强制设定，力项在那片区域里确实会被覆盖。SOP FLIP 控制流体有两类手段：边界条件类（source、sink、第 4 输入的海面、碰撞体、封闭墙），都是「在某个 SDF 区域里规定有没有水、速度多少、压力多少」，只是区域不同；外力类（重力、POP Drag、wave force）。第 4 输入被强制的区域是「在水里」且「在域边界往里 velocity_band 个体素以内或在域外」。</p>
+<p>你也问过 wave force 是不是可以完全被替换掉：「那个waveforce真的一点价值都没有了吗，是不是可以完全替换掉了呢，我之前还觉得很厉害呢」。两类造浪各有用处：第 4 输入是边界注入，浪从域外流进来，物理自洽，适合大片涌浪，但要开口边界、侧边也会进浪、不好指定主角浪；wave force 像造浪水槽的推板，在封闭水箱里局部持续推，可控、便宜，能量是局部灌进去的，所以要靠阻力驯服。两者可以叠加：边界给背景涌浪，推力塑造主角浪。</p>
+<p>散度定理正好说明「体积里的量由它的边界决定」。你问过：「表面的 mass 它其实是二维的，然后体 mass 三维的……有限元的体积跟那个表面一层的 mass，它是一个二维和三维的映射关系，这对不对？」前半对，后半是「边界」而不是「映射」：表面是体积的边界，每取一次边界降一维（Tet Conform 反过来，把封闭表面填满四面体）；映射指的是 UV 展开那种关系。体积里散度的积分 = 边界上法向通量的积分，离散到每个体素，6 个面就是边界，「出去减进来」就是在边界上求和。</p>
+
 <h2 id="碰撞体从哪来反作用力往哪去">碰撞体从哪来，反作用力往哪去</h2>
 <p>Static Object 把一段 SOP 几何加变换加碰撞和物理参数打包成 DOP 对象。它可以输出 Volume SDF（Use Volume Based Collision Detection 打开，先栅格化成 SDF，快而稳，FLIP / Pyro 用这个），也可以直接用多边形表面做碰撞（关掉时，适合薄片、开孔复杂的 mesh）。在 FLIP / Pyro 中，Static Object 是 Gas Build Collision Mask 的输入源；在 Bullet / Cloth / POP 中则直接参与各自的碰撞解算。它附带的子数据有 Geometry、Position / Velocity（由变换或 SOP 形变推出）、Collision（FLIP / Pyro 会被采样成 <code>collision</code> SDF 与 <code>collisionvel</code>）、Physical（Bounce、Friction 等）。在 FLIP / Pyro 里的数据流就是：</p>
 <pre class="txt"><code>Static Object (SOP 几何)

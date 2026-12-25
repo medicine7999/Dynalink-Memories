@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VEX 与 OpenCL 的分工 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -492,7 +493,9 @@ pass 2  scan:     offsets = 排他前缀和(c)，total = 最后一项   （树�
         allocate: 按 total 一次分配输出 buffer
 pass 3  fill:     每个线程从 offsets[i] 开始写自己的 c[i] 个元素（各写各的，不冲突）</code></pre>
 <p>流压缩（删掉一部分元素）是同一件事的特例：c[i] 只取 0 或 1。VEX 不需要这三遍，因为它每个元素把修改排进队列、最后统一应用，队列本身就替你做了”数数和分配”；代价是这一步在 CPU 上。</p>
-<blockquote class="src"><p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>
+<blockquote class="src"><p>Houdini 大量用 OpenCL 的原因：跨厂商、跨平台，还能回退 CPU（农场上没有显卡的节点）；网格和粒子求解受内存带宽限制（RTX 5070 约 670 GB/s，双通道 DDR5 约 80 到 100 GB/s，7 到 8 倍就是上限）；小节点也给 OpenCL 开关，是为了让数据一直留在显存里（GPU → GPU → CPU → GPU 会强制走一次 PCIe 往返）；kernel 以 .cl 源码随 Houdini 发布、运行时编译（$HFS/houdini/ocl/），可读可改，Gas OpenCL 可以自写微解算器；HDK 早有 CE_Context / CE_Grid 这套基础设施。代价是 NVIDIA 对 OpenCL 优化弱，显存是硬上限，Apple 已经弃用。</p>
+
+<p>原笔记（3 篇）：opencl和vex、context和kernel、Prefix Sum</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="mathlib.html"><span>← 05</span>Houdini 数学库架构</a><a class="n" href="cpu-core.html"><span>07 →</span>CPU 核：猜数据还是多算</a></nav>

@@ -117,15 +117,25 @@ blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);c
 </tr>
 </tbody>
 </table></div>
+<p>按「图元这一层存什么」，Houdini 的几何类型可以再细分一层：显式表面（多边形、Mesh、Polygon soup）、参数曲线和曲面（NURBS、Bezier，存控制点加公式）、解析形状（图元球、圆、管，一个点加参数）、体单元（四面体，给 FEM）、体素场（Volume 分块稠密、VDB 稀疏；高度场是二维的 Volume）、引用（Packed、Packed Disk、Packed USD、Alembic，只存「去哪找」加变换）、隐式（Metaball、Houdini 22 的隐式曲面）。它们落回上面三类：前四种是 mesh 一族，体素场是 Volume，引用是变换单元，隐式见 <a href="sdf-boolean.html">SDF 与布尔</a>。</p>
+<p>你问过「这个 mesh 不是……内部是空心的一个面片儿嘛……内部是空的呀」。空心的是表面 mesh，它是一张二维曲面弯折在三维里；体 mesh 的内部由四面体或六面体实心填满（Vellum、FEM 的四面体，体素网格本身也是）。所以 mesh 和网格的对应要按维度来：表面 mesh 对应二维规则网格（高度场、Copernicus 图像），体 mesh 对应体素 Volume。</p>
 <h2 id="邻居从哪里来">邻居从哪里来</h2>
 <p>这三类最关键的区别不是存了什么，而是”邻居从哪里来”。mesh 的边是显式存下的，<code>neighbours()</code> 直接读出来；Volume 的邻居由索引规则算出，体素 (i, j, k) 的邻居就是 i±1、j±1、k±1，不用存；Point Cloud 的邻居要临时查询，每次用半径或最近 k 个去问加速结构，见 <a href="pc-query.html">Point Cloud 半径查询</a>。</p>
 <p>拉普拉斯、梯度、连通在三类上的写法不同，差别正好落在这里。拉普拉斯都是 Lap(f) = Σ wᵢ (fᵢ − f)：在 mesh 上，邻居是存下的边，权重可以是均匀、按边长或余切权重；在 Volume 上，邻居是六个相邻体素，Lap(f) = (f[i+1] + f[i−1] + f[j+1] + f[j−1] + f[k+1] + f[k−1] − 6f) / h²；在 Point Cloud 上，邻居是半径内查到的点，权重按距离衰减。梯度在 mesh 上按三角形面片算，在 Volume 上用中心差分 (f[i+1] − f[i−1]) / 2h，在 Point Cloud 上要对邻居做最小二乘拟合。连通在 mesh 上沿边扩散或对图元做并查集，在 Volume 上沿相邻体素填充，在 Point Cloud 上要先用半径把点连起来才谈得上连通。更多见 <a href="diffusion.html">扩散与拉普拉斯</a>。</p>
+<h2 id="索引与容器">索引不是第四类：KD-Tree、BVH、哈希挂在三类外面</h2>
+<p>你的观点：「所以volume和vdb KDtree当作几何体数据结构还是有点尴尬，直接当作空间划分更合理」，后来又坚持：「不不不，它们实际在做的还是空间划分 space partition」。两种说法各对一半，用一个问题就能分开：把这个结构删掉，数据还在不在？KD-Tree、BVH、空间哈希删掉什么都不丢，它们是挂在点或 mesh 上、帮你算「附近有哪些点」的索引，和点、mesh、网格不是同一层；Volume、VDB 删掉，形状就没了，它们是容器，回答「(i, j, k) 的值是多少」。VDB Points 是例外，它是一棵空白处不占内存的网格索引。</p>
+<p>按机制分你说得对，Volume、VDB 确实也在切空间。三族各有固有问题：切空间的一族（稠密网格、空间哈希、Volume、VDB、八叉树、KD-Tree、BSP、Voronoi）都有「有体积的东西跨格」的麻烦，所以才有松散八叉树、SBVH 这些补丁；分物体的一族（BVH、球树、R-Tree）都有「兄弟节点重叠」；不划分、直接描述形状的一族（多边形、NURBS、图元球、解析隐式）不负责查询，要快速找东西得在外面再套前两族的结构。Houdini 把 Volume、VDB 列为图元，只是软件角度「能放进几何体里的东西」。所以可以分三层看：形状怎么描述，数据存在哪，怎么快速查。各种查询结构的分类见 <a href="accel-ray.html">加速结构与射线求交</a>。</p>
+<p>OpenVDB 给人的印象像一种文件格式或一套大标准，你问过它从数据结构角度是不是和 pgfind、KD-Tree 平级：「其实OpenWDB它也是一种几何几术语结构它跟这些PGFind的KD注意都是怎么说呢通过网格划分然后查询那些指针或者说数组来管理这个空间来提供一些查询来提供一些operation两个应该是虽然他给我的印象他是一个文件交换格式吧或者说一种更宏大的一种标准吧但其实从计算机的数据结构和算法来看跟这些是平级的这对还是不对呢」。基本对，平级的是它的数据结构那一层（VDB 树），它还同时是算法库和 .vdb 文件格式；VDB 归「按坐标寻址的稀疏网格」一支，KD-Tree、BVH 归「按元素分布自适应划分」一支。</p>
+<p>你的起点是：「不同的算法有不同的数据容器，可以是点，可以是mesh，可以是稀疏体积，可以是稠密网格」。补成三个问题：位置跟着物质走，还是固定在空间；邻居靠下标算、靠存下的连接，还是靠搜索；数据覆盖全空间，还是只在局部。你还问过：「我编写一套volume标准均匀网格（或者有更准确的术语），openvdb稀疏网格，kdtree/bvh/pgfind 三种空间递归查询树，是否已经足够覆盖houdini的polygon以外的相关的内容」。缺口有三处：网格的变体（MAC 交错网格，即 DOP 场的 Center / Face / Corner 采样；SDF 和窄带 level set 的语义，重初始化、带宽；采样和边界规则，三线性或三次插值、体素和世界坐标的变换、constant / streak / repeat 边界；Heightfield 是 z = 1 的 2D 体积加多层 mask）；VDB 不完整（VDB Points、NanoVDB、多种 grid 类型，activate / dilate / prune 这些拓扑操作往往比值更重要）；数据组织层是最大的缺口（GA 四级属性加数组、字符串、dict 和 group；曲线、四面体、二次曲面、metaball；约束网络是用 polyline 表示的图；packed、KineFX 骨架、agent；USD 场景图）。</p>
+
 <h2 id="变换单元">变换单元</h2>
 <p>打包图元的结构是一个点、一个图元、一个变换矩阵，再加上对一份几何的引用。VEX 能读写的只有它的变换和内置属性（intrinsic），看不到里面的几何；要改内部的几何，必须先 Unpack。RBD 碎块、实例和群集 agent 都属于这一类，见 <a href="instance.html">实例与复制</a>。</p>
 <p>解析单元（球、管、圆、metaball）结构上和打包图元一样：只有一个点（中心）加一个变换矩阵，形状不存储在点上。<code>@P</code> 只是中心位置；大小、朝向、形变通过 <code>primintrinsic</code> 和 <code>setprimintrinsic</code> 读写里面的 <code>transform</code>；用 <code>addprim(0, "sphere", pt)</code> 创建。常见用途是给碰撞体做代理，或者渲染时用的完美球体；真正要处理它的形状时，通常先转成多边形。</p>
 <p>点和矩阵是这两种图元的数据主体，形状引用只是一个句柄，所以从数据本质来看它们是同一种东西。顺带一提，Volume 图元本身也带一个点和一个变换矩阵，用来定位整个格子在空间中的位置和方向，不过它的数据主体是体素数组，所以还是归 Volume。</p>
 <h2 id="属性层attribute-promote">属性层：Attribute Promote</h2>
 <p>每个 vertex 会指向一个 point（每个 point 可以被多个 vertex 指向），多个 vertex 组成 primitive。将属性从 point 层级移动到 vertex 层级时，查找每个 vertex 所关联的 point 即可。反过来从 vertex 提升到 point，一个 point 对应多个 vertex，就需要选一种归并方式（平均、最大、求和等）。</p>
+<p>你问过：「GA 属性模型……这部分是不是也对接了pointBVH，还有volume相关的存储也算靠GA？因为volume本身也是分页数组 soa布局」。BVH 和 Volume 都挂在 GA 上，但自己的数据不在 GA 里。PointBVH 是派生出来的加速结构：按页读 position 和可选的 particle scale，叶子只存点编号、不复制属性，靠 position 的数据版本号判断要不要重建（缓存的键是几何、属性版本和建树参数）。Volume 的图元在 GA 里（一个点加一个图元，可以带 name 这类图元属性，变换和分辨率是图元内部参数），体素数据在 UT_VoxelArray；VDB 同理，图元在 GA，数据在 openvdb::Grid。</p>
+<p>「分页 + SoA」的设计两边相同，实现是两套：GA 按元素编号一维分页（1024 个一页），原生 Volume 按空间三维分块（16³）；两者都是整块同值只存一个值。SoA 落的层不同：GA 是真正的 SoA，position、velocity、color diffuse 各自一条分页数组；原生 Volume 的 SoA 在图元层，velocity 是 vel.x、vel.y、vel.z 三个 Volume 图元；VDB 的 vec3 网格三个分量存在一起，更接近 AoS，所以原生 velocity 和 VDB velocity 互转时要合并或拆分。判断一种数据适不适合分页数组，看它的主键是不是元素编号：点、粒子、约束、agent、曲线控制点、四面体顶点适合；Volume 不适合（访问是三维邻域，要三维分块的空间局部性），VDB 不适合（稀疏不规则的树），BVH 节点也不适合（只读，一次读盒子加子节点下标，紧凑的 AoS 节点对缓存更好）。</p>
 <h2 id="blast-delete整块重建与逐个标记删除">Blast / Delete：整块重建与逐个标记删除</h2>
 <p>Blast / Delete 节点不会在 <code>GA_Detail</code> 上逐个删除数组，而是先创建一个新的空 <code>GA_Detail</code>，然后一次性将需要保留的数组整块复制过去，最后用结果替换原 <code>GA_Detail</code>。</p>
 <p><code>removepoint()</code> 则是高频率随机删除，每删除一个点都会触发一次对 GA 索引的延迟删除标记。所以大批量删除用 Blast / Delete 整块重建，零星删除才用 <code>removepoint()</code> 逐个标记。</p>

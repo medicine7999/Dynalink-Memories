@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VBD 与 XPBD：以点为中心还是以约束为中心 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
+<style>
+:root{color-scheme:dark;
+--paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
+--rule:rgba(230,223,204,.18);--line:rgba(230,223,204,.08);--plane:rgba(255,255,255,.035);
+--g1:rgba(255,255,255,.035);--acc:#d9b38c;--accfill:#cbb489;--accink:#0a0a0a;
+--hov:rgba(217,179,140,.10);--glow:rgba(217,179,140,.35);--link:#e3c9a0;--hin:#7fa8e6;--hbd:#e06d7b;--hfl:#86c9a0}
+:root[data-gn=light]{color-scheme:light;
+--paper:#ece5d3;--ink:#1d1a14;--mute:#6b6456;--faint:#a39a86;
+--rule:rgba(23,21,31,.22);--line:rgba(23,21,31,.09);--plane:rgba(23,21,31,.035);
+--g1:rgba(90,70,30,.06);--acc:#8a5a2b;--accfill:#9c6b3c;
+--hov:rgba(140,100,50,.09);--glow:transparent;--link:#7a4e22;--hin:#2f6fc0;--hbd:#c0303f;--hfl:#2f8a55}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--paper);scroll-padding-top:60px}
+html body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei","Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;font-size:.86em;background:var(--plane);padding:.1em .3em;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--plane);padding:14px 16px;line-height:1.55;border-left:1px solid var(--rule)}
+pre code{background:none;padding:0;font-size:13.5px;overflow-wrap:normal}
+mark{background:none;color:var(--acc);font-weight:600;text-shadow:0 0 14px var(--glow)}
+.mono{font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace}
+.lbl{font:500 11px/1.4 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{display:flex;align-items:center;gap:18px;padding:12px 0;font-size:14px}
+.bar a{color:var(--ink);text-decoration:none}
+.bar a:hover{color:var(--acc)}
+.bar .sp{flex:1}
+.bar .dim{color:var(--mute)}
+.thm{font:11px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.12em;padding:4px 9px;border:1px solid var(--line);background:none;color:var(--mute);cursor:pointer}
+.thm:hover{color:var(--acc);border-color:var(--acc)}
+/* 四角折线 */
+.box{position:relative;padding:20px 22px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;
+--c:var(--rule)}
+.box::before{background:linear-gradient(var(--c),var(--c)) top left/12px 1px,linear-gradient(var(--c),var(--c)) top left/1px 12px,
+linear-gradient(var(--c),var(--c)) top right/12px 1px,linear-gradient(var(--c),var(--c)) top right/1px 12px;background-repeat:no-repeat}
+.box::after{background:linear-gradient(var(--c),var(--c)) bottom left/12px 1px,linear-gradient(var(--c),var(--c)) bottom left/1px 12px,
+linear-gradient(var(--c),var(--c)) bottom right/12px 1px,linear-gradient(var(--c),var(--c)) bottom right/1px 12px;background-repeat:no-repeat}
+.tag{position:absolute;top:-9px;left:20px;background:var(--accfill);color:var(--accink);padding:0 6px;font:600 10.5px/18px ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em}
+
+.col{max-width:720px;margin:0 auto;padding:0 22px}
+.top{padding:64px 0 8px}
+.top .lbl b{color:var(--acc);font-weight:600;text-shadow:0 0 12px var(--glow)}
+h1{font-size:clamp(28px,4.6vw,40px);line-height:1.2;margin:14px 0 0;font-weight:700;letter-spacing:-.005em}
+article{padding:4px 0 32px}
+article>p:first-child{font-size:18.5px;line-height:1.75;margin:30px 0 12px;padding:2px 0 2px 18px;border-left:1px solid var(--acc)}
+h2{font-size:21px;line-height:1.35;margin:2.6em 0 .7em;padding-top:18px;border-top:1px solid var(--line);position:relative}
+h2::before{content:"";position:absolute;top:-1px;left:0;width:28px;height:1px;background:var(--acc);box-shadow:0 0 8px var(--glow)}
+h3{font-size:17.5px;margin:1.8em 0 .5em}
+table{border-collapse:collapse;font-size:14.5px;line-height:1.55;width:100%}
+.tw{overflow-x:auto;margin:1.4em 0}
+th,td{border-bottom:1px solid var(--line);padding:8px 12px 8px 0;text-align:start;vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--rule)}
+blockquote{margin:1.4em 0;padding:0 0 0 16px;border-left:1px solid var(--rule);color:var(--mute)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:28px 0 72px;border-top:1px solid var(--line);font-size:15px}
+.pn a{color:var(--ink);text-decoration:none;display:block}
+.pn a:hover{color:var(--acc)}
+.pn span{display:block;font:11px/1.8 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;letter-spacing:.14em;color:var(--mute)}
+.pn .n{text-align:end}
+figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute);margin-top:10px}.src{font-size:13.5px;color:var(--mute);border-left:1px solid var(--acc)}
+</style>
+<script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
+</head>
+<body>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="matrix.html" aria-label="上一篇">←</a><span class="dim mono">05 / 13</span><a href="bullet-step.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<main class="col">
+<div class="top"><div class="lbl"><b>05</b>　原理</div><h1>VBD 与 XPBD：以点为中心还是以约束为中心</h1></div>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .cs{fill:none;stroke:var(--hin);stroke-width:1.4}
+.vf .pt{fill:var(--ink)}
+.vf .p{fill:var(--acc)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.6}
+.vf .g{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.vf .gh{fill:var(--hfl)}
+.vf .r{fill:none;stroke:var(--hbd);stroke-width:1.4}
+.vf .box{fill:var(--plane);stroke:var(--ink);stroke-opacity:.6;stroke-width:1}
+.vf .dash{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
+<p>你最早的概括是：「比如vbd solver，intuition就是图着色从约束改成点，再将每个点的约束函数，摩擦和速度都一起视作能量，从而考量步长和迭代次数，也就有了自适应」。方向对，要补的是着色变了只是表面，底下是「一次解的那一块」变了：XPBD 按约束着色，每次投影一条约束、更新它的乘子 λ；VBD 按顶点着色，每个点是一个 3 自由度的块，钉住邻居不动，对自己做一步带 3×3 局部曲率矩阵的二阶步。着色只是让这种按块下降能并行的手段。你问过「VBD是不是也是一样的，按照GPU的BLOCK为基础求解单位」：这里的 Block 不是 GPU 的 thread block，是「每个顶点 x、y、z 三个自由度算一块」，汇总这个点周围所有约束和能量，解一个 3×3 小方程，只动这一个点。你又问「这个矩阵是不是xyz的自由度」，对：行列对应 x、y、z，对角是沿各轴挪的硬度，非对角是方向之间的耦合（弹簧斜放时有，沿坐标轴时为 0），对称。</p>
+<figure class="vf box"><span class="tag">图 · 挨个推与一起推</span><svg viewBox="0 0 640 335" role="img" aria-label="一个点左边连硬弹簧右边连软弹簧：XPBD 两条约束轮流推来回拉锯，VBD 一次按硬度加权到平衡点"><text class="k" x="60" y="44">XPBD：两条约束轮流各推一次，来回拉锯</text><path class="ln" d="M60 110H580"/><rect class="box" x="54" y="96" width="12" height="28"/><rect class="box" x="574" y="96" width="12" height="28"/><path class="cs" d="M216.0 100v20"/><text x="188.0" y="140">硬弹簧想去</text><path class="g" d="M424.0 100v20"/><text x="396.0" y="140">软弹簧想去</text><circle cx="236.8" cy="110" r="7" style="fill:none;stroke:var(--ink);stroke-dasharray:2 2"/><text class="k" x="60" y="204">VBD：同时汇总两条，按硬度加权一步到位</text><path class="ln" d="M60 270H580"/><rect class="box" x="54" y="256" width="12" height="28"/><rect class="box" x="574" y="256" width="12" height="28"/><path class="cs" d="M216.0 260v20"/><text x="188.0" y="300">硬弹簧想去</text><path class="g" d="M424.0 260v20"/><text x="396.0" y="300">软弹簧想去</text><circle cx="236.8" cy="270" r="7" style="fill:none;stroke:var(--ink);stroke-dasharray:2 2"/><path class="q" d="M320.0 58.0L231.4 63.7"/><path class="p" d="M226.4 64.0L231.2 60.7L231.6 66.7Z"/><path class="q" d="M226.4 64.0L320.2 69.7"/><path class="p" d="M325.2 70.0L320.0 72.7L320.4 66.7Z"/><path class="q" d="M325.2 70.0L241.3 75.7"/><path class="p" d="M236.3 76.0L241.1 72.7L241.5 78.7Z"/><path class="q" d="M236.3 76.0L275.8 81.3"/><path class="p" d="M280.7 82.0L275.4 84.3L276.2 78.4Z"/><path class="q" d="M280.7 82.0L245.7 87.3"/><path class="p" d="M240.7 88.0L245.2 84.3L246.1 90.2Z"/><path class="q" d="M240.7 88.0L255.9 92.6"/><path class="p" d="M260.7 94.0L255.1 95.4L256.8 89.7Z"/><path class="q" d="M260.7 94.0L247.5 98.4"/><path class="p" d="M242.7 100.0L246.5 95.6L248.4 101.3Z"/><path class="q" d="M242.7 100.0L247.6 103.2"/><path class="p" d="M251.7 106.0L245.9 105.7L249.2 100.7Z"/><circle class="p" cx="320.0" cy="110" r="4"/><text x="60" y="162">每次只听一条约束，硬的拉过去、软的拉回来，靠 λ 累积好几轮才逼近平衡点（虚线圈）</text><path class="q" d="M320.0 266.0L242.8 266.0"/><path class="p" d="M236.8 266.0L242.8 262.4L242.8 269.6Z"/><circle class="p" cx="320.0" cy="270" r="4"/><text x="60" y="322">把两条弹簧对这个点的力和刚度加起来，解一个 3×3 的小方程，一次落到平衡点</text></svg><figcaption class="cap">「XPBD 以约束为中心，挨个推；VBD 以点为中心，汇总后一起推。」着色只是并行方式上的区别，一次合解所有连着这个点的约束，才是两者数值上的核心区别。反过来，超硬、不可伸长时 VBD 难算，AVBD 又把类似 λ 的东西加了回来。</figcaption></figure>
+<p>你质疑过：「能量框架不就是提供了自适应步长和迭代吗？没有这些也和xpbd差不了多少，就是以点进行的图着色的并行」。我不同意：就算固定次数、不做任何回退，每一步算的东西也不同。上图就是那个例子，一个点左边连硬弹簧、右边连软弹簧，XPBD 两根轮流拉锯好几轮，VBD 一次按硬度加权落到平衡点。XPBD 要记 λ（迭代少时偏软），VBD 只有位置；复杂的体积材料能量 VBD 直接拿来用。你后来又说：「所以VBD存的数据主要就是靠这个H，来修改点的xyz，而XPBD主要靠约束的修正量，这怎么感觉没区别呢」。感觉对，两者是同一个思路的两种写法（预测、局部逐个修、着色、迭代），但 H 是临时算的、不存，反倒是 XPBD 每条约束要存 λ；真正的区别在冲突怎么处理：一个点连 5 条边，XPBD 5 条边轮流推、靠多轮磨平，VBD 把 5 条边的意见同时汇总、一次给出位置。写法上 XPBD 写成「约束 = 0」，VBD 直接写能量，有限元材料可以直接套。用弹簧网格想：XPBD 是一根一根修弹簧，只关心这一根，点被来回拉扯、靠多轮协调；VBD 是一个一个摆点，钉住别的点，把这个点挪到所有弹簧拉力加惯性拉力大致抵消的位置，挪多远还看各根弹簧多硬。</p>
+
+<h2 id="一个点怎么走一步">一个点怎么走一步</h2>
+<p>「都视作能量」的前提是隐式后向步进的变分形式：G(x) = 1/(2h²)·‖x − y‖²（按质量加权）+ E(x)，y = x_t + h·velocity_t + h²·外加速度，是惯性预测位置。速度不是能量，它通过 y 进入；弹性和接触是真正的势能；摩擦是耗散，VBD 沿用 IPC 的做法，把法向力和切向基底滞后一步、平滑静摩擦到动摩擦的过渡，当成伪势塞进 G。你问过 VBD「这一步在数值上就是梯度下降？指所有约束函数的梯度？」：VBD 对总能量 G 做按顶点分块的坐标下降，每块内部走一步带 3×3 局部曲率矩阵的二阶步，不是纯梯度下降。</p>
+<p>数值顺序：一，预测 y，令 x = y；二，按颜色逐点，收集「想往哪去」（惯性拉力加各单元的弹力，合成 f）和「有多硬」（惯性加各单元的刚度，合成 3×3 的 H），然后 x += H⁻¹·f，所有颜色做完算一轮；三，用位置差反推速度。一个点连弹簧时具体是：① 惯性拉力 f = −(m/h²)(x − y)；② 惯性硬度 H = (m/h²)·I；每根弹簧 C = L − rest、n 是弹簧方向，f += −k·C·n；③ 沿弹簧的硬度 k·outer(n, n)；④ 只在拉长时（C &gt; 0）加侧向硬度 k·C/L·(I − outer(n, n))，压缩时丢掉；⑤ dx = inverse(H)·f。你问「34啥意思」：③④ 回答的是「往不同方向推这个点，弹簧多硬地顶回来」。沿弹簧推，硬度是 k；侧推，硬度是 k·C/L。拉长时像绷紧的琴弦，侧拨会弹回（正硬度）；压缩时像两头被压的杆，侧推会弯出去（负硬度），带进求逆会把点推向错误方向甚至炸掉，所以丢掉，代价只是这一步略保守。对比 XPBD 一根弹簧：at = compliance/h²，dl = (−C − at·λ)/(w1 + w2 + at)，λ += dl，两端按逆质量沿 n 挪。「XPBD 是每根弹簧自己去拽两端，VBD 是每个点听完周围所有弹簧的意见，自己决定往哪走。」VBD 没有额外状态，一个线程只写自己那个点。</p>
+<figure class="vf box"><span class="tag">图 · 一个点的局部能量碗</span><svg viewBox="0 0 700 360" role="img" aria-label="一个顶点连着四根弹簧，合力箭头和二阶步箭头方向不同，二阶步落在局部能量椭圆的中心"><path d="M250.0 132.0L130.0 122.0" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:4.0"/><circle class="pt" cx="130.0" cy="122.0" r="4"/><path d="M250.0 132.0L375.0 140.0" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:4.0"/><circle class="pt" cx="375.0" cy="140.0" r="4"/><path d="M250.0 132.0L220.0 17.0" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2"/><circle class="pt" cx="220.0" cy="17.0" r="4"/><path d="M250.0 132.0L295.0 307.0" style="fill:none;stroke:var(--ink);stroke-opacity:.55;stroke-width:1.2"/><circle class="pt" cx="295.0" cy="307.0" r="4"/><ellipse class="ln" cx="272.9" cy="234.5" rx="60.6" ry="29.6" transform="rotate(-83.7 272.9 234.5)"/><ellipse class="ln" cx="272.9" cy="234.5" rx="89.9" ry="43.9" transform="rotate(-83.7 272.9 234.5)"/><ellipse class="cs" cx="272.9" cy="234.5" rx="121.2" ry="59.3" transform="rotate(-83.7 272.9 234.5)"/><path class="g" d="M250.0 132.0L316.2 190.0"/><path class="gh" d="M321.4 194.6L313.4 193.2L318.9 186.8Z"/><path class="q" d="M250.0 132.0L271.3 227.6"/><path class="p" d="M272.9 234.5L267.2 228.6L275.4 226.7Z"/><circle class="p" cx="250.0" cy="132.0" r="5"/><text class="k" x="220.0" y="122.0">x</text><circle cx="272.9" cy="234.5" r="3" style="fill:var(--acc)"/><text x="329.4" y="190.6">合拉力 f（坡度）</text><text class="a" x="280.9" y="250.5">x + H⁻¹·f</text><text x="470" y="50">粗线：硬弹簧　细线：软弹簧</text><text x="470" y="71">绿箭头：所有弹簧加惯性的合力，</text><text x="470" y="92">　垂直于过 x 的那圈等能量线</text><text x="470" y="113">红箭头：解 3×3 小方程走到碗底</text><text x="470" y="134">椭圆：这个点附近的局部能量碗，</text><text x="470" y="155">　H 的特征方向是椭圆的两根轴，</text><text x="470" y="176">　沿硬方向窄、沿软方向长</text><text x="470" y="197">二阶步往软方向放大、往硬方向压小，</text><text x="470" y="218">所以红箭头不在绿箭头的正方向上</text></svg></figure>
+<p>你说过「VBDsolver用黑塞来描述能量」。更准确：能量是标量函数本身，局部曲率矩阵描述的是能量的弯曲程度，VBD 用它算每一步往各个方向走多远。块坐标下降只取全局曲率矩阵对角上的 3×3 块，块之间按即时回写的顺序更新，着色并行。要求是 E 要二阶可导；每块要正定才保证下降（压缩时超弹性材料可能不定，要做半正定投影或特征值截断，惯性项 m/h²·I 兜底，时间步越小它越大）；碰撞写成罚能量保持可微。和 XPBD 对比：出发点是约束还是能量，只用梯度还是梯度加 3×3，几何刚度丢掉还是留着，迭代单位是约束还是顶点，要求一阶可导还是二阶可导。「XPBD 每次修正只看坡度，VBD 同时看坡度和弯曲程度」，上图里红箭头不在绿箭头的正方向上，差的就是这个。</p>
+<p>你问过「VBD是否用了linear search，反正基于能量的视角给出了自适应方法没错吧」。原论文默认不做线搜索（3×3 的局部步已经很准，回退会拖慢 GPU 并行），稳定靠负硬度截断和碰撞的最大位移限制，可选的回退是局部能量变大就把 dx 减半。第二句对：有了能量，才有「这一步变好还是变坏」的判据。所谓自适应是：步长由局部曲率矩阵自动决定（刚度和质量比悬殊也不用手调）；有全局目标 G，可以用梯度大小或能量下降判断收敛、提前停，XPBD 没有这种自然的度量；初值在 x_t、惯性预测、加速度外推之间挑。VBD 不是自适应时间步。上面 ①②③④ 本身也是能量视角直接给出来的，这才是不做任何自适应也和 XPBD 不同的地方。</p>
+
+<p>工程上完全不组装全局矩阵：Δx_i = H_i⁻¹·f_i，f_i = −(m_i/h²)(x_i − y_i) − Σ ∂E_e/∂x_i + 接触 + 摩擦，H_i = (m_i/h²)·I + Σ ∂²E_e/∂x_i² + 接触 + 摩擦。弹性取单元块（三角形 9×9、四面体 12×12）里属于 i 的对角块，可以展开成闭式；接触惩罚是 k·n·nᵀ；滞后的摩擦只在切平面里；刚度比例阻尼加 k_d/h 倍的弹性块。你问过「他这个黑塞矩阵他代表的是什么是能量吗还是能量梯度」：都不是，是能量的二阶导（梯度的导数）。三层：G 是标量能量；∇G = −f_i 是 3 维的（取负就是合力）；H_i = ∇²G 是 3×3 的曲率，等于 −∂f_i/∂x_i，也就是局部刚度矩阵。惯性项 m/h²·I 是质量带来的等效刚度，时间步越小越不愿偏离惯性预测。G 本身很少真算，只在线搜索时用。你还说过「有没有这个矩阵好像都没什么问题啊」：没有它只剩合力，要自己定「1 单位力挪多远」，刚度相差大时一个步长照顾不了两头（慢或者炸），同一根弹簧顺向硬、侧向软，一个步长必有一个方向不对；矩阵按方向、按硬度自动给步长。感觉没问题，是因为刚度相近，或者子步多时惯性项主导、矩阵近似对角常数；折中是只留对角。差别主要出现在高刚度、刚度差异大、大时间步。</p>
+
+<p>你问「这一步了评估了能量的梯度？」：不是，梯度是 f += −k·C·n 那一行（往哪拉、拉多大）；③④ 算的是梯度本身怎么变（硬度，能量的二阶导）。只有梯度，就是知道方向不知道走多远；加上硬度 H，inverse(H)·f 直接算出拉力刚好抵消的位移。你说「收集完每个点的周围约束，就去修改这个3×3的矩阵呗」：更准确是每次从头累加（先放惯性项，再加各单元的贡献，解完就丢），下一轮位置变了要重新累加，临时量不保存。你又说：「所以vbd直接把连接着的几个约束的函数求解出来，相互累加抵消了，得到一个梯度？至于能量的梯度下降还是为了物理语言上学术上有个理论支撑吧」。前半对，合力就是负梯度，但还要累加「总硬度」，位移 = 合力 / 总硬度。后半不对，能量在数值上是有用的：保证不炸（每步总能量下降）、惯性和弹簧记在同一本账上（对应真实的隐式积分，而不是单纯拉回原形）、随时可以停。你接着问：「所以能量就是约束函数总和+速度，所以这个理论提供了什么具体数值策略」。要改：能量是偏差平方乘刚度之和，加上惯性项（离预测位置多远 × 质量/h²），不是速度本身。策略是：步长 = 合力 / 总硬度（总硬度永远含 m/h²，不会除零）；负硬度截掉；可以前后比能量、变大就缩步；外推加速；用上一帧的加速度猜初值；碰撞摩擦都写成能量统一处理；刚度直接用，不必换成柔度。你还说「梯度下降这个词也就是在描述能量的时候，这个语境范围」：对，梯度下降是优化方法，前提是有一个要最小化的标量（物理里是能量，机器学习里是 loss）；XPBD 的写法是让 C = 0，是解方程（找根），所以一般不叫梯度下降，但约束可以写成能量 ½C²/α，换个视角也能用下降的语言。</p>
+
+<h2 id="和梯度下降什么关系">和梯度下降什么关系</h2>
+<p>你说过「其实所谓用到了梯度下降法，也就是指的hessian矩阵逐渐收敛的过程」。两处要改：用了局部曲率矩阵就不叫梯度下降了，梯度下降只用一阶、步长自己定，二阶步用局部曲率自动定各方向的步长，VBD 名字里的 Descent 指块坐标下降；收敛的是位置，不是矩阵，矩阵每步按当前位置重算，只是工具。你又问「VBD和梯度下降无关吗」：同属下降法家族（让能量一步步变小），区别在每步怎么走，把 VBD 的 H 换成常数乘单位矩阵就退化成逐点梯度下降。你说「就是A×xyz这样」，对：Δ(x, y, z) = A·f，乘的是力，得到的是位移；VBD 的 A = H⁻¹（各方向步长不同、带耦合），梯度下降的 A = s·I，差别全在这个 A。你说「xpbd也是梯度下降」，不完全：方向和梯度下降一样（沿约束梯度、按质量缩放），步长不是固定的，是「差多少 ÷ 这个方向多硬」，即沿梯度方向的一维二阶步（标量除法，不是 3×3 求逆）。排起来是：梯度下降（固定步长）&lt; XPBD（一维二阶）&lt; VBD（3×3 二阶）。</p>
+<p>你说「我感觉套娃了这个词」。去套娃用两根轴：一是一次更新多少，全部一起是冻结旧态、归并修正式，一个接一个是即时回写式，也就是坐标下降；二是每步走多远，固定步长是梯度下降，用二阶导算是二阶步。XPBD = 逐约束即时回写 + 一维二阶；VBD = 逐点块坐标下降 + 3×3 二阶；Vellum 的 Smoothing = 全部一起 + 取平均。你又说「都属于最小作用量原理」：思想相近但不同。最小作用量管整段轨迹取驻值；XPBD、VBD 是每步最小化「增量势能」1/(2dt²)·|x − 预测|²（按质量）+ 弹性势能，来自隐式积分，只管这一步、真的求最小。隐式积分会耗散能量，不严格满足那个原理，这也是它稳定的原因之一。准确的归类是「基于优化的时间积分」；从离散作用量出发、保能量和动量的是变分积分器那一支。</p>
+
+<h2 id="硬约束avbd">硬约束：AVBD 把 λ 加回来</h2>
+<p>两者能做的约束一样吗？你问的是「两者能实现的约束类型都是一样的吗，比如距离约束，弹簧约束这些」。距离约束和弹簧在两者里是同一个东西：XPBD 柔度为 0 就是硬距离、非 0 就是弹簧；VBD 只有弹簧能量，硬距离只能用大刚度近似。规律是：必须满足的、不等式的、硬的（pin、碰撞、应变限制、刚体、形状匹配、带旋转）XPBD 更自然；材料本身的弹性（超弹性有限元材料、体积和压力的并行）VBD 更自然。这也是 Vellum 基于 XPBD 的原因，布、绳、头发、pin、attach、碰撞都大量依赖硬约束和不等式。</p>
+<p>AVBD 的起点是一个矛盾：硬约束要无穷刚度，刚度一进 H，求解就变坏。纯惩罚 ½kC² 里，k 小约束满足不了（C = F/k，关节被拉长、重物压穿）；k 大则 H 被 k∇C∇Cᵀ 主导，每个点一步做满自己的约束却无视邻居，传播极慢、邻居之间互相打架抖动，质量比悬殊时更严重。同一个 k 同时管「力要多大」和「曲率多陡」，两个需求相反。AVBD 把它拆开：F = kC + λ，λ 管力的大小（逐轮累积到真实的约束力，不进主曲率项），k 只管曲率（从小往上爬）。你问过「也就是说AVBD就是把这个能量2接倒。它能量2阶岛的一个矩阵的形式就是黑塞矩阵把黑塞矩阵去近似成一个对角占优矩阵吗」：前半对（但 VBD 本来就在用二阶导），后半不准。增广能量 E = ½kC² + λC 的曲率是 k∇C∇Cᵀ（秩 1、半正定，沿约束方向的刚度，保留）加 (kC + λ)∇²C（几何刚度项，可能不定）；AVBD 只把第二项换成 |kC + λ| 乘一个对角阵（对角元取 ∇²C 各列的长度），保证半正定，最终 H 仍是完整的 3×3（刚体 6×6）。这只是第二层补丁，防止大 λ 通过几何刚度项把 H 推成不定；核心是另两件，对偶更新 λ ← kC + λ 让硬约束精确满足，以及刚度爬升。</p>
+<p>你的概括：「就是从物理属性上他把哪一两件事情拆起来了。力的大小单独调节然后曲率单独调节」。对。λ 是约束反力（桌面支持力、绳子张力、关节内力），由外界需要多少决定，箱子越重支持力越大，但桌面不下陷；k 对硬约束已经不是物理刚度，而是数值上的预条件，控制每轮走多远。胡克定律 F = kC 把两者绑死，表达不了「力任意大、变形为零」。两者仍有耦合：λ ← kC + λ 里 k 是对偶上升的步长，k 小 λ 收敛慢、约束软一阵，k 大收敛快但 H 变陡；软约束不拆，力本来就该等于刚度乘变形，k 封顶、λ 不起作用。</p>
+
+<p>流程上，AVBD 是在 VBD 每点的局部步外面套一层「原始-对偶」交替，每条约束多两个状态 λ 和 k：warm start（λ ← α·γ·λ，k ← clamp(γ·k, k_min, k_max)）→ x 取惯性预测 → 每轮按颜色逐点（F = kC + λ；f += −F·∇C；H += k∇C∇Cᵀ + |F|·diag(∇²C 列长度)；x += H⁻¹·f）→ 对偶步（λ ← kC + λ，接触 clamp 到 ≥ 0、摩擦 clamp 到摩擦锥；k ← min(k + β|C|, k_max)，残差越大涨得越快）。λ 逐轮「记住」需要多大的约束力，于是 C 能收敛到 0 而 k 不必无穷；k 初期小，条件数好、传播快，后期收紧；软约束的 k 封顶在材料刚度，λ 不起作用，退化回 VBD。初始穿插把 C 换成 C(x) − α·C(x_t)，每步只修一部分，避免猛弹。（参数名是我按理解起的，以论文为准。）</p>
+<p>你问过「kkt是什么」：约束最优解必须满足的一组条件，是拉格朗日乘子法对不等式的推广。平衡：∇G − λ∇C = 0（惯性、弹性、约束力受力平衡）；原始可行：C = 0 或 C ≥ 0（关节不拉开、不穿插）；对偶可行：λ ≥ 0（接触只推不拉）；互补：λ·C = 0（要么接触有力，要么分离无力）。λ 就是约束反力。AVBD 用「局部步管平衡、λ 更新管可行、clamp 管对偶可行和互补」逐轮逼近。你还说过「也就是让他尽可能地去逼近一个理想钢铁的一个呃椭圆问题吧」：对，但目标比椭圆多一层。理想刚性约束每步是带约束的最小化，它的最优性方程组是鞍点结构 [M/h² + K, ∇Cᵀ; ∇C, 0][Δx; λ] = [f; −C]，非正定，不能直接每点下降；增广拉格朗日把它化成一串正定的最小化（交给 VBD 局部步）加中间的 λ 更新，轮数趋于无穷时收敛到精确解。接触是不等式（C ≥ 0、λ ≥ 0、互补），摩擦还要满足摩擦锥，是互补问题，更难；对偶更新里的 clamp 就在逼近互补条件。</p>
+<p>你问过「所以说VBD它为什么不适用于去这解一个科西问题呢」。前提要改：VBD 正是在解时间方向的初值推进问题（M·ẍ = f(x) 在时间上是双曲的，往前推是适定的）；不适定的是沿空间方向推进椭圆问题。VBD 的策略是「时间上推进，空间上整体求解」，每步隐式最小化 G，用迭代在全物体上同时松弛。理想刚体真正的麻烦是加了硬约束之后，常微分方程变成微分-代数方程 M·ẍ = f + ∇Cᵀ·λ，C(x) = 0：λ 没有自己的演化，只是「让 C = 0 需要多少力」。初值必须相容（x0 满足 C = 0，velocity0 满足 ∇C·velocity = 0）；显式积分会漂移发散，所以刚性约束总要配隐式或投影。AVBD 的 C(x) − α·C(x_t) 就是把不相容的初值（初始穿插）慢慢拉回约束面，属于约束漂移回拉的稳定化。</p>
+
+<h2 id="传播">传播：每轮只走一跳</h2>
+<p>你问「这会不会跟特征线的一个传播有关系呢?如果两者耦合的话特征线传播就被变慢就是不怎么真实了」。有关，但拖慢传播的主要是迭代次数本身。物理波速 c = √(k/ρ)；隐式步每步解 (M/h² + K)Δx = f 已经是椭圆问题，影响的衰减长度约为 c·h。局部迭代每轮信息大约走一跳，N 轮最多 N 个单元，数值「波速」约为 N·Δx/h，和物理刚度无关；当 c·h/Δx &gt; N 就失真（长链末端被拉长或滞后、力传不到底层、看起来像材料变软）。耦合只影响每一跳的效率（大 k 时每点一步做满、误差推来推去），AVBD 提升的是每跳的效率，突破不了「每轮一跳」。要真正传得远：多层网格（粗层一跳等于细层多跳）、长程约束开捷径（LRA）、多项式外推加速（增大步长，不改拓扑距离）、全局求解（Projective Dynamics、全局二阶步加预条件共轭梯度）。</p>
+<p>你接着说理想刚体「连个翼上是没有特征线的因为他是顺势传播那这两个耦合的话他就不能做到那个顺势传播会影响他这个传播的这个范围和速度」，意思是理想刚体理论上没有特征线、瞬时传播，耦合之后做不到瞬时。分两层看：模型层你对，理想刚体 c 趋于无穷，特征线退化，双曲问题变成纯约束（椭圆）；惩罚法的 k 有限，模型本身就是有限波速的弹性体，精确解也做不到瞬时；AVBD 用 λ 让 C 趋于 0，模型上才允许瞬时。求解层仍是每轮一跳。刚体内部没有传播问题（一个刚体是一个 6 自由度块、一次解出），受跳数限制的只有刚体之间的关节和接触（100 节的链、50 个叠起来的箱子）。</p>
+<p>你问「WEBD它的解算也包含一个叫最流向嘛对吧一个双曲型的最流向」（VBD 是否也有对流项）。VBD 没有对流项：(velocity·∇)u 是固定网格（欧拉视角）下「物质流过格点」才有的；VBD 是拉格朗日视角，自由度随物质运动，输运就是顶点自己在动。VBD 的双曲性在惯性项 M·ẍ（二阶时间导数，波动），不是对流（一阶输运）。直觉换个说法是成立的：VBD 一步的结构像流体的算子分裂，预测 y 是不考虑内力先自由飞一步（像 advect），最小化 G 是修正（像压力投影，椭圆问题）；区别是 VBD 的预测只作为目标 y 出现，不是真的先挪再修。你又问「所以他这一步算PDE吗?他也不是椭圆形双曲型还有一个叫抛物线型的PDE来说不适用了是吗」：连续模型 ρ·ü = ∇·P(∇u) + f 是双曲 PDE；只离散时间后每步 (ρ/h²)u − ∇·P(∇u) = 右端是椭圆 PDE；空间也离散后（VBD 实际做的）是最小化 G 的有限维优化问题，不再是 PDE，三分类不能直接套，但性质继承下来（M/h² + K 是椭圆算子的离散版，正定、全局耦合、衰减长度约 c·h、迭代每轮一跳）。抛物型也沾边：隐式后向步进推进双曲问题会引入数值耗散，高频振动被衰减，表现得更像扩散，这就是隐式步稳定但偏软、发闷的原因；想保住振动细节，要换二阶后向差分或能量守恒积分器。</p>
+<p>你问「用算子分裂的思路去思考VBD是可行的吗?」。严格说 VBD 不是算子分裂，而是矩阵（变量）分裂。算子分裂（advect → project，顺序或对称分裂）把物理算子拆成子步，每个子步只看部分物理，带 O(h) 或 O(h²) 的分裂误差；VBD 把惯性、弹性、接触、摩擦放进同一个 G，每次局部步同时平衡所有项，模型没有分裂误差，只有「迭代没收敛完」的误差。它拆的是变量：即时回写式、冻结旧态式迭代本来就叫矩阵分裂（A = D + L + U，只对对角块求逆），VBD 是它的非线性版，按顶点只对 3×3 对角块做二阶步，非对角耦合靠迭代补，着色决定哪些块可以同时处理。分裂的视角仍然有用：迭代很少时以 y 为初值只迭几轮，确实像「先自由飞再部分修正」，解释了惯性占优、约束偏软；AVBD 的原始-对偶交替是 ADMM 一类的分裂；碰撞检测放在求解外、接触集在一步内固定、摩擦的法向力和切向基底滞后，这些才是真正的算子分裂式近似，是 VBD 误差的主要来源之一。对照 Projective Dynamics：local（每个单元投影）和 global（常数矩阵）交替最小化更像真正的分裂；VBD 没有 global 步，耦合全靠局部块反复迭代，又回到「每轮一跳」。</p>
+<p>这些东西分属几门：最优化理论（约束最优性条件、拉格朗日对偶、互补、增广拉格朗日）；数值优化（二阶步、线搜索、曲率矩阵的半正定修正、块坐标下降）；数值分析（即时回写式和冻结旧态式迭代的收敛、多项式外推加速、条件数、稀疏线性系统）；数值 PDE（隐式步进、椭圆与双曲、特征线、CFL）。书：《Numerical Optimization》（增广拉格朗日在第 17 章）、《Convex Optimization》第 5 章（对偶）。</p>
+
+<h2 id="拓扑与gpu">拓扑变化与 GPU</h2>
+<p>你的原话：「所谓的拓扑就是指的连接关系那么集欧美主义里面玻璃钢或者说value它涉及到动态拓扑的东西就很多比如说一个边一个面删除掉那其他点这些的拓扑关系就变了或者说对一个边做一个平滑顶点也开始改变序号也开始改变然后相关的连接关系也开始改变这一次改动会造成很多拓扑的变化包括我想明白为什么YZM有些操作就是Vue他那个比如说valuebreak和几何体做一个布尔运算它其实会涉及到很多动态托付的内容所以这个东西它只能放在这种稠密网格CPU端上跑也不一定稀疏也有可能但是valuebrek这东西它涉及的动态拓扑的含量比较多再有就是之前我们交流过为什么说VBD它适合在gpu上跑不擅长处理动态托付的关系一旦一个点变了他周围所有的约束都要重新算一遍它是以电为便利的而不是像XPB那样以约束为便利所以要去改动点顶点之间的拓扑的时候的损耗也比较大」（几何体里的 polygon 和 VDB，VDB 布尔，VBD 以点遍历、XPBD 以约束遍历）。另一次你说：「这样其实丢掉了约束的动态拓扑，每改动一个约束都会让每个点重新算」，以及「动态拓扑成本高」。</p>
+<p>大方向对：VBD 要一张「点 → 约束」的邻接表（CSR），撕裂、断裂、重网格化时要重建邻接表、重做顶点着色（新连上的两点可能同色）；XPBD 删约束直接标失效跳过，着色不变，加少量约束可以放进额外的颜色或单独用归并修正式处理，加约束也只是 append 一条，撕裂破碎类效果 XPBD 工程上更省事。但影响比「每个点重新算」小：改动是局部的，只改相连点的邻接，给冲突点重挑颜色就能增量修复；每点重组 f 和 H 本来每轮都在做，额外的只是重建邻接（GPU 上一次前缀和加 scatter）；XPBD 按约束着色，加约束同样要重着色。接触不进着色，只用 mesh 的静态拓扑着色，碰撞力照样按点 gather，同色点之间的接触按冻结旧态式近似，通常不为碰撞重新着色。真正要重建的只有撕裂、粘连或断开、重网格化。AVBD 的代价更大：每条约束的 λ 和刚度是跨步 warm start 的状态，断开或新建时要决定继承还是重置，否则新约束从软刚度重新爬，会出现短暂的「松弛」。</p>
+<p>你说过：「但是gpu的画，vbd的速度要快，因为patch次数少，毕竟顶点的数量是大幅小于边的，这样gpu批次降低了」。方向对，原因要改：批次取决于颜色数，不是元素数，三角 mesh 上顶点着色和边着色的颜色数相近（都是十来种），XPBD 叠上弯曲等约束颜色会多一些；总算术量 VBD 并不少（一条边被两端点各算一次）。VBD 真正快在收敛轮数少、没有写冲突、没有 λ 的读写带宽：单轮不一定更便宜，但需要的轮数少得多。</p>
+<p>你说过：「这样3×3对GPU求解也有好处吧」。对：9 个数（对称时 6 个）放在寄存器里；求逆有闭式公式（伴随矩阵除行列式，或手写 3×3 的 LDLᵀ），没有分支和循环；不组全局矩阵、不需要全局线性求解；一线程一点，不需要原子操作。弹性块可能不定，要对单元块做半正定投影（解析的特征系统），或在 3×3 层 clamp，或靠 m/h² 撑住正定；|det H| 太小就跳过或退成梯度步，单精度下尤其要注意。GPU 上每种颜色一次 kernel，一线程一点，按 CSR 邻接 gather；度数高的点拖慢整个 warp，可以让一个 warp 或 block 负责一个点内部做归约，或者先按单元并行算块再 gather（用内存换均衡）。单元的中间量不能跨颜色缓存，因为后面颜色看到的邻居已经更新，F 要用最新位置重算。每轮可以加多项式外推加速。</p>
+
+<p>VBD 的弊端：硬约束不好做（只能大刚度近似，数值悬殊易不稳；XPBD 柔度可以设 0）；每种能量要写二阶导并处理不正定，新增约束类型的开发成本高；远距离传播依然慢（只看对角块）；GPU 上「点 → 周围单元」的邻接访问不连续、负载不均；碰撞摩擦要写成惩罚能量，难调；跨对象耦合（attach、布和刚体）更难。适用面：高刚度弹性体、大规模布料用 VBD；大量硬约束和杂乱的交互用 XPBD。</p>
+<p>相关：<a href="layers.html">位置层与速度层</a>、<a href="iterate.html">即时回写与冻结旧态</a>、<a href="matrix.html">约束的矩阵形式</a></p>
+
+</article>
+<nav class="pn"><a href="matrix.html"><span>← 04</span>约束的矩阵形式</a><a class="n" href="bullet-step.html"><span>06 →</span>Bullet 一步的流程</a></nav>
+</main>
+</body>
+</html>

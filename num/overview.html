@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>数值求解的一条流水线（入口页） · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -597,7 +598,11 @@ staticLayer(); draw();
 </tbody>
 </table></div>
 <p>快速判断是否重复：如果一页主要在解释定义、公式或通用算法，放在数值分析并由工程页链接；如果主要讲 Houdini 节点参数、流体边界/网格、Bullet/Vellum 约束实现，则保留在对应工程库，只引用理论入口。已有的两类明确合并记录是 Multigrid（合并过原数值分析 PCG 内容）和 Adaptive（合并过”误差指示器”内容），后续整理时不要再把旧内容复制回来。</p>
-<blockquote class="src"><p>原笔记（1 篇）：总览</p>
+<blockquote class="src"><p>线性和离散是两个独立的维度。你说过：「线性化和离散化它不是一概念，线性它也是可以连续的，但是它不一定是离散对吧」。对：线性还是非线性是方程的性质，连续还是离散是表示方式，四种组合都存在（连续线性：有源平衡方程、热传导；连续非线性：N-S；离散线性：A·p = b；离散非线性：离散 N-S，需要牛顿迭代，每步再线性化）。你有一次把压力方程的离散说成线性化：有源平衡方程本身就是线性的（p 只以一次方出现），那一步叫离散；线性化是把非线性方程（N-S 的对流项 velocity·grad(velocity)）在某点附近近似成线性。FLIP 能单独解线性压力方程，是因为算子分裂把非线性的对流交给了粒子。</p>
+<p>你的核心直觉：「其实只是几个编码方式互相转换，网格 矩阵 图 函数公式？不用改笔记，我们现在对话里面好好打磨」。网格、图、矩阵、公式是同一个离散算子的几种编码，补准三处：转换有方向，往下走丢信息（网格知道位置、方向、间距 → 图只剩谁连谁 → 矩阵只剩编号），只有「网格 + 模板」和「矩阵 + 编号规则」信息对等，所以 matrix-free 成立；公式要拆两层，连续公式是定义，离散模板是近似；图上的关联矩阵 B（每条边一行，两端 −1、+1）就是梯度（节点到边），−Bᵀ 是散度（边回节点），BᵀB 正好是 D − A。每种写法都有数据和算子两部分，规则在矩阵层变成 L，数据被拿出来成向量 x，同一个算子的几种编码，数据在每一层都跟着换了容器。你又说：「最后其实没有形成一个系数矩阵哈，它最后映射到胡迪尼 UI 中，它是一个划块的参数，就是这个系数矩阵可能是论文中分析的时候才会讲到。」分三层：UI 滑块是少量用户参数；矩阵是解算器每步由滑块、当前几何或网格、时间步组出来的中间结构（一个刚度滑块可能影响成千上万个元素）；论文用局部拉伸、曲率矩阵分析推导它。压力解的模板系数主要由网格决定，tolerance 和迭代次数只影响解到多准。</p>
+<p>数值方法和微解算器的对应：特征线、半拉格朗日平流对应 Gas Advect Field（网格）和 Gas Advect（粒子的常微分方程积分，阶数可选），理论来源是物质导数；有源平衡方程加线性方程组对应 Gas Project Non Divergent / Adaptive / Variational（包括 Volume Loss 往投影里加散度源项、Surface Pressure 的 Ghost Fluid 边界）；粒子与网格之间的插值和核函数对应 Gas Particle to Field、Gas Field to Particle、Gas Particle to SDF；扩散和隐式积分对应 Gas Viscosity、Gas Diffuse；有限差分的微分算子对应 Gas Analysis、Gas Vortex Confinement、Gas Surface Tension；距离场和外推对应 Gas Extrapolate、Gas Reinitialize SDF、Gas SDF to Fog；边界条件对应 Gas Enforce Boundary；谱方法 FFT 没有微解算器，用 SOP 的 Ocean Spectrum、Volume FFT。</p>
+
+<p>原笔记（1 篇）：总览</p>
 </blockquote>
 </article>
 <nav class="pn"><div></div><a class="n" href="glossary.html"><span>02 →</span>术语去人名对照表（原名 → 描述名）</a></nav>

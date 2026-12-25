@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>计算图、链式法则与自动微分 · Numerical Analysis 笔记</title>
+<meta name="claude:search" content="Numerical Analysis 讲解页，暗底紫色技术笔记风格，按一次数值求解的流水线排：线性代数、局部线性化、选算子、离散、求解、时间积分，每页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -357,7 +358,9 @@ staticLayer(); draw();
 <li>边缘重参数化与特殊采样：可微渲染中可针对几何遮挡边缘采用边界积分（Boundary Integral）或重参数化采样。</li>
 <li>替代梯度（Surrogate Gradient）：前向计算保持离散硬判断，反向传播时使用平滑导数近似。</li>
 </ul>
-<blockquote class="src"><p>原笔记（1 篇）：计算图、链式法则与自动微分及伴随方法</p>
+<blockquote class="src"><p>你问过：「我说神经网络本质上是不是也是一种图？然后就是我突然想了很多用呃神经网络去取代数值计算的一些方法，它可能就是一个图的替换，就是用这种近似的图去替替换这种呃用来数值计算的图。」任何计算展开都是图，神经网络的特点是结构固定、参数可学。替换的方向对，但整张替换（黑箱）不如保留数值图、只学局部算子（网格当图做消息传递，粒子邻域图约等于可学的 SPH，只学粗网格的插值系数）。消息传递 k 层就是半径 k 的局部算法，替换局部部分强，替换全局部分（压力方程）天生吃亏，能处理全局的要多尺度或频域。替换时真正丢掉的是数值图的保证（守恒、稳定、误差可控），要想清楚哪些必须留。</p>
+
+<p>原笔记（1 篇）：计算图、链式法则与自动微分及伴随方法</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="jacobian.html"><span>← 08</span>局部拉伸矩阵与局部曲率矩阵</a><a class="n" href="laplacian.html"><span>10 →</span>邻域不平衡算子：连续、局部曲率矩阵的迹、图矩阵</a></nav>

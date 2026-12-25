@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>扩散：Diffuse、Viscosity、Blur · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="extrapolate.html" aria-label="上一篇">←</a><span class="dim mono">08 / 17</span><a href="boundary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="extrapolate.html" aria-label="上一篇">←</a><span class="dim mono">08 / 19</span><a href="boundary.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>08</b>　扩散　·　引用 3 篇笔记</div><h1>扩散：Diffuse、Viscosity、Blur</h1></div>
 <article>
@@ -1019,6 +1020,7 @@ solve  (I − Δt·ν·∇²) · q_new = q_old      # 对称正定稀疏矩阵�
 <p>投影前后各做一次：官方建议输入的速度最好已经无散，而黏性求解后速度又可能带散度，所以典型的黏性液体流程是投影 → 黏性 → 投影。</p>
 <p>显式扩散不稳定的样子：Max Iterations 被卡住时 CFL 条件被违反，密度场会出现”井字格”状的花纹（hash pattern）。</p>
 <p>点属性扩散的 NaN 陷阱：扩散粒子属性依赖 SPH 密度，如果新发射的粒子还没算密度，会把 NaN 带进系统。</p>
+<p>Point Cloud 上也有同样的迭代模糊。你问过「Attribute Blur SOP不是针对mesh网格的吗」：默认 Connectivity 模式按边找邻居，改成 Proximity 就是按距离（Proximity Radius 加 Max Neighbors，和 nearpoints 的逻辑一样）。它和自己写 VEX 的区别是：它是迭代模糊，每次只和直接邻居平均，类似扩散方程，核不能自定义。</p>
 <h2 id="gas-blur-和-volume-blur三种语义">Gas Blur 和 Volume Blur：三种语义</h2>
 <p>Gas Blur 用高斯模糊的方式，对密度场和速度场做卷积，计算每个体素与邻近体素的加权平均来平滑数据，是对物理扩散和黏性的一种简化模拟。说到底是一种 trick，以更低算力让烟雾、火焰呈现更自然、平滑的视觉效果；特效艺术家可以直接控制模糊半径（Blur Radius）、作用强度，甚至配合遮罩，精确决定烟雾边缘消散的区域。速度场里注入了大量高频扰动或湍流时，Gas Blur 也可以当低通滤波器，抹平尖锐的数值突变。（原文这里还写了”防止整个模拟发生爆炸”，没有依据，删掉。）FLIP 和 Pyro 中的 Gas Blur 没有任何差别。</p>
 <p>三种场上的用法：对速度场应用适当的 Gas Blur，会抹平流体内部的速度差异，使运动显得更加整体、粘稠和缓慢（但见下一节，它不是真黏性）；对温度场或燃烧场做模糊，可以避免火焰边缘出现明显的体素网格感，让边缘更柔和；在密度场消散之前先轻微模糊，可以让烟雾的消失像云雾一样散开，而不是凭空生硬地变淡（Gas Dissipate 本身就是 Wrangle 衰减加 Gas Blur，见 <a href="field-ops.html">逐体素运算、归约与衰减</a>）。</p>

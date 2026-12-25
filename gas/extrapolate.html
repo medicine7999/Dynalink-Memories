@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>外推与补粒子：Extrapolate、reseed、droplet · Gas Dynamics 笔记</title>
+<meta name="claude:search" content="Houdini Gas Dynamics 讲解页，暗底紫色技术笔记风格，讲 Pyro、FLIP、Ocean 一个子步里的一个环节，带可操作的二维流体小模拟。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -817,7 +818,7 @@ GasLab.pipeStrip = function (box, hl) {
 };
 </script></head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="p2g.html" aria-label="上一篇">←</a><span class="dim mono">07 / 17</span><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">Gas Dynamics 笔记</a><span class="sp"></span><a href="p2g.html" aria-label="上一篇">←</a><span class="dim mono">07 / 19</span><a href="diffuse.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>07</b>　粒子与网格　·　引用 3 篇笔记</div><h1>外推与补粒子：Extrapolate、reseed、droplet</h1></div>
 <article>
@@ -1006,6 +1007,8 @@ q(x) = q(x − φ(x)·∇φ(x))  # 等价于：外面一点的值 = 它在液面
 <p>带宽按速度自适应：快速流体一个子步跑得远，固定格数不够，按速度加宽可以免去手调 Max Cells。</p>
 <p>Clamp 换内存：带宽外设成常数，稀疏场的 tile 就能压缩成常值 tile，这是纯性能考虑（见 <a href="sparse.html">稀疏与存储</a>）。</p>
 <p>外推太窄的症状：飞溅粒子突然减速或拉丝。Use Extrapolated Velocity 正是为减少拉丝而设计的，它依赖外推带宽足够。</p>
+<p>SDF 是存储离散、使用连续：任意位置的值由周围 8 个采样点三线性插值得到（VEX 的 volumesample），所以零等值面的精度不被格点限制。纯 level set 的 φ 被不均匀的速度平流后，等值线会被挤密、拉稀，|grad φ| 偏离 1，所以要重初始化：Houdini 22 里 Gas Reinitialize SDF 没有官方解算器把它当子节点用，老的纯 level set Fluid Solver 有 Reinitialize SDF 开关（默认关，Rate、Iterations），FLIP Solver 有 surfacereinit（标签 Smooth Surface，默认开）。</p>
+
 <h2 id="reseed-与-droplet">reseed 与 droplet</h2>
 <p>reseeding 和 droplet 都读同一个密度场，是平行的两个用户，不是上下游关系。密度场就是把粒子数（或质量）splat 到体素上，得到每个格子”有多满”。</p>
 <p>Droplet Detection 是粒子视角：每个粒子在自己的连续位置上对密度场插值采样（通常是三线性），低于 Droplet Threshold 就标成 droplet（孤立粒子）。droplet 的运动更接近弹道，不再完全受压力投影约束，从而避免孤立粒子被压力场”吸回去”或抖动。因为是插值，同一个格子里的两个粒子，靠近满格子那侧的采样值高，靠近空格子那侧的低，可能一个是 droplet、一个不是，按体素计数做不到这种区分。</p>

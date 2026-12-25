@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>即时回写与冻结旧态 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,10 +70,27 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="layers.html" aria-label="上一篇">←</a><span class="dim mono">03 / 12</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="layers.html" aria-label="上一篇">←</a><span class="dim mono">03 / 13</span><a href="matrix.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
 <div class="top"><div class="lbl"><b>03</b>　原理　·　引用 2 篇笔记</div><h1>即时回写与冻结旧态</h1></div>
-<article>
+<article><style>
+.vf{margin:2.2em 0;padding:34px 16px 14px}
+.vf svg{width:100%;height:auto;display:block}
+.vf .ln{fill:none;stroke:var(--rule);stroke-width:.8}
+.vf .cs{fill:none;stroke:var(--hin);stroke-width:1.4}
+.vf .pt{fill:var(--ink)}
+.vf .p{fill:var(--acc)}
+.vf .q{fill:none;stroke:var(--acc);stroke-width:1.6}
+.vf .g{fill:none;stroke:var(--hfl);stroke-width:1.6}
+.vf .gh{fill:var(--hfl)}
+.vf .r{fill:none;stroke:var(--hbd);stroke-width:1.4}
+.vf .box{fill:var(--plane);stroke:var(--ink);stroke-opacity:.6;stroke-width:1}
+.vf .dash{fill:none;stroke:var(--mute);stroke-dasharray:3 3}
+.vf text{font:12px ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;fill:var(--mute)}
+.vf text.k{fill:var(--ink)}
+.vf text.a{fill:var(--acc)}
+.vf .cap{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.7}
+</style>
 <p>约束迭代的所有变体，差别只在一件事：算出来的修正什么时候写回刚体（或粒子）的状态。即时回写是”一份状态、边算边改”，冻结旧态是”两份状态、算完再合”；抓住这一点，Bullet、Vellum、GPU 求解就都能放在同一张图里看。</p>
 <h2 id="两种写回时机">两种写回时机</h2>
 <p>即时回写式约束迭代：只有一份状态（速度或位置）。每条约束读当前状态，算出冲量或位移修正，马上写回；下一条约束读到的就是刚改过的值。像写代码时的原地更新（in-place）。好处是修正能在一轮之内沿接触链一路传下去，收敛快、堆叠稳；代价是共享同一刚体的约束之间有先后依赖，天生串行，而且结果和约束的处理顺序有关。Bullet 的冲量迭代和 Vellum 的 XPBD 投影走的都是这条路（Vellum 在 GPU 上实际用的是下面的分批即时回写）。</p>
@@ -264,6 +282,10 @@ staticLayer(); reset();
 }
 </script>
 </figure>
+<p>XPBD 也是一张图：粒子是顶点、约束是边，弯曲和四面体约束连 3 到 4 个点，严格说是超图；更好用的画法是二部图，一边粒子、一边约束，像因子图。线性化之后系统矩阵的稀疏结构，就是「约束之间共享粒子就相连」的那张图，并行的即时回写迭代就是给这张约束图着色（Graph Color SOP）。你问过「XPBD用图能解释多少东西」：求解器的行为几乎都能用图解释，每条约束本身的物理含义解释不了（约束函数的形状、碰撞几何、摩擦、时间积分的能量行为、材料各向异性，都是「每条边内部」的事）。</p>
+<p>用图能解释的：链长 D 时，D 次迭代只是把修正「传到」远端，真正收敛要 D² 量级（长 L 的链代数连通度约 1/L²），绳长 2 倍要 4 倍迭代。子步比迭代划算：α̃ = α/dt² 变大，对角占优，相当于每个顶点挂了一根拉回原位的弹簧，把耦合截断在有限范围里，每个子步变成近似局部的问题，所以硬材料慢、软材料快。顶点度数解释了冻结旧态迭代的过冲（所以要除以约束数或乘松弛系数）；即时回写迭代的遍历顺序带来方向偏差，着色又把它打乱了。约束图是树（无环的绳、关节链）时，可以从叶到根线性时间消元、直接精确求解；环多到局部约束数超过自由度就过约束锁死（四面体近不可压时的体积锁死，平面杆系的刚性有纯图论判据）。连通分量和割解释破碎：图断成几块就可以各自求解、休眠（island），Glue 断裂就是删边；载荷必经某个割，割越窄每条边上的力越大、越容易断，Connect Adjacent Pieces 调连接密度就是在改割的大小分布。</p>
+<p>拓扑变化和 GPU 难度是两件正交的事，难度看数据结构要不要逐步重建。删边不会让已有的着色失效（合法着色去掉任意边仍然合法），所以断裂用 mask 软删除即可；加边会让着色失效，而接触恰好每步都大量、不可预测地加边，只能走冻结旧态迭代加平均、原子累加，或者每步重新贪心着色。Vellum 在 GPU 上保持即时回写的性质，靠的就是约束 prim 上的 color 属性：同色不共享点可以并行、颜色之间顺序执行，链两色、布十来色；Smoothing Iterations 是一轮冻结旧态式的平滑，把残差扩散开。</p>
+
 <h2 id="放到-gpu-上bullet-为什么难并行">放到 GPU 上：Bullet 为什么难并行</h2>
 <p>Bullet 默认的求解思路天生偏串行，能改造成 GPU 版本，但不是把循环搬到 GPU 上就行。先看它一步大致在做什么：</p>
 <pre class="txt"><code>pairs    = broadphase(aabb)          // 粗筛：适合 GPU
@@ -276,6 +298,13 @@ pos, rot = integrate(v)              // 积分：非常适合 GPU</code></pre>
 <p>解决办法主要有两种。一种是图着色，把互不共用刚体的约束分到一组，同组并行，组与组之间串行。这正是 Vellum 的做法，但布料的拓扑基本不变，颜色算一次就能反复用，每个点的邻居数也差不多。刚体的接触每帧都在变，所以要每帧重新着色。如果一块碎片压着几十块碎片，这个物体的约束就要分到很多组里，并行度也被拖低。不过地面这类静态物体不会被写入，所以不构成这种冲突。</p>
 <p>另一种是冻结旧态：所有约束都读旧值，算完再平均合并，这很容易并行，但修正传得慢，高堆叠容易软和抖，得靠更多迭代补回来。</p>
 <p>窄相是第二个难点。GJK（判断两个凸体是否相交、求最近距离）和 EPA（相交时求穿透深度和法向）的迭代次数因形状而异，分支多，每对物体生成的接触点数量也不固定，而 GPU 喜欢整齐统一的计算。实际做法通常是按形状类型分桶，或换成更规整的算法，并预留固定大小的接触缓冲区。</p>
+<p>你说过：「刚体解算除非你把凸面体之间的接触，这个行为做成可并行的，physx就这么干的，GPU化并不理想」。要校正一下：凸体接触检测本身是好并行的（粗筛之后每对 GJK / EPA / SAT 独立，一个线程一对），只是迭代次数不一导致发散，是效率问题；真正难的是约束求解，传统的 PGS / sequential impulse 本质是即时回写，解完一个接触立刻改写两个刚体的速度，共享刚体的接触并行写会冲突。PhysX GPU 的做法是约束图着色 / 分区，同一批约束不共享刚体，批内并行、批间串行，再加 TGS（时间步内多子步、每步少迭代）。它是按约束（接触对的 manifold，最多 4 点）分区，分区内部负载相当整齐；真正的损耗在分区之间的长尾。</p>
+<figure class="vf box"><span class="tag">图 · 着色的长尾</span><svg viewBox="0 0 640 230" role="img" aria-label="一块大板压着六个小块：大板的六个接触必须分成六种颜色，后面几种颜色里只有一条约束"><rect class="box" x="40" y="130" width="48" height="40"/><rect class="box" x="102" y="130" width="48" height="40"/><rect class="box" x="164" y="130" width="48" height="40"/><rect class="box" x="226" y="130" width="48" height="40"/><rect class="box" x="288" y="130" width="48" height="40"/><rect class="box" x="350" y="130" width="48" height="40"/><rect class="box" x="30" y="106" width="372" height="22"/><text class="k" x="410" y="122">大板</text><path class="ln" d="M20 170H412"/><path d="M54.0 128h20" style="stroke:var(--hin);stroke-width:4"/><path d="M54.0 172h20" style="stroke:var(--hfl);stroke-width:4"/><path d="M116.0 128h20" style="stroke:var(--hfl);stroke-width:4"/><path d="M116.0 172h20" style="stroke:var(--hin);stroke-width:4"/><path d="M178.0 128h20" style="stroke:var(--acc);stroke-width:4"/><path d="M178.0 172h20" style="stroke:var(--hfl);stroke-width:4"/><path d="M240.0 128h20" style="stroke:var(--hbd);stroke-width:4"/><path d="M240.0 172h20" style="stroke:var(--hin);stroke-width:4"/><path d="M302.0 128h20" style="stroke:#c9a0dc;stroke-width:4"/><path d="M302.0 172h20" style="stroke:var(--hfl);stroke-width:4"/><path d="M364.0 128h20" style="stroke:#e3b15f;stroke-width:4"/><path d="M364.0 172h20" style="stroke:var(--hin);stroke-width:4"/><text x="20" y="198">大板压着 6 块：它的 6 个接触共享大板，必须是 6 种颜色；</text><text x="20" y="216">地面是静态的不写入，不参与着色，所以小块与地面的接触 2 种颜色就够了。</text><text class="k" x="460" y="22">每种颜色里有几条约束</text><rect x="460" y="34" width="120" height="14" style="fill:var(--hin);fill-opacity:.7"/><text x="586" y="45">4</text><rect x="460" y="56" width="120" height="14" style="fill:var(--hfl);fill-opacity:.7"/><text x="586" y="67">4</text><rect x="460" y="78" width="30" height="14" style="fill:var(--acc);fill-opacity:.7"/><text x="496" y="89">1</text><rect x="460" y="100" width="30" height="14" style="fill:var(--hbd);fill-opacity:.7"/><text x="496" y="111">1</text><rect x="460" y="122" width="30" height="14" style="fill:#c9a0dc;fill-opacity:.7"/><text x="496" y="133">1</text><rect x="460" y="144" width="30" height="14" style="fill:#e3b15f;fill-opacity:.7"/><text x="496" y="155">1</text><text x="460" y="182">后面几色只剩零星约束，</text><text x="460" y="200">线程空转，每色之间还要同步</text></svg><figcaption class="cap">图着色让同色约束互不共享物体，就能在一色之内并行地即时回写。颜色数至少等于接触最多的那个物体的接触数，所以刚体堆叠里一个大物体就能拖出几十种颜色，长尾那几色几乎没有活干。布料拓扑固定、每个点的邻居数差不多，着色均匀，这是 Vellum 上 GPU 顺利、Bullet 上 GPU 难的根本原因：区别不在刚体还是顶点，而在约束图规不规则。</figcaption></figure>
+<p>PhysX 的对策是静态和运动学物体不参与着色、分区数设上限、超出的约束退化成冻结旧态式处理。窄相里还可以在迭代中途压缩掉已经收敛的线程，减少 warp 空转。</p>
+<p>规模也是因素：每轮迭代之间要全局同步，刚体只有几百个时，kernel 启动加同步的开销大于计算，CPU 按岛（island）并行更快，这就是 Houdini Bullet 的思路；大堆碎块连成一个巨岛时岛级并行失效，几万到几十万碎块才是 GPU 着色求解占优的区间。AVBD 以刚体为单位着色加局部求解，在 GPU 上比冻结旧态式稳定。Bullet 的约束求解有两种模式：Parallel Gauss-Seidel (Islands) 按互不接触的团块分线程，适合大量分散的小团块；(Graph Coloring) 用于少数巨大团块，比如整栋楼倒塌，深入到约束层着色，都跑在 CPU 线程池上。你问过「bullet的约束求解不是也有graphcoloring，没有用GPU吗」：图着色是并行策略，和 GPU 无关。</p>
+<p>你又问「为什么 Bullet Solver 不把约束求解放在 GPU 上跑呢？」只挪约束大概率不提速甚至更慢：约束求解通常不是大头，碰撞检测（宽相加窄相逐对求接触点和法线）更重，而且正是 GPU 最不擅长的，只挪约束的话每个子步接触数据要上传、速度要回传，来回交接；刚体约束图不规则、每个子步都变，着色每步重做；规模小、kernel 启动次数多（20 色 × 10 迭代 × 10 子步）。</p>
+<p>更一般地，不适合 GPU 的原因有三种，各有改写办法：串行依赖改成多趟、每趟全并行（跳点洪泛 log₂N 趟算距离场和 Voronoi，标签传播加指针跳跃做连通区域，并行扫描做前缀和）；写冲突改成原子加、改成 gather（空间哈希分桶）、或排序后归约（FLIP 的 P2G 就在这几种之间权衡）；全局耦合用冻结旧态迭代、红黑棋盘格、多重网格；另外还有负载不均，用 stream compaction。改不动、量又小，就回 CPU（SOP 加 VEX），一整段管线留在一边。你说「其实大规模并行就是对每个位置来求解一个物理属性比如压力？而函数或者数学公式描述的就是一组连续的位置」，对，但并行计算不等于独立求解：平流、加重力这类每格读旧值一步就完；压力是全局约束，只能用局部模板反复迭代拼成全局解，所以一个 wrangle 写不出 Gas Project Non Divergent。</p>
+
 <p>结论：GPU 刚体单次迭代的收敛通常更差，要靠规模和更多迭代换回来。它适合大量松散碎片，最怕高堆叠和强胶合约束，而这又恰好是破碎里最常见的情况。</p>
 <p>相关：<a href="layers.html">位置层与速度层</a>、<a href="matrix.html">约束的矩阵形式</a>、<a href="bullet-step.html">Bullet 一步的流程</a></p>
 <p>检索用旧称：即时回写 = Gauss-Seidel / PGS；冻结旧态 = Jacobi；分批即时回写 = Colored Gauss-Seidel。</p>

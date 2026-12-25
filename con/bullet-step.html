@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bullet 一步的流程：宽相 → 窄相 → 求解 · 约束动力学笔记</title>
+<meta name="claude:search" content="Houdini 约束动力学讲解页，暗底紫色技术笔记风格，讲 Bullet、Vellum、POP 求解的一个环节，标题下写着融合了几篇原笔记。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -69,9 +70,9 @@ figure{margin:2.2em 0}figcaption{font-size:14px;line-height:1.7;color:var(--mute
 <script>try{const s=localStorage.getItem("gn-mode");if(s)document.documentElement.dataset.gn=s}catch(e){}</script>
 </head>
 <body>
-<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="matrix.html" aria-label="上一篇">←</a><span class="dim mono">05 / 12</span><a href="bullet-types.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
+<nav class="bar"><div class="col in"><a href="../index.html">约束动力学笔记</a><span class="sp"></span><a href="vbd.html" aria-label="上一篇">←</a><span class="dim mono">06 / 13</span><a href="bullet-types.html" aria-label="下一篇">→</a><button class="thm" type="button" onclick="const r=document.documentElement,n=r.dataset.gn==='light'?'dark':'light';r.dataset.gn=n;try{localStorage.setItem('gn-mode',n)}catch(e){}">亮 / 暗</button></div></nav>
 <main class="col">
-<div class="top"><div class="lbl"><b>05</b>　Bullet　·　引用 3 篇笔记</div><h1>Bullet 一步的流程：宽相 → 窄相 → 求解</h1></div>
+<div class="top"><div class="lbl"><b>06</b>　Bullet　·　引用 3 篇笔记</div><h1>Bullet 一步的流程：宽相 → 窄相 → 求解</h1></div>
 <article>
 <p>一句话：宽相用冻结的胖 AABB 快速筛出”可能相撞的物体对”，窄相用真实形状算出接触点、法线、穿透深度，求解器把接触当成速度约束，用顺序冲量（即时回写式约束迭代）一轮轮推开物体。</p>
 <p>原页里嵌了一个二维动画 bullet_broadphase_2d.html（在原 Notion 页里，这里放不进来）。它画的是：实线框是紧盒子，每步按刚体当前位置和朝向重算，始终贴着物体；虚线框是胖盒子，插进树里后冻结不动，被紧盒子撑破时闪橙色、在新位置重建（重插计数加一）。A 是凸包 <code>btConvexHullShape</code>，B 是复合（凹）<code>btCompoundShape</code>，都在动态树里；地面是 <code>btBvhTriangleMeshShape</code>，在静态树里。拖 margin 滑块可以看到：余量越大，重插越少，但候选对越多，窄相越忙。</p>
@@ -357,6 +358,12 @@ islands      互相接触的物体分成一个个&quot;岛&quot;，静止的岛�
 solve × 10   接触 + 关节约束一起，用顺序冲量（即时回写式约束迭代）求速度修正
 integrate    用修正后的速度 v、w 更新位置和朝向</code></pre>
 <p>v 和 w 在这条流水线里的位置见 <a href="state.html">粒子视角：线量与角量</a>。</p>
+<p>你问过：「巴里特·索维尔他直接接到这个胡迪尼的动力学模拟里面，他主要是调用了一个，他为什么不自己重写呢？这东西重写很难吗？想不通。」难度不在算法（BVH 粗筛 → GJK / EPA 接触点 → sequential impulse 迭代，熟手几周就能跑起来），而在生产级的稳定：几千个碎块堆叠不抖、不穿、不炸，接触点每帧跳变、薄片、极端质量比、GJK 数值退化，要一个个修。Bullet 开源、许可宽松，重写多半只是花几年追平它。</p>
+<p>Bullet 的规模：src 约 24 万行，整仓约 160 万行（多是示例和第三方）；刚体相关的 BulletCollision 约 5.8 万、BulletDynamics 约 3.9 万、LinearMath 约 2.3 万，去掉 Gimpact、多关节、MLCP、车辆和角色约 9 万行，最核心的窄相约 9000、约束求解约 1.6 万、粗筛约 9000 行。你看到行数时问：「一百六十万行，我的天呐！我的个天呐！它有升级到 C 加加二十吗？」没有，核心是 C++03 风格（nullptr、constexpr、智能指针 0 处，自家容器 btAlignedObjectArray 762 处对 std::vector 8 处），为的是兼容老编译器和主机、严控 SIMD 对齐分配；C++20 只改善写法，不提速，性能取决于数据布局、SIMD 和并行。zlib 许可，直接调用几乎不损失算法层的灵活性，Houdini 要的灵活性多在外层（力、约束增删、断裂规则、属性驱动）；真正改不动的是架构（CPU 迭代流程、数据布局），Bullet3OpenCL 是另起的一套。</p>
+<p>你问：「除了巴里特，还有开源的一些钢体库吗？呃，比如说 Joint，它是否可以取代巴里特？」Jolt 在游戏里基本能取代（MIT、C++17、物理部分约 7 万行、确定性、多核设计），但不能直接取代 Houdini 的破碎：它面向游戏和 VR 几毫秒一帧，影视要几万到几十万碎块加密集胶合加子步稳定；换库的成本在 Packed、约束网络、胶合断裂、缓存全部重接、调到一致；Jolt 的刚体仍在 CPU。你又问：「Felix X 五是开源的嘛？它 C 加加标准是多少？我觉得英伟达维护的库应该还挺先进的。」PhysX 5 是 BSD-3，CPU 部分 2022 年开源，GPU 代码 2025 年 4 月开源，v5.12，64 个 CUDA 文件；Linux 构建用 -std=c++14、关 RTTI 和异常，PxArray 1704 处、std::vector 0 处。先进在架构不在语言：source 约 52 万行，GPU 模块约 17 万行，整条刚体流程（粗筛、窄相、求解、关节）都搬上了 GPU，长期主线维护；限制是 CUDA 只跑 NVIDIA、主要服务实时和机器人、显存是硬约束。仓库里的 blast 目录是专做破碎的库。其他：MuJoCo（机器人）、Rapier（Rust / Web）、Box2D（2D，作者的求解器思路影响很大）。</p>
+
+<p>你之前说过：「接触点美针跳变薄片极端质量体和 JDK 的数值对话，都得一个一个修。但是它不是开源的吗？哎呀，怎么说呢？丧失一些灵活性吧，但是这个灵活性多有多重要，我也不是很清楚。就是。巴里斯的库它本身是 C 加加多少？」以及：「SideFX 的 Bullet，它还真有 OpenCL 吗？没有，一点都没有。我们之前做过测试。」你的测试是对的：Houdini 的 Bullet 不走 OpenCL，OpenCL 是 Vellum、Pyro、Copernicus 的路线，Bullet3OpenCL 是 Bullet 项目的另一套代码，Houdini 没用。Houdini 的刚体在 GPU 上是空白。</p>
+
 <h2 id="houdini-这一层sidefx-的封装">Houdini 这一层：SideFX 的封装</h2>
 <p>Houdini 的 RBD Bullet Solver 是对 Bullet Physics SDK（C++ 库）的封装。SideFX 加的接口是一一对应的：<code>RBD Packed Object</code> 转成 Bullet 内部的 <code>btRigidBody</code>，<code>RBD Constraints</code> 转成 <code>btConstraint</code>，<code>Static Object</code> 转成 Bullet 的 collision shape。几何体进 Bullet 之前的路径：</p>
 <pre class="txt"><code>几何体 (Polygon / SOP)
@@ -374,6 +381,10 @@ integrate    用修正后的速度 v、w 更新位置和朝向</code></pre>
 <h2 id="窄相用真实形状算碰没碰碰在哪">窄相：用真实形状算”碰没碰、碰在哪”</h2>
 <p>窄相完全不用盒子，输出的是接触点、法线、穿透深度，不是候选对（候选对是宽相给的）。它按形状组合分派算法（collision dispatcher）：凸对凸用 GJK 判断是否相交、求最近距离（在两形状的差集上迭代逼近离原点最近的点），用 EPA 求穿透深度和法线（从相交的差集向外扩多面体，找最浅的穿出方向）；球、盒、胶囊等简单形状有专门的解析算法；凹三角 mesh（静态）先过中相，用 mesh 自己的三角形 BVH 找出可能碰到的那几个三角形，再逐三角形做凸对三角形；复合形状先用子形状的包围树筛子块，再逐个子凸块计算，会动的凹物体一般就是这样用凸块拼出来的。</p>
 <p>接触流形：每对物体最多保留 4 个接触点，跨帧复用，离开超过阈值（contact breaking threshold，默认约 0.02）才删除。</p>
+<p>你问过：「形状对……能画出来吗？……形状点和接触点到底是啥？」形状对是宽相用包围盒粗筛后配成的一对可能接触的物体，加上各自的形状类型，窄相按类型选算法：球对球比圆心距；盒对球找球心在盒面上的最近点；斜放的盒对盒、任意凸包用迭代逼近最近点。接触点是窄相的结果：位置、法线方向（推开的方向）和穿透深度；每个接触点变成一条约束，沿法线不许再穿，切向按摩擦；数量不固定，两球最多 1 个，盒平放在地上 4 个，斜压 2 个，没碰上 0 个。</p>
+<p>你说过：「你这画的图是球对球、球对盒儿，那实际上我们碰撞的时候都是凸包对凸包。」凸包对凸包有四种情况（2D 切面）：分离（包围盒重叠但实际有缝，最近点迭代跑完产出 0 个）；顶点扎进面（1 个接触点）；边平压在面上（2 个）；大凸包顶点多（每步要在更多顶点里找最远点，迭代轮数多）。3D 里面贴面时每对最多保留 4 个（覆盖面积最大的 4 个），棱交叉 1 个，但判断更麻烦。你又说：「那这个……Bullet……形状对基本上都是凹面体或者凸凸包。」生产中绝大多数是凸包对凸包加凸包对地面，真正的凹面很少（凹面要遍历三角形树，慢、抖、易穿透，常先凸分解成复合形状）。Voronoi 碎块天生是凸的：每个单元是多个半空间的交集，半空间之交必然凸；只有噪声切割或 boolean 出来的碎块才凹，默认仍包凸包近似（凹处被填平，碎块之间隔一点空气碰撞）。即使统一成凸包对凸包，迭代次数也随顶点数、朝向、距离不同，接触点 0 到 4 个不等，依旧不规则。</p>
+<p>你还问过：「它这个就是转凹面体为什么要在 DOP 里面进行？呃，因为就是说，它最终导出是一个质点，质点呢还有速度信息、呃旋转信息等等，呃，然后它用这个质点去驱动原来的碎块。而如果说我们呃说。呃，在 SOP 里面做多一步，然后把这个切割好的几何体打包做成凹凹面体。那我们导出导出这个质点，到底是对凹面体来进行就是匹配运动呢，还是还是对这些原有切割好的几何体做匹配运动呢？这样就会混乱一点。所以打包凹面体这一步放在 DOP 去做。」核心的「一个刚体最后只输出一个点、用它驱动碎块」对；结论不对。刚体的身份由 name（一个 packed primitive）决定，碰撞形状只是挂在刚体上的数据，可以由很多凸块组成，输出仍是一个点。SOP 里做凸分解完全可以，规则只有一条：一个刚体一个 name，碰撞形状的细分全在 name 内部；凸块各给一个 name，就变成了独立的刚体。</p>
+
 <h2 id="求解把接触当成速度约束">求解：把接触当成速度约束</h2>
 <p>每个接触点生成一条法向约束（不许互相靠近，冲量 ≥ 0）和两条切向摩擦约束（冲量受 μ·法向冲量限制，即摩擦锥）。顺序冲量就是一个约束一个约束地算冲量、立刻改速度，迭代多轮（默认 10 次）逐步收敛，写回时机的讨论见 <a href="iterate.html">即时回写与冻结旧态</a>。Warm starting 用接触流形里缓存的上一帧冲量做初值，堆叠更稳。穿透修正由 ERP（默认 0.2）把位置误差按比例折回速度；开启 split impulse 时，修正穿透用单独的”位置冲量”，不往速度里注入额外能量（避免弹飞）。弹性（restitution）加在法向约束的目标速度里。</p>
 <p>这一轮轮迭代在解的是一个冲量方程组：</p>
@@ -494,7 +505,7 @@ if (jitter_count &gt; chi(&quot;jitter_threshold&quot;))
 <blockquote class="src"><p>原笔记（3 篇）：Bullet 碰撞流程：宽相 → 窄相 → 求解、Bullet Solver 流程图、刚体抖动修正</p>
 </blockquote>
 </article>
-<nav class="pn"><a href="matrix.html"><span>← 04</span>约束的矩阵形式</a><a class="n" href="bullet-types.html"><span>06 →</span>Bullet 约束种类与参数</a></nav>
+<nav class="pn"><a href="vbd.html"><span>← 05</span>VBD 与 XPBD</a><a class="n" href="bullet-types.html"><span>07 →</span>Bullet 约束种类与参数</a></nav>
 </main>
 </body>
 </html>

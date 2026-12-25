@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SIMD、SIMT 与 lane 空转 · Computing Language 笔记</title>
+<meta name="claude:search" content="Computing Language 讲解页，暗底紫色技术笔记风格，一行 VEX 一路走到晶体管：编译栈、数据栈、VEX 与 OpenCL、CPU、内存、GPU、能耗，另有方法论一组，技术页带可操作的图。">
 <style>
 :root{color-scheme:dark;
 --paper:#0a0a0a;--ink:#e6dfcc;--mute:#8f8b80;--faint:#55534d;
@@ -394,7 +395,11 @@ if (!reduce) play();
 <p>这条和 Gas Dynamics 稀疏与存储那组的”GPU 不怕稀疏，GPU 怕的是指针追踪”是一对：稀疏本身可以用压平的数组和按 tile 分配解决，剩下的代价就是边界 tile 里的空 lane。Constraints Dynamics 送去 Bullet 4 调研的「PhysX 5 GPU 开源架构与 Warp 负载均衡机制」「bullet GPU化」讲的也是同一种代价，内容留在那边。</p>
 <p>路径追踪是最典型的例子：每次弹射打到的材质不同，一个 warp 里几种 BSDF 就要依次跑完，再加上按最重材质分配寄存器拖低 occupancy。GPU 的对策是把走同一条路的线程凑到一起：wavefront 先求交、再按材质排序分批着色，硬件的 SER 在 SM 内部把光线重新组进 warp。上面图里”按分支排序后再分 warp”就是这个思路的玩具版。完整的论证（为什么不让 CPU 去排序、CPU 渲染器真正占的便宜是什么）见 <a href="cpu-core.html">CPU 核：猜数据还是多算</a> 的渲染一节。</p>
 <p>分歧小、两条路径都便宜时，用谓词（掩码，全部算完按掩码选）反而比分支省；一边极贵或分歧粒度大，才值得分支或重排，见入口页 <a href="moc.html">一行 VEX 一路走到晶体管</a> 的”分支 × 谓词”一行。warp 在 SM 里怎么调度、寄存器预算怎么决定能同时挂几个 warp，见 <a href="gpu-arch.html">GPU 结构：SM、warp 与寄存器预算</a>。</p>
-<blockquote class="src"><p>原笔记（2 篇）：向量化的解释、示意、warp 负载不均 空转 lane、编译栈：VEX 表达式 → 执行（AVX-512 一节）</p>
+<blockquote class="src"><p>你纠正过我：「原作者都跟我说过了……他的思路是把原来给……SIMT 做好的一个工具……通过 LLVM 映射到了 SIMD 是吗？」对，作者本人的说法更可靠：LuisaCompute 在 CPU 端用 LLVM 做整函数向量化，N 个 GPU 线程合成一组，放进一条 SIMD 寄存器的 N 个通道，标量变量变成宽度 N 的向量，dispatch_id = base + [0..N−1]；分支靠掩码两边都执行再混合，循环跑到所有通道的掩码都为 false；相邻通道访问连续才是向量 load，否则退化成 gather / scatter。性能取决于分支发散和访存连续，和 GPU 上优化 warp 的直觉一致，只是 warp 变成了 AVX 寄存器的宽度，和 ISPC、Intel CPU OpenCL、PoCL 是同一种做法。LuisaCompute 本身是清华 LuisaGroup 的跨平台 GPU 计算框架（LuisaRender 用它），C++ 嵌入式 DSL，kernel 先记录成 AST，再翻译成 CUDA、HLSL、MSL 源码由各家原生 API 编译，编程模型完全是 SIMT。和 OpenCL 比，模型相同（SIMT / NDRange），层次不同：OpenCL 是厂商驱动实现的标准，kernel 是字符串、运行时编译、setArg 逐个传参，生态停滞；Luisa 在原生 API 之上，kernel 用宿主语言写，能用硬件光追和 bindless。Houdini 选 OpenCL 就是为了一套代码覆盖 AMD、NVIDIA、Intel 并回退 CPU；Luisa 是研究组项目，接不进 Houdini 的解算器。</p>
+<p>P2G 不能直接用 scatter 指令：P2G 要累加 grid[i] += w·f，scatter 只是覆盖写，同一个向量里两个 lane 指向同一个格点就丢值。绕法：AVX-512CD 的 vpconflictd 检测重复的 lane，先在寄存器内合并；按格子排序粒子；push 改 pull（遍历格点去 gather 邻域粒子，多一次邻域查询换来没有写冲突，GPU 上也用这招避免 atomicAdd）；分块私有缓冲、最后合并。AVX-512 加速 RK 也是同一个道理：单个系统各段串行依赖，SIMD 帮不上；做法是许多独立系统按 SoA 排，一条 512 位指令同时推进 8 个 double 或 16 个 float 粒子的同一段，和 Houdini 对每个点、每个体素并行做多段试探回溯一样。</p>
+
+<p>你问：「gather在avx512指令集也有，是一回事吗」。是同一个概念的不同层级（来自 Cray 向量机）：gather 按索引读 dst[k] = mem[idx[k]]，scatter 按索引写 mem[idx[k]] = src[k]；G2P 是 gather，P2G 是 scatter。AVX2 只有 gather（vpgatherdd），AVX-512 才有 scatter（vpscatterdd）。你又说「gather和scatter还是太通用了，这两个语义」，可以换成两根独立的坐标轴：读地址怎么来（自己 x / x + 固定偏移 / x + 数据算出来的偏移，即间接读 / 整张图 / 不读，即生成器），写地址怎么来（写自己 x / 写到数据决定的位置，即间接写）。这条分界线也是 GPU 的性能分界线：固定偏移的访存规整，数据驱动的地址不规整，间接写还会冲突。GPU 上常见的邻居搜索写法也是为了规整：每点算格子 id → 按 id 排序 → 记每格的 [start, end)，同格的点在内存里连续，比链表桶对缓存友好。改写成 GPU 算法后效果会不会变差：只改计算顺序是等价的，最多差浮点舍入（Houdini 的 Volume / VEX 默认就是 32 位，和 GPU 一样）；近似算法（跳点洪泛）有小误差，补一两趟小步长修正；原子操作不可严格复现，要复现得排序后归约；换物理模型才会改变外观。</p>
+<p>原笔记（2 篇）：向量化的解释、示意、warp 负载不均 空转 lane、编译栈：VEX 表达式 → 执行（AVX-512 一节）</p>
 </blockquote>
 </article>
 <nav class="pn"><a href="cpu-core.html"><span>← 07</span>CPU 核：猜数据还是多算</a><a class="n" href="memory.html"><span>09 →</span>内存带宽</a></nav>
